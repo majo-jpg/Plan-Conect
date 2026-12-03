@@ -1,0 +1,32 @@
+name: Desplegar PlanConect en Hostinger
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'planconect-hostinger/**'
+      - '.github/workflows/deploy-hostinger.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Publicar en Hostinger vía FTPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Sincronizar archivos con Hostinger
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          port: 21
+          timeout: 120000
+          local-dir: ./planconect-hostinger/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
+          dangerous-clean-slate: false

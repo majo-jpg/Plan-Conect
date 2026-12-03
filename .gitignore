@@ -1,0 +1,12 @@
+# Archivos comprimidos y temporales
+*.zip
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variables de entorno y credenciales locales
+.env
+.env.local
+
+# Estado interno de FTP Deploy (si se genera localmente)
+.ftp-deploy-sync-state.json

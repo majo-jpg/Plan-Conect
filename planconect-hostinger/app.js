@@ -1,0 +1,4832 @@
+(function () {
+  const STORAGE_KEY = "planconect_state_v2";
+
+  const ROUTE_META = {
+    login: { title: "Inicio de sesión", auth: false },
+    registro: { title: "Registro", auth: false },
+    "google-auth": { title: "Iniciar sesión con Google", auth: false },
+    "verificar-correo": { title: "Verificar correo", auth: false },
+    recuperar: { title: "Recuperar contraseña", auth: false },
+    onboarding: { title: "Configuración inicial", auth: false },
+    panel: { title: "Inicio", auth: true },
+    "mi-negocio": { title: "Mi negocio", auth: true },
+    diagnostico: { title: "Diagnóstico del negocio", auth: true },
+    estrategia: { title: "Estrategia", auth: true },
+    lineas: { title: "Líneas temáticas", auth: true },
+    calendario: { title: "Calendario editorial", auth: true },
+    generador: { title: "Generador de contenido", auth: true },
+    seguimiento: { title: "Seguimiento", auth: true },
+    historial: { title: "Historial de planes", auth: true },
+    planes: { title: "Planes y precios", auth: true },
+    admin: { title: "Panel Administradora", auth: true, adminOnly: true }
+  };
+
+  const ADMIN_EMAILS = ["mariaajosebarzola@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
+
+  function isAdminEmail(email) {
+    return ADMIN_EMAILS.includes((email || "").trim().toLowerCase());
+  }
+
+  function getPlanPrice(planName) {
+    const prices = (state && state.adminData && state.adminData.planPrices) || { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 };
+    return Number(prices[planName] ?? 0);
+  }
+
+  const NAV_ITEMS = [
+    { id: "panel", label: "Inicio" },
+    { id: "mi-negocio", label: "Mi negocio" },
+    { id: "diagnostico", label: "Diagnóstico del negocio" },
+    { id: "estrategia", label: "Estrategia" },
+    { id: "lineas", label: "Líneas temáticas" },
+    { id: "calendario", label: "Calendario editorial" },
+    { id: "generador", label: "Generador de contenido" },
+    { id: "seguimiento", label: "Seguimiento" },
+    { id: "historial", label: "Historial de planes" },
+    { id: "planes", label: "Planes y precios" }
+  ];
+
+  const BUSINESS_TYPES = ["Salón de belleza", "Spa", "Barbería", "Uñas y estética"];
+  const SOCIAL_NETWORKS = ["Instagram", "TikTok", "Facebook", "WhatsApp Business"];
+  const BRAND_TONES = ["Cercano", "Elegante", "Divertido", "Profesional"];
+  const VISUAL_FORMATS = ["Reel", "Carrusel", "Historia", "Foto", "Video largo"];
+
+  function formatChipClass(fmt) {
+    const f = (fmt || "").toLowerCase();
+    if (f.includes("reel") || f.includes("video")) return "reel";
+    if (f.includes("carrusel")) return "car";
+    if (f.includes("historia")) return "his";
+    return "fot";
+  }
+
+  let socialSvgUid = 0;
+
+  function renderSocialIcon(network, size = 20) {
+    const n = (network || "").toLowerCase();
+    const label = escapeHtml(network || "Red social");
+    const uid = ++socialSvgUid;
+
+    if (n.includes("instagram")) {
+      return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+        <defs><linearGradient id="ig-${uid}" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#F58529"/><stop offset="50%" stop-color="#DD2A7B"/><stop offset="100%" stop-color="#8134AF"/></linearGradient></defs>
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig-${uid})"/>
+        <circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="17.2" cy="6.8" r="1.2" fill="#fff"/>
+      </svg></span>`;
+    }
+
+    if (n.includes("tiktok")) {
+      return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#111111"/>
+        <path d="M14.4 5.5c.6 1.5 1.8 2.5 3.4 2.7v2.3c-1.2 0-2.4-.4-3.4-1v4.7a4.6 4.6 0 1 1-4.6-4.6c.3 0 .6 0 .9.1v2.4a2.2 2.2 0 1 0 1.4 2.1V5.5h2.3z" fill="#25F4EE" transform="translate(-0.6,-0.4)"/>
+        <path d="M14.4 5.5c.6 1.5 1.8 2.5 3.4 2.7v2.3c-1.2 0-2.4-.4-3.4-1v4.7a4.6 4.6 0 1 1-4.6-4.6c.3 0 .6 0 .9.1v2.4a2.2 2.2 0 1 0 1.4 2.1V5.5h2.3z" fill="#FE2C55" transform="translate(0.6,0.4)"/>
+        <path d="M14.4 5.5c.6 1.5 1.8 2.5 3.4 2.7v2.3c-1.2 0-2.4-.4-3.4-1v4.7a4.6 4.6 0 1 1-4.6-4.6c.3 0 .6 0 .9.1v2.4a2.2 2.2 0 1 0 1.4 2.1V5.5h2.3z" fill="#FFFFFF"/>
+      </svg></span>`;
+    }
+
+    if (n.includes("facebook")) {
+      return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+        <circle cx="12" cy="12" r="10.5" fill="#1877F2"/>
+        <path d="M13.4 20v-7.1h2.4l.4-2.8h-2.8V8.3c0-.8.2-1.4 1.4-1.4h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2h-2.5v2.8h2.5V20h3z" fill="#fff"/>
+      </svg></span>`;
+    }
+
+    if (n.includes("whatsapp")) {
+      return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+        <path d="M12 2a9.9 9.9 0 0 0-8.6 14.9L2.2 22l5.3-1.3A9.9 9.9 0 1 0 12 2z" fill="#25D366"/>
+        <path d="M16.9 14.3c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.1-.3.2-.5.1-1-.5-1.8-1.1-2.5-2-.2-.3.2-.4.5-1 .1-.2 0-.3 0-.5-.1-.1-.5-1.3-.7-1.7-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.6.6-.9 1.4-.9 2.2 0 1.3.9 2.6 1.1 2.8.1.2 1.8 2.9 4.5 4 .6.3 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.4-.6 1.6-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3z" fill="#fff"/>
+      </svg></span>`;
+    }
+
+    if (n.includes("llamada")) {
+      return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+        <circle cx="12" cy="12" r="10.5" fill="#7D6689"/>
+        <path d="M16.3 14.7c-.8-.1-1.6-.3-2.3-.6-.3-.1-.7 0-.9.2l-1 1a8.8 8.8 0 0 1-3.9-3.9l1-1c.2-.2.3-.6.2-.9-.3-.7-.5-1.5-.6-2.3 0-.4-.4-.7-.8-.7H6.2c-.5 0-.9.4-.8.9.5 5.4 4.8 9.7 10.2 10.2.5.1.9-.3.9-.8v-1.8c0-.4-.3-.8-.7-.8z" fill="#fff"/>
+      </svg></span>`;
+    }
+
+    return `<span class="social-ico" title="${label}" aria-label="${label}"><svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}">
+      <circle cx="12" cy="12" r="10.5" fill="#E8C9C3"/>
+      <path d="M12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm-5 9.5c0-2.1 2.2-3.5 5-3.5s5 1.4 5 3.5V18H7v-1.5z" fill="#39323B"/>
+    </svg></span>`;
+  }
+
+  function renderSocialIcons(networks, size = 20) {
+    if (!networks || !networks.length) return `<span class="hint">—</span>`;
+    return `<span class="social-row">${networks.map((n) => renderSocialIcon(n, size)).join("")}</span>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getInitials(name) {
+    const clean = (name || "").trim();
+    if (!clean) return "[N]";
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  function renderLogoContent(name) {
+    if (state && state.business && state.business.logoDataUrl) {
+      return `<img src="${state.business.logoDataUrl}" alt="Logo de ${escapeHtml(name || "negocio")}">`;
+    }
+    return escapeHtml(getInitials(name));
+  }
+
+  function resizeLogoFile(file, onDone) {
+    if (!file || !file.type.startsWith("image/")) {
+      showToast("Selecciona un archivo de imagen (PNG, JPG o WEBP)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 256;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/png", 0.9);
+        onDone(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function sendVerificationEmail(email, name, code) {
+    const cfg = (state.adminData && state.adminData.integrations) || {};
+    // 1. Try EmailJS if configured by administradora
+    if (cfg.emailjsServiceId && cfg.emailjsTemplateId && cfg.emailjsPublicKey) {
+      try {
+        const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            service_id: cfg.emailjsServiceId,
+            template_id: cfg.emailjsTemplateId,
+            user_id: cfg.emailjsPublicKey,
+            template_params: { to_email: email, to_name: name, verification_code: code, app_name: "PlanConect" }
+          })
+        });
+        if (res.ok) return { sent: true, via: "EmailJS" };
+      } catch {}
+    }
+    // 2. Try Hostinger PHP mail endpoint when hosted on domain
+    if (!isLocalApiHost() && window.location.protocol.startsWith("http")) {
+      try {
+        const res = await fetch("api/send-verification.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, name, code, fromEmail: cfg.fromEmail || "" })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.sent) return { sent: true, via: "Hostinger Correo" };
+        }
+      } catch {}
+    }
+    return { sent: false, via: "Vista previa local" };
+  }
+
+  function defaultState() {
+    return {
+      session: {
+        loggedIn: false,
+        role: "user",
+        remember: true,
+        userName: "Camila",
+        email: "camila@salonbrisa.ec",
+        emailVerified: true,
+        pendingVerification: null,
+        password: "12345678",
+        googleOrigin: "login",
+        recoveryStep: 1,
+        recoveryEmail: "",
+        recoveryCode: "",
+        onboardingStep: 2,
+        onboardingDone: true
+      },
+      subscription: "Pro",
+      business: {
+        name: "Salón Brisa",
+        logoDataUrl: "",
+        type: "Salón de belleza",
+        description: "Salón de belleza familiar especializado en corte, coloración y cuidado capilar en Vía a la Costa.",
+        services: "Corte, color, tratamientos capilares, peinados",
+        location: "Vía a la Costa",
+        sectorLabel: "Belleza",
+        networks: ["Instagram", "TikTok", "WhatsApp Business"],
+        socialLinks: {
+          instagram: "@salonbrisa.ec",
+          tiktok: "@salonbrisa.ec",
+          facebook: "Salón Brisa Vía a la Costa",
+          whatsapp: "+593990000000"
+        },
+        tones: ["Cercano", "Profesional"],
+        audience: "Mujeres y familias de la zona",
+        audienceNeed: "Cuidado capilar de confianza cerca de casa y reservas ágiles",
+        bookingChannel: "WhatsApp",
+        peakTime: "Tardes y fines de semana",
+        monthlyGoal: "Aumentar las reservas",
+        postsPerWeek: 2,
+        preferredFormats: ["Reel", "Carrusel", "Historia", "Foto"]
+      },
+      diagnosis: {
+        caracteristicas: [
+          "Salón de belleza familiar",
+          "Servicios: corte, color y tratamientos",
+          "Ubicado en Vía a la Costa"
+        ],
+        publico: [
+          "Mujeres y familias de la zona",
+          "Interesadas en cuidado capilar",
+          "Buscan reservar por WhatsApp"
+        ],
+        necesidades: [
+          "Mostrar resultados reales",
+          "Dar confianza antes de reservar",
+          "Mantener presencia constante"
+        ],
+        diferenciadores: [
+          "Atención cercana y personalizada",
+          "Experiencia del equipo",
+          "Ubicación conveniente en la zona"
+        ],
+        oportunidades: [
+          "Transformaciones antes y después",
+          "Consejos de cuidado en casa",
+          "Testimonios de clientas"
+        ],
+        competitors: ["", "", ""],
+        competitorNotes: ["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras"],
+        competitorInsights: [
+          "Ofrecen poco contenido educativo: puedes ocupar ese espacio",
+          "Pocos muestran el proceso detrás de cámaras"
+        ]
+      },
+      strategy: {
+        objetivos: [
+          "Conseguir nuevos clientes",
+          "Aumentar las reservas",
+          "Fortalecer la confianza en la marca"
+        ],
+        estrategias: [
+          "Publicar resultados reales cada semana",
+          "Invitar a reservar por WhatsApp en cada publicación",
+          "Mostrar al equipo para generar cercanía"
+        ],
+        pilares: [
+          { tag: "Educativo", chipClass: "car", title: "Cuidado en casa", desc: "Consejos que te posicionan como experta" },
+          { tag: "Comercial", chipClass: "his", title: "Promociones", desc: "Servicios y ofertas con fecha límite" },
+          { tag: "Entretenimiento", chipClass: "reel", title: "Tendencias", desc: "Videos cortos y novedades del momento" },
+          { tag: "Confianza", chipClass: "fot", title: "Testimonios", desc: "Resultados y opiniones de clientas" }
+        ],
+        recomendacion: "prioriza el contenido educativo y de confianza antes de las promociones."
+      },
+      thematicLines: [
+        {
+          id: "l1",
+          title: "Antes y después",
+          active: true,
+          pilar: "Confianza",
+          formats: ["Reel", "Foto"],
+          example: "Transformación de color en 15 segundos.",
+          frequency: "Cada 2 semanas",
+          ideas: [
+            "Antes y después de un corte con movimiento natural",
+            "Transformación de color en 15 segundos",
+            "Cambio de hidratación profunda en cabello seco",
+            "Resultado real de balayage sin maltratar puntas"
+          ]
+        },
+        {
+          id: "l2",
+          title: "Cuidado en casa",
+          active: true,
+          pilar: "Educativo",
+          formats: ["Carrusel", "Reel"],
+          example: "3 cuidados del cabello después de teñirlo.",
+          frequency: "Cada 2 semanas",
+          ideas: [
+            "3 cuidados del cabello después de teñirlo",
+            "Cómo lavar tu cabello sin dañarlo",
+            "Errores comunes al usar plancha o secadora",
+            "Rutina semanal de hidratación según tu tipo de cabello"
+          ]
+        },
+        {
+          id: "l3",
+          title: "Detrás de cámaras",
+          active: true,
+          pilar: "Entretenimiento",
+          formats: ["Reel", "Foto"],
+          example: "Así preparamos el salón antes de abrir.",
+          frequency: "Cada 2 semanas",
+          ideas: [
+            "Detrás de cámaras del salón: un día en 15 segundos",
+            "Presentamos al equipo y su especialidad",
+            "Cómo elegimos el tono ideal junto a cada clienta",
+            "Preparando nuestras estaciones para recibirte"
+          ]
+        },
+        {
+          id: "l4",
+          title: "Testimonios",
+          active: true,
+          pilar: "Confianza",
+          formats: ["Historia", "Foto"],
+          example: "Una clienta cuenta cómo fue su cambio de look.",
+          frequency: "Cada 2 semanas",
+          ideas: [
+            "Testimonio de una clienta tras su primer corte en el salón",
+            "Testimonio: cambio de look para evento especial",
+            "Lo que más valoran nuestras clientas de Vía a la Costa",
+            "Reseña real + resultado del tratamiento"
+          ]
+        },
+        {
+          id: "l5",
+          title: "Promociones",
+          active: true,
+          pilar: "Comercial",
+          formats: ["Historia", "Foto"],
+          example: "Combo de corte y tratamiento hasta fin de mes.",
+          frequency: "Al final del mes",
+          ideas: [
+            "Promoción de fin de mes: combo de corte y tratamiento",
+            "Cupos disponibles esta semana en Vía a la Costa",
+            "Paquete especial madre e hija",
+            "Beneficio por reservar tu próxima cita con anticipación"
+          ]
+        },
+        {
+          id: "l6",
+          title: "Tendencias",
+          active: false,
+          pilar: "Entretenimiento",
+          formats: ["Reel"],
+          example: "Colores de temporada que están pidiendo las clientas.",
+          frequency: "Cuando haya novedades",
+          ideas: [
+            "Colores de temporada que están pidiendo las clientas",
+            "Cortes en capas ligeras que son tendencia este mes",
+            "Peinados rápidos para el clima húmedo de la costa",
+            "3 estilos de ondas suaves para el fin de semana"
+          ]
+        }
+      ],
+      ui: {
+        darkMode: false,
+        calendarFilter: "Todas",
+        selectedDay: 3,
+        activePostId: "p3",
+        selectedTrackingPostId: "p2",
+        showGeneratorPreview: false,
+        editingField: null,
+        editingDiagnosisKey: null,
+        adminTab: "pagos",
+        adminPayFilter: "Todos",
+        adminSearch: ""
+      },
+      adminData: {
+        integrations: {
+          googleClientId: "",
+          emailjsServiceId: "",
+          emailjsTemplateId: "",
+          emailjsPublicKey: "",
+          fromEmail: "no-reply@planconect.ec"
+        },
+        planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
+        paymentMethods: ["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"],
+        accounts: [
+          { id: "acc-1", businessName: "Salón Brisa", owner: "Camila Mendoza", email: "camila@salonbrisa.ec", type: "Salón de belleza", plan: "Pro", status: "Activo", renewalDate: "01 ene 2027", isMainDemo: true },
+          { id: "acc-2", businessName: "Spa Bruma Costa", owner: "Valeria Andrade", email: "valeria@spabruma.ec", type: "Spa", plan: "Premium", status: "Activo", renewalDate: "15 dic 2026" },
+          { id: "acc-3", businessName: "Barbería Costa Norte", owner: "Diego Morales", email: "diego@costanorte.ec", type: "Barbería", plan: "Básico", status: "Activo", renewalDate: "10 dic 2026" },
+          { id: "acc-4", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", email: "sofia@atelierunas.ec", type: "Uñas y estética", plan: "Pro", status: "Pendiente de pago", renewalDate: "03 dic 2026" },
+          { id: "acc-5", businessName: "Estética Aura", owner: "Paula Viteri", email: "paula@esteticaaura.ec", type: "Spa", plan: "Gratis", status: "Activo", renewalDate: "—" }
+        ],
+        payments: [
+          { id: "PAY-1041", date: "03 dic 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Transferencia bancaria", status: "Pendiente" },
+          { id: "PAY-1040", date: "01 dic 2026", businessName: "Salón Brisa", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Pagado" },
+          { id: "PAY-1039", date: "28 nov 2026", businessName: "Spa Bruma Costa", plan: "Premium", amount: 20, method: "Tarjeta", status: "Pagado" },
+          { id: "PAY-1038", date: "25 nov 2026", businessName: "Barbería Costa Norte", plan: "Básico", amount: 5, method: "Transferencia bancaria", status: "Pagado" },
+          { id: "PAY-1037", date: "15 nov 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Vencido" }
+        ],
+        planChanges: [
+          { id: "CHG-302", date: "01 dic 2026 · 09:40", businessName: "Salón Brisa", fromPlan: "Básico", toPlan: "Pro", actor: "Cliente (Planes y precios)" },
+          { id: "CHG-301", date: "28 nov 2026 · 16:15", businessName: "Spa Bruma Costa", fromPlan: "Pro", toPlan: "Premium", actor: "Administradora" },
+          { id: "CHG-300", date: "18 nov 2026 · 11:20", businessName: "Barbería Costa Norte", fromPlan: "Gratis", toPlan: "Básico", actor: "Cliente (Planes y precios)" }
+        ]
+      },
+      activePlanId: "plan-dic-2026",
+      plans: [
+        {
+          id: "plan-dic-2026",
+          name: "Plan de diciembre 2026",
+          monthLabel: "Diciembre 2026",
+          shortMonth: "dic",
+          year: 2026,
+          startOffset: 1, // Martes 1 de diciembre 2026
+          daysInMonth: 31,
+          todayDay: 3,
+          networks: ["Instagram", "TikTok"],
+          status: "Activo",
+          posts: [
+            {
+              id: "p1",
+              day: 1,
+              weekday: "Martes",
+              title: "Antes y después de un corte",
+              format: "Reel",
+              network: "Instagram",
+              line: "Antes y después",
+              objective: "Mostrar resultados reales",
+              status: "Publicada",
+              metricsRegistered: true,
+              metrics: { reach: 1420, interactions: 138, views: 1890, newFollowers: 19 },
+              content: {
+                idea: "Mostrar la transformación completa de un corte con movimiento natural en 12 segundos.",
+                titulo: "De puntas sin forma a un corte lleno de vida",
+                copy: "Un buen corte cambia cómo te sientes toda la semana. Mira este antes y después pensado para el día a día.",
+                cta: "Escríbenos por WhatsApp para agendar tu valoración.",
+                guion: [
+                  "Escena 1 (0–3 s): Toma inicial del cabello antes del corte con texto 'Así llegó hoy'",
+                  "Escena 2 (3–8 s): Proceso rápido de corte y secado en el salón",
+                  "Escena 3 (8–12 s): Resultado final con movimiento y llamado a reservar"
+                ],
+                hashtags: "#SalonDeBelleza #AntesYDespues #ViaALaCosta #CorteDeCabello"
+              }
+            },
+            {
+              id: "p2",
+              day: 2,
+              weekday: "Miércoles",
+              title: "3 cuidados del cabello en casa",
+              format: "Carrusel",
+              network: "Instagram",
+              line: "Cuidado en casa",
+              objective: "Educar y posicionar",
+              status: "Publicada",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Carrusel práctico con 3 pasos simples para prolongar la suavidad y el color desde casa.",
+                titulo: "3 cuidados clave después de ir al salón",
+                copy: "Tu rutina en casa hace que el tratamiento dure mucho más. Guarda este carrusel para tenerlo siempre a mano.",
+                cta: "Guarda este post o escríbenos por WhatsApp si quieres saber qué producto te conviene.",
+                guion: [
+                  "Lámina 1: Portada con título atractivo y promesa clara",
+                  "Lámina 2–4: Un cuidado práctico por lámina con explicación breve",
+                  "Lámina 5: Invitación a consultar por WhatsApp según tu tipo de cabello"
+                ],
+                hashtags: "#CuidadoCapilar #TipsDeBelleza #ViaALaCosta #SalonBrisa"
+              }
+            },
+            {
+              id: "p3",
+              day: 3,
+              weekday: "Jueves",
+              title: "Detrás de cámaras del salón",
+              format: "Reel",
+              network: "Instagram",
+              line: "Detrás de cámaras",
+              objective: "Generar confianza",
+              status: "Pendiente",
+              isToday: true,
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Un día en el salón, en 15 segundos.",
+                titulo: "Así nos preparamos para recibirte",
+                copy: "Detrás de cada cambio de look hay un equipo que te escucha. Reserva tu cita por WhatsApp.",
+                cta: "Escríbenos por WhatsApp y reserva tu cita.",
+                guion: [
+                  "Escena 1 (0–3 s): apertura del salón por la mañana, texto en pantalla",
+                  "Escena 2 (3–10 s): el equipo prepara las estaciones y atiende a una clienta",
+                  "Escena 3 (10–15 s): sonrisa final y llamado a reservar"
+                ],
+                hashtags: "#SalonDeBelleza #ViaALaCosta #DetrasDeCamaras"
+              }
+            },
+            {
+              id: "p4",
+              day: 7,
+              weekday: "Lunes",
+              title: "Testimonio de una clienta",
+              format: "Historia",
+              network: "Instagram",
+              line: "Testimonios",
+              objective: "Generar confianza",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Compartir la experiencia auténtica de una clienta tras su tratamiento capilar.",
+                titulo: "Lo que nos cuentan después de su cita",
+                copy: "Nada nos alegra más que verte salir tranquila y feliz con tu cabello.",
+                cta: "Toca el botón de WhatsApp y separa tu espacio esta semana.",
+                guion: [
+                  "Historia 1: Foto del resultado con frase textual de la clienta",
+                  "Historia 2: Encuesta rápida '¿Qué servicio te gustaría probar?'",
+                  "Historia 3: Enlace directo a WhatsApp para reservar"
+                ],
+                hashtags: "#TestimonioReal #ClientasFelices #ViaALaCosta"
+              }
+            },
+            {
+              id: "p5",
+              day: 10,
+              weekday: "Jueves",
+              title: "Transformación de color",
+              format: "Reel",
+              network: "TikTok",
+              line: "Antes y después",
+              objective: "Aumentar reservas",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Transición rápida mostrando cómo logramos un tono luminoso sin maltratar la fibra capilar.",
+                titulo: "Color luminoso y cabello sano al mismo tiempo",
+                copy: "Cada tono se adapta a tu piel y rutina para que luzca natural incluso semanas después.",
+                cta: "Envíanos una foto de tu cabello por WhatsApp y te asesoramos.",
+                guion: [
+                  "Escena 1 (0–3 s): Diagnóstico inicial del tono actual",
+                  "Escena 2 (3–9 s): Aplicación del color y tratamiento protector",
+                  "Escena 3 (9–15 s): Resultado bajo luz natural con CTA"
+                ],
+                hashtags: "#ColoracionCapilar #Balayage #TikTokBelleza #ViaALaCosta"
+              }
+            },
+            {
+              id: "p6",
+              day: 14,
+              weekday: "Lunes",
+              title: "Cómo lavar tu cabello sin dañarlo",
+              format: "Carrusel",
+              network: "Instagram",
+              line: "Cuidado en casa",
+              objective: "Educar a la audiencia",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Guía paso a paso para lavar el cuero cabelludo sin resecar las puntas.",
+                titulo: "¿Seguro que estás lavando bien tu cabello?",
+                copy: "Pequeños cambios en la ducha evitan el frizz y la resequedad. Desliza para ver los 4 pasos.",
+                cta: "Comenta 'GUÍA' o escríbenos por WhatsApp para recomendarte un tratamiento.",
+                guion: [
+                  "Lámina 1: Pregunta gancho sobre lavado diario",
+                  "Lámina 2: Temperatura del agua y cantidad de shampoo",
+                  "Lámina 3: Masaje suave solo en raíz",
+                  "Lámina 4: Acondicionador de medios a puntas + CTA"
+                ],
+                hashtags: "#CabelloSano #RutinaCapilar #ConsejosDeBelleza"
+              }
+            },
+            {
+              id: "p7",
+              day: 17,
+              weekday: "Jueves",
+              title: "Presentamos al equipo",
+              format: "Reel",
+              network: "Instagram",
+              line: "Detrás de cámaras",
+              objective: "Fortalecer cercanía",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Video breve presentando a las estilistas del salón y qué servicio disfrutan más realizar.",
+                titulo: "Las manos expertas detrás de tu cambio de look",
+                copy: "Queremos que desde antes de llegar sepas quién te va a atender y te sientas como en casa.",
+                cta: "Agenda con tu especialista favorita por WhatsApp.",
+                guion: [
+                  "Escena 1 (0–4 s): Saludo del equipo frente al espejo",
+                  "Escena 2 (4–11 s): Cada estilista dice su nombre y su servicio favorito",
+                  "Escena 3 (11–15 s): Invitación cálida a visitar el salón en Vía a la Costa"
+                ],
+                hashtags: "#EquipoSalonBrisa #ViaALaCosta #AtencionPersonalizada"
+              }
+            },
+            {
+              id: "p8",
+              day: 21,
+              weekday: "Lunes",
+              title: "Testimonio: cambio de look",
+              format: "Historia",
+              network: "Instagram",
+              line: "Testimonios",
+              objective: "Generar confianza",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Secuencia de 3 historias con el antes, la opinión de la clienta y los horarios disponibles.",
+                titulo: "Un cambio sutil que ilumina todo el rostro",
+                copy: "Cuando nos dicen 'quedó justo como lo imaginaba', sabemos que valió cada minuto.",
+                cta: "Reserva tu cita de diciembre por WhatsApp.",
+                guion: [
+                  "Historia 1: Antes y después en collage",
+                  "Historia 2: Audio o cita breve de la clienta",
+                  "Historia 3: Sticker de WhatsApp con horarios de la semana"
+                ],
+                hashtags: "#CambioDeLook #Testimonio #SalonDeBelleza"
+              }
+            },
+            {
+              id: "p9",
+              day: 28,
+              weekday: "Lunes",
+              title: "Promoción de fin de año",
+              format: "Historia",
+              network: "Instagram",
+              line: "Promociones",
+              objective: "Convertir reservas",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: "Oferta clara con fecha límite: combo de corte + hidratación profunda para cerrar diciembre.",
+                titulo: "Últimos días de diciembre: combo corte + hidratación",
+                copy: "Regálate un momento para ti antes de que termine el año. Cupos limitados hasta el 31 de diciembre.",
+                cta: "Escríbenos 'COMBO' por WhatsApp y aparta tu horario hoy.",
+                guion: [
+                  "Historia 1: Placa limpia con qué incluye el combo y hasta qué día aplica",
+                  "Historia 2: Foto de resultado de hidratación",
+                  "Historia 3: Botón directo a WhatsApp con pocos cupos"
+                ],
+                hashtags: "#PromocionDiciembre #ViaALaCosta #CuidadoCapilar"
+              }
+            }
+          ]
+        },
+        {
+          id: "plan-nov-2026",
+          name: "Plan de noviembre 2026",
+          monthLabel: "Noviembre 2026",
+          shortMonth: "nov",
+          year: 2026,
+          startOffset: 6, // Domingo 1 de noviembre 2026
+          daysInMonth: 30,
+          todayDay: null,
+          networks: ["Instagram"],
+          status: "Archivado",
+          posts: [
+            {
+              id: "np1",
+              day: 5,
+              weekday: "Jueves",
+              title: "Bienvenida de noviembre en el salón",
+              format: "Foto",
+              network: "Instagram",
+              line: "Detrás de cámaras",
+              objective: "Mantener presencia",
+              status: "Publicada",
+              metricsRegistered: true,
+              metrics: { reach: 980, interactions: 84, views: 980, newFollowers: 11 },
+              content: {
+                idea: "Foto luminosa del salón listo para iniciar el mes.",
+                titulo: "Empezamos noviembre cuidando tu cabello",
+                copy: "Nuevo mes, misma dedicación en cada cita. Te esperamos en Vía a la Costa.",
+                cta: "Reserva por WhatsApp.",
+                guion: [
+                  "Foto principal: Espacio ordenado con luz natural",
+                  "Texto breve de bienvenida y horarios de atención"
+                ],
+                hashtags: "#SalonBrisa #ViaALaCosta #Noviembre"
+              }
+            },
+            {
+              id: "np2",
+              day: 12,
+              weekday: "Jueves",
+              title: "Hidratación profunda paso a paso",
+              format: "Reel",
+              network: "Instagram",
+              line: "Cuidado en casa",
+              objective: "Educar y generar reservas",
+              status: "Publicada",
+              metricsRegistered: true,
+              metrics: { reach: 1650, interactions: 162, views: 2100, newFollowers: 24 },
+              content: {
+                idea: "Mostrar cómo funciona nuestro ritual de hidratación en el salón.",
+                titulo: "Así recuperamos el brillo en una sola sesión",
+                copy: "Si sientes tus puntas secas, este tratamiento devuelve suavidad desde la primera aplicación.",
+                cta: "Agenda tu sesión por WhatsApp.",
+                guion: [
+                  "Escena 1: Cabello antes del ritual",
+                  "Escena 2: Aplicación del tratamiento y masaje",
+                  "Escena 3: Cabello suelto y brillante"
+                ],
+                hashtags: "#HidratacionCapilar #SalonDeBelleza #ViaALaCosta"
+              }
+            },
+            {
+              id: "np3",
+              day: 19,
+              weekday: "Jueves",
+              title: "Antes y después de iluminación suave",
+              format: "Carrusel",
+              network: "Instagram",
+              line: "Antes y después",
+              objective: "Mostrar resultados",
+              status: "Publicada",
+              metricsRegistered: true,
+              metrics: { reach: 1290, interactions: 115, views: 1290, newFollowers: 14 },
+              content: {
+                idea: "Comparativa clara en carrusel del antes, el proceso y el acabado final.",
+                titulo: "Iluminación sutil sin perder naturalidad",
+                copy: "Ideal si quieres darle luz a tu rostro con bajo mantenimiento.",
+                cta: "Escríbenos para asesorarte.",
+                guion: [
+                  "Lámina 1: Antes",
+                  "Lámina 2: Durante",
+                  "Lámina 3: Resultado final"
+                ],
+                hashtags: "#IluminacionCapilar #AntesYDespues #ViaALaCosta"
+              }
+            },
+            {
+              id: "np4",
+              day: 26,
+              weekday: "Jueves",
+              title: "Promo cierre de noviembre",
+              format: "Historia",
+              network: "Instagram",
+              line: "Promociones",
+              objective: "Generar citas",
+              status: "Publicada",
+              metricsRegistered: true,
+              metrics: { reach: 740, interactions: 53, views: 740, newFollowers: 8 },
+              content: {
+                idea: "Recordatorio en historias con los últimos turnos disponibles del mes.",
+                titulo: "Últimos cupos de noviembre",
+                copy: "Aprovecha el paquete de corte + cepillado antes del sábado.",
+                cta: "Aparta tu cita por WhatsApp.",
+                guion: [
+                  "Historia única con oferta y enlace a WhatsApp"
+                ],
+                hashtags: "#ViaALaCosta #Promocion"
+              }
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        return deepMergeDefaults(defaultState(), JSON.parse(raw));
+      }
+      const legacy = localStorage.getItem("planconect_state_v1");
+      if (legacy) {
+        const prev = JSON.parse(legacy);
+        const fresh = defaultState();
+        if (prev.session) fresh.session = { ...fresh.session, ...prev.session };
+        if (prev.business) fresh.business = { ...fresh.business, ...prev.business };
+        if (prev.subscription) fresh.subscription = prev.subscription;
+        if (prev.diagnosis) fresh.diagnosis = prev.diagnosis;
+        if (prev.strategy) fresh.strategy = prev.strategy;
+        if (prev.thematicLines) fresh.thematicLines = prev.thematicLines;
+        return fresh;
+      }
+      return defaultState();
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function deepMergeDefaults(def, src) {
+    if (!src || typeof src !== "object") return def;
+    const out = Array.isArray(def) ? src : { ...def };
+    if (!Array.isArray(def)) {
+      for (const k of Object.keys(src)) {
+        if (src[k] !== undefined) {
+          if (def[k] && typeof def[k] === "object" && !Array.isArray(def[k]) && typeof src[k] === "object" && !Array.isArray(src[k])) {
+            out[k] = deepMergeDefaults(def[k], src[k]);
+          } else {
+            out[k] = src[k];
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  let state = loadLocalState();
+  let currentRoute = getInitialRoute();
+
+  function getInitialRoute() {
+    const hash = (window.location.hash || "").replace(/^#/, "");
+    if (hash && ROUTE_META[hash]) {
+      if (ROUTE_META[hash].auth && !state.session.loggedIn) {
+        return "login";
+      }
+      return hash;
+    }
+    return state.session.loggedIn ? "panel" : "login";
+  }
+
+  function isLocalApiHost() {
+    return window.location.protocol.startsWith("http") &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+    // Sync silently to localhost backend if running on localhost
+    if (isLocalApiHost()) {
+      fetch("/api/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      }).catch(() => {});
+    }
+  }
+
+  async function hydrateFromServerIfEmpty() {
+    if (!isLocalApiHost()) return;
+    try {
+      const hasLocal = !!localStorage.getItem(STORAGE_KEY);
+      const res = await fetch("/api/state");
+      if (!res.ok) return;
+      const serverData = await res.json();
+      if (serverData && serverData.business && !hasLocal && serverData.activePlanId !== "plan-oct-2026") {
+        state = deepMergeDefaults(defaultState(), serverData);
+        if (state.session.loggedIn) {
+          currentRoute = getInitialRoute();
+          if (ROUTE_META[currentRoute] && ROUTE_META[currentRoute].adminOnly && state.session.role !== "admin") {
+            currentRoute = "panel";
+          }
+        }
+        render();
+      }
+    } catch {}
+  }
+
+  function getActivePlan() {
+    return state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+  }
+
+  function getWeekdayName(plan, day) {
+    const names = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+    const idx = ((plan.startOffset || 0) + (day - 1)) % 7;
+    return names[idx];
+  }
+
+  function getShortWeekday(name) {
+    return (name || "").slice(0, 3);
+  }
+
+  function navigate(route, opts = {}) {
+    if (!ROUTE_META[route]) route = "panel";
+    if (ROUTE_META[route].auth && !state.session.loggedIn) {
+      state.session.loggedIn = true;
+    }
+    if (ROUTE_META[route].adminOnly && state.session.role !== "admin") {
+      showToast("Acceso restringido: solo para la administradora");
+      route = "panel";
+    }
+    currentRoute = route;
+    state.ui.editingField = null;
+    state.ui.editingDiagnosisKey = null;
+    if (!opts.skipHash) {
+      window.location.hash = route;
+    }
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  window.addEventListener("hashchange", () => {
+    const hash = (window.location.hash || "").replace(/^#/, "");
+    if (hash && ROUTE_META[hash] && hash !== currentRoute) {
+      if (ROUTE_META[hash].auth && !state.session.loggedIn) {
+        currentRoute = "login";
+      } else if (ROUTE_META[hash].adminOnly && state.session.role !== "admin") {
+        showToast("Acceso restringido: solo para la administradora");
+        currentRoute = "panel";
+      } else {
+        currentRoute = hash;
+      }
+      render();
+    }
+  });
+
+  function showToast(msg) {
+    const root = document.getElementById("toast-root");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s ease";
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function openModal(title, bodyHtml, onMount) {
+    const root = document.getElementById("modal-root");
+    root.innerHTML = `
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+          <div class="modal-head">
+            <h3>${escapeHtml(title)}</h3>
+            <button type="button" class="icon-btn" id="modal-close" aria-label="Cerrar">×</button>
+          </div>
+          <div id="modal-body">${bodyHtml}</div>
+        </div>
+      </div>
+    `;
+    document.getElementById("modal-close").onclick = closeModal;
+    document.getElementById("modal-backdrop").onclick = (e) => {
+      if (e.target.id === "modal-backdrop") closeModal();
+    };
+    if (typeof onMount === "function") onMount();
+  }
+
+  function closeModal() {
+    document.getElementById("modal-root").innerHTML = "";
+  }
+
+  function copyToClipboard(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(`${label || "Texto"} copiado al portapapeles`),
+        () => fallbackCopy(text, label)
+      );
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+
+  function fallbackCopy(text, label) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(`${label || "Texto"} copiado al portapapeles`);
+  }
+
+  function downloadPlanCSV(plan) {
+    const header = ["Día", "Fecha", "Publicación", "Formato", "Red social", "Línea temática", "Objetivo", "Estado", "Título", "Copy", "CTA", "Hashtags", "Alcance", "Interacciones", "Visualizaciones", "Nuevos seguidores"];
+    const rows = plan.posts
+      .slice()
+      .sort((a, b) => a.day - b.day)
+      .map((p) => [
+        p.weekday || getWeekdayName(plan, p.day),
+        `${p.day} ${plan.shortMonth} ${plan.year}`,
+        p.title,
+        p.format,
+        p.network,
+        p.line,
+        p.objective,
+        p.status,
+        p.content?.titulo || "",
+        p.content?.copy || "",
+        p.content?.cta || "",
+        p.content?.hashtags || "",
+        p.metrics?.reach ?? "",
+        p.metrics?.interactions ?? "",
+        p.metrics?.views ?? "",
+        p.metrics?.newFollowers ?? ""
+      ]);
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${plan.name.toLowerCase().replace(/\s+/g, "_")}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Archivo Excel (.csv) de "${plan.name}" descargado`);
+  }
+
+  function exportPlanPDF(plan) {
+    const win = window.open("", "_blank", "width=960,height=720");
+    if (!win) {
+      window.print();
+      return;
+    }
+    const postsHtml = plan.posts
+      .slice()
+      .sort((a, b) => a.day - b.day)
+      .map((p) => `
+        <tr>
+          <td>${p.day} ${escapeHtml(plan.shortMonth)}</td>
+          <td><b>${escapeHtml(p.title)}</b><br><small>${escapeHtml(p.content?.titulo || "")}</small></td>
+          <td>${escapeHtml(p.format)} · ${escapeHtml(p.network)}</td>
+          <td>${escapeHtml(p.line)}</td>
+          <td>${escapeHtml(p.status)}</td>
+          <td>${escapeHtml(p.content?.copy || "")}</td>
+        </tr>
+      `).join("");
+    win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(plan.name)}</title>
+      <style>
+        body{font-family:system-ui,-apple-system,sans-serif;color:#39323B;padding:32px;line-height:1.45}
+        h1{margin:0 0 6px;color:#7D6689}
+        p{color:#5C5260;margin:0 0 20px}
+        table{width:100%;border-collapse:collapse;font-size:13px}
+        th,td{border:1px solid #E6DDE8;padding:10px;text-align:left;vertical-align:top}
+        th{background:#F5EDE7;text-transform:uppercase;font-size:11px}
+      </style></head><body>
+      <h1>${escapeHtml(plan.name)} — ${escapeHtml(state.business.name)}</h1>
+      <p>${escapeHtml(state.business.type)} · ${escapeHtml(state.business.location)} · Redes: ${escapeHtml(plan.networks.join(", "))}</p>
+      <table><thead><tr><th>Fecha</th><th>Publicación</th><th>Formato / Red</th><th>Línea</th><th>Estado</th><th>Copy</th></tr></thead><tbody>${postsHtml}</tbody></table>
+      <script>window.onload=function(){window.print();};</script>
+      </body></html>`);
+    win.document.close();
+  }
+
+  function regenerateDiagnosisFromBusiness() {
+    const b = state.business;
+    const servicesList = b.services ? b.services : "servicios principales del negocio";
+    const netText = b.networks.length ? b.networks.join(", ") : "Instagram y WhatsApp";
+    state.diagnosis.caracteristicas = [
+      `${b.type} con atención cercana`,
+      `Servicios: ${servicesList}`,
+      `Ubicado en ${b.location || "Vía a la Costa"}`
+    ];
+    state.diagnosis.publico = [
+      b.audience || "Mujeres y familias de la zona",
+      `Interesados en ${b.type.toLowerCase()}`,
+      `Buscan reservar por ${b.bookingChannel || "WhatsApp"}`
+    ];
+    state.diagnosis.necesidades = [
+      "Mostrar resultados reales",
+      "Dar confianza antes de reservar",
+      `Mantener presencia constante en ${netText}`
+    ];
+    state.diagnosis.diferenciadores = [
+      `Tono ${b.tones.join(" y ").toLowerCase() || "cercano"} en cada interacción`,
+      "Experiencia y calidez del equipo",
+      `Ubicación conveniente en ${b.location || "la zona"}`
+    ];
+    state.diagnosis.oportunidades = [
+      "Transformaciones antes y después",
+      "Consejos prácticos de cuidado en casa",
+      "Testimonios de clientes satisfechos"
+    ];
+  }
+
+  function buildCalendarFromLines(targetPlan) {
+    const plan = targetPlan || getActivePlan();
+    const activeLines = state.thematicLines.filter((l) => l.active);
+    const linesPool = activeLines.length ? activeLines : state.thematicLines;
+    const selectedFormats = state.business.preferredFormats.length ? state.business.preferredFormats : ["Reel", "Carrusel", "Historia", "Foto"];
+    const networks = state.business.networks.filter((n) => n !== "WhatsApp Business");
+    const netPool = networks.length ? networks : ["Instagram"];
+    const perWeek = Number(state.business.postsPerWeek || 2);
+
+    const targetWeekdays = perWeek === 2 ? [0, 3] : perWeek === 3 ? [0, 2, 4] : [0, 2, 4, 5];
+    const daySlots = [];
+    for (let d = 1; d <= plan.daysInMonth; d++) {
+      const wdIdx = ((plan.startOffset || 0) + (d - 1)) % 7;
+      if (d < (plan.todayDay || 0) && d <= 2) {
+        if (!daySlots.includes(d)) daySlots.push(d);
+      } else if (targetWeekdays.includes(wdIdx)) {
+        daySlots.push(d);
+      }
+    }
+
+    const prevByDay = {};
+    plan.posts.forEach((p) => { prevByDay[p.day] = p; });
+
+    const generated = daySlots
+      .filter((d) => d <= plan.daysInMonth)
+      .map((day, idx) => {
+        const line = linesPool[idx % linesPool.length];
+        const allowedFormats = line.formats.filter((f) => selectedFormats.includes(f));
+        const fmt = (allowedFormats[0] || line.formats[0] || selectedFormats[idx % selectedFormats.length] || "Reel");
+        const network = netPool[idx % netPool.length];
+        const ideaTitle = (line.ideas && line.ideas[idx % line.ideas.length]) || line.example || line.title;
+        const old = prevByDay[day];
+        const weekday = getWeekdayName(plan, day);
+        return {
+          id: old ? old.id : `p_${plan.id}_${day}`,
+          day,
+          weekday,
+          title: ideaTitle.length > 44 ? ideaTitle.slice(0, 41) + "..." : ideaTitle,
+          format: fmt,
+          network,
+          line: line.title,
+          objective: line.pilar === "Comercial" ? "Aumentar reservas" : line.pilar === "Educativo" ? "Educar a la audiencia" : "Generar confianza",
+          status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old ? old.status : "Pendiente"),
+          isToday: day === plan.todayDay,
+          metricsRegistered: old ? old.metricsRegistered : false,
+          metrics: old ? old.metrics : { reach: "", interactions: "", views: "", newFollowers: "" },
+          content: {
+            idea: ideaTitle,
+            titulo: `${line.title}: ${ideaTitle}`,
+            copy: `En ${state.business.name} (${state.business.location}) queremos compartirte esto: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para más detalles.`,
+            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cita.`,
+            guion: [
+              `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
+              `Escena 2 (3–10 s): Desarrollo práctico desde ${state.business.name}`,
+              `Escena 3 (10–15 s): Cierre cercano e invitación a reservar`
+            ],
+            hashtags: `#${state.business.name.replace(/\s+/g, "")} #${(state.business.location || "ViaALaCosta").replace(/\s+/g, "")} #${line.title.replace(/\s+/g, "")}`
+          }
+        };
+      });
+
+    plan.posts = generated;
+    plan.networks = netPool;
+    state.ui.selectedDay = generated[0]?.day || 1;
+    state.ui.activePostId = generated.find((p) => p.isToday)?.id || generated[0]?.id || null;
+    saveState();
+  }
+
+  function renderThemeButton(extraClass = "") {
+    const isDark = !!state.ui.darkMode;
+    return `<button type="button" class="theme-btn ${extraClass}" data-toggle-theme aria-label="Cambiar tema">${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>`;
+  }
+
+  function renderSidebar() {
+    const b = state.business;
+    const isAdmin = state.session.role === "admin";
+    return `
+      <aside class="side">
+        <div>
+          <div class="brand" data-nav="panel">PlanConect</div>
+          <div class="sub">&nbsp;${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Vía a la Costa")}</div>
+        </div>
+        <nav>
+          ${NAV_ITEMS.map((item) => `
+            <a href="#${item.id}" class="${currentRoute === item.id ? "on" : ""}" data-nav="${item.id}">${escapeHtml(item.label)}</a>
+          `).join("")}
+          ${isAdmin ? `
+            <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">Administración <span class="badge-admin">Admin</span></a>
+          ` : ""}
+        </nav>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${renderThemeButton()}
+          <div class="biz">
+            <div class="biz-head">
+              <div class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</div>
+              <div>
+                <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || "Salón Brisa"))}</b>
+                <span>${escapeHtml(isAdmin ? "Vista de administradora" : `${b.type} · ${b.location || "Vía a la Costa"}`)}</span>
+              </div>
+            </div>
+            <div class="biz-actions">
+              <span class="chip ${state.subscription === "Pro" ? "reel" : "car"}" style="padding:2px 9px;font-size:11px">Plan ${escapeHtml(state.subscription)}</span>
+              <button type="button" id="btn-logout">Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    `;
+  }
+
+  // ==================== SCREEN RENDERERS ====================
+
+  function renderLogin() {
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="auth">
+        <aside class="left">
+          <div class="brand" data-nav="login">PlanConect</div>
+          <div>
+            <h2>Tu contenido de belleza, con estrategia</h2>
+            <p>Planifica qué publicar, cuándo y en qué formato para tu negocio en Vía a la Costa.</p>
+            <ul class="pts">
+              <li>Líneas temáticas pensadas para tu negocio</li>
+              <li>Calendario editorial generado con IA</li>
+              <li style="gap:10px">Formatos listos para ${renderSocialIcons(["Instagram", "TikTok"], 20)}</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <b>Esta semana</b>
+            <div class="r">
+              <span>Antes y después de un corte</span>
+              <span style="background:#7D6689;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Reel</span>
+            </div>
+            <div class="r">
+              <span>3 cuidados del cabello en casa</span>
+              <span style="background:#E8C9C3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Carrusel</span>
+            </div>
+          </div>
+        </aside>
+        <main class="right">
+          <form class="form" id="login-form">
+            <div>
+              <h1>Qué bueno verte de nuevo</h1>
+              <p class="lead" style="margin-top:8px">Ingresa para continuar con tu calendario.</p>
+            </div>
+            <label class="f">Correo electrónico
+              <input type="email" id="login-email" autocomplete="email" placeholder="tu@correo.com" value="${escapeHtml(state.session.email || "")}">
+            </label>
+            <label class="f">Contraseña
+              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Tu contraseña" value="${escapeHtml(state.session.password || "12345678")}">
+            </label>
+            <div class="row">
+              <label class="chk"><input type="checkbox" id="login-remember" ${state.session.remember ? "checked" : ""}><span>Recordarme</span></label>
+              <a href="#recuperar" id="link-forgot">¿Olvidaste tu contraseña?</a>
+            </div>
+            <button class="cta" type="submit">Iniciar sesión</button>
+            <div class="sep">o</div>
+            <button class="cta ghost" type="button" id="btn-google-login">Continuar con Google</button>
+            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Crear cuenta</a></p>
+            <p class="hint" style="text-align:center;margin:0"><a href="#" id="btn-fill-admin">Acceso exclusivo administradora</a></p>
+          </form>
+        </main>
+      </div>
+    `;
+  }
+
+  function renderRegistro() {
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="auth">
+        <aside class="left">
+          <div class="brand" data-nav="login">PlanConect</div>
+          <div>
+            <h2>Empieza a planificar en minutos</h2>
+            <p>Crea tu cuenta, cuéntanos de tu negocio y recibe tu primer calendario editorial.</p>
+            <ul class="pts">
+              <li>Gratis para comenzar</li>
+              <li>Sin conocimientos técnicos</li>
+              <li>Pensada para spas, salones y barberías</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <b>Esta semana</b>
+            <div class="r">
+              <span>Antes y después de un corte</span>
+              <span style="background:#7D6689;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Reel</span>
+            </div>
+            <div class="r">
+              <span>3 cuidados del cabello en casa</span>
+              <span style="background:#E8C9C3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Carrusel</span>
+            </div>
+          </div>
+        </aside>
+        <main class="right">
+          <form class="form" id="register-form">
+            <div>
+              <h1>Crea tu cuenta con Google</h1>
+              <p class="lead" style="margin-top:8px">Usa tu correo de Google y te enviaremos un código de verificación.</p>
+            </div>
+            <button class="cta" type="button" id="btn-google-reg">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#fff" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.2c1.9-1.8 3.1-4.4 3.1-7.3z"/>
+                <path fill="#fff" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.9v2.6C4.6 19.7 8 22 12 22z"/>
+                <path fill="#fff" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.9C2.3 9 2 10.5 2 12s.3 3 .9 4.3l3.3-2.6z"/>
+                <path fill="#fff" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8C17 3.1 14.7 2 12 2 8 2 4.6 4.3 2.9 7.7l3.3 2.6C7 7.8 9.3 6 12 6z"/>
+              </svg>
+              Registrarme con Google
+            </button>
+            <div class="sep">o ingresa tu cuenta Google aquí</div>
+            <label class="f">Nombre completo
+              <input type="text" id="reg-name" placeholder="Tu nombre" value="${escapeHtml(state.session.userName === "Camila" ? "" : state.session.userName)}">
+            </label>
+            <label class="f">Correo de Google (@gmail.com)
+              <input type="email" id="reg-email" autocomplete="email" placeholder="tu.cuenta@gmail.com" value="">
+            </label>
+            <div>
+              <label class="f">Crea una contraseña para PlanConect
+                <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="12345678">
+              </label>
+              <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:66%"></i></div>
+              <p class="hint" id="pass-hint" style="margin:6px 0 0">Seguridad media · usa 8 caracteres o más</p>
+            </div>
+            <label class="chk">
+              <input type="checkbox" id="reg-terms" checked>
+              <span>Acepto los <a href="#" id="link-terms">términos de uso</a> y la <a href="#" id="link-privacy">política de privacidad</a>.</span>
+            </label>
+            <button class="cta ghost" type="submit">Verificar correo Google y continuar</button>
+            <p class="hint" style="text-align:center;margin:0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Inicia sesión</a></p>
+          </form>
+        </main>
+      </div>
+    `;
+  }
+
+  function renderGoogleAuth() {
+    const isReg = state.session.googleOrigin === "registro";
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="auth" style="align-items:center;justify-content:center;padding:32px 16px">
+        <div class="card" style="max-width:460px;width:100%;display:flex;flex-direction:column;gap:20px;box-shadow:0 12px 32px rgba(57,50,59,0.08)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+            </svg>
+            <div>
+              <h2 style="margin:0;font-size:22px">${isReg ? "Regístrate con Google" : "Inicia sesión con Google"}</h2>
+              <span class="hint">Para continuar en <b>PlanConect</b></span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span class="lbl">Cuentas de Google</span>
+            <button type="button" class="opt on" data-g-quick="María José Barzola|mariaajosebarzola@gmail.com">
+              <span class="av" style="width:38px;height:38px;font-size:15px">MJ</span>
+              <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariaajosebarzola@gmail.com</span></span>
+            </button>
+            <button type="button" class="opt" data-g-quick="Camila Mendoza|camila.mendoza@gmail.com">
+              <span class="av" style="width:38px;height:38px;font-size:15px;background:#E8C9C3;color:#39323B">CM</span>
+              <span><b>Camila Mendoza</b><br><span class="hint">camila.mendoza@gmail.com</span></span>
+            </button>
+          </div>
+          ${state.adminData?.integrations?.googleClientId ? `<div id="gis-btn-wrap" style="display:flex;justify-content:center"></div>` : ""}
+          <div class="sep">o ingresa otra cuenta Google</div>
+          <form id="google-auth-form" style="display:flex;flex-direction:column;gap:14px">
+            <label class="f">Correo de Google
+              <input type="email" id="g-email" placeholder="tu.cuenta@gmail.com" required>
+            </label>
+            <label class="f">Nombre completo
+              <input type="text" id="g-name" placeholder="Tu nombre">
+            </label>
+            <button type="submit" class="cta">${isReg ? "Enviar código de verificación" : "Continuar con Google"}</button>
+          </form>
+          <div class="row" style="padding-top:6px;border-top:1px solid #E6DDE8">
+            <a href="#${isReg ? "registro" : "login"}" data-nav="${isReg ? "registro" : "login"}">← Volver</a>
+            <a href="https://accounts.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google Accounts ↗</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderVerificarCorreo() {
+    const pv = state.session.pendingVerification || {
+      email: state.session.email || "tu.cuenta@gmail.com",
+      name: state.session.userName || "Emprendedora",
+      code: "482910",
+      sent: false,
+      via: "Vista previa local"
+    };
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="auth">
+        <aside class="left">
+          <div class="brand" data-nav="login">PlanConect</div>
+          <div>
+            <h2>Verifica tu cuenta de Google</h2>
+            <p>Confirmamos tu correo para proteger tu negocio y enviarte tu resumen editorial.</p>
+            <ul class="pts">
+              <li>Código único de 6 dígitos</li>
+              <li>Cuenta vinculada a tu correo Google</li>
+              <li>Acceso inmediato tras verificar</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <b>Correo a verificar</b>
+            <div class="r"><span>${escapeHtml(pv.email)}</span><span class="chip reel">Pendiente</span></div>
+          </div>
+        </aside>
+        <main class="right">
+          <form class="form" id="verify-email-form">
+            <div>
+              <h1>Revisa tu correo</h1>
+              <p class="lead" style="margin-top:8px">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b>.</p>
+            </div>
+            <div class="notice-box">
+              ${pv.sent
+                ? `<b>Correo enviado vía ${escapeHtml(pv.via)}.</b> Revisa tu bandeja de entrada o spam en Gmail.`
+                : `<b>Estado de envío (${escapeHtml(pv.via)}):</b> En entorno local sin servidor SMTP activo, usa este código de prueba para continuar: <b style="font-size:17px;letter-spacing:2px;color:#7D6689">${escapeHtml(pv.code)}</b>`
+              }
+              <div style="margin-top:8px">
+                <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail ↗</a>
+              </div>
+            </div>
+            <label class="f">Código de verificación (6 dígitos)
+              <input type="text" id="ver-code" placeholder="Ej. ${escapeHtml(pv.code)}" value="${pv.sent ? "" : escapeHtml(pv.code)}" required>
+            </label>
+            <button class="cta" type="submit">Verificar cuenta y continuar</button>
+            <div class="row">
+              <button type="button" class="small-link" id="btn-resend-ver">Reenviar correo</button>
+              <a href="#registro" data-nav="registro">Cambiar correo</a>
+            </div>
+          </form>
+        </main>
+      </div>
+    `;
+  }
+
+  function renderRecuperar() {
+    const step = state.session.recoveryStep || 1;
+    const mail = state.session.recoveryEmail || state.session.email || "";
+    const code = state.session.recoveryCode || "482910";
+
+    let stepBody = "";
+    if (step === 1) {
+      stepBody = `
+        <div>
+          <h1>¿Olvidaste tu contraseña?</h1>
+          <p class="lead" style="margin-top:8px">Ingresa tu correo y te enviaremos un código para restablecerla.</p>
+        </div>
+        <form class="form" id="rec-step1-form">
+          <label class="f">Correo electrónico
+            <input type="email" id="rec-email" autocomplete="email" placeholder="tu@correo.com" value="${escapeHtml(mail)}" required>
+          </label>
+          <button class="cta" type="submit">Enviar código de recuperación</button>
+        </form>
+        <div class="row">
+          <a href="#login" data-nav="login">← Volver a iniciar sesión</a>
+          <a href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener noreferrer">Recuperar cuenta Google ↗</a>
+        </div>
+      `;
+    } else if (step === 2) {
+      stepBody = `
+        <div>
+          <h1>Verifica tu correo</h1>
+          <p class="lead" style="margin-top:8px">Enviamos un código de 6 dígitos a <b>${escapeHtml(mail)}</b>.</p>
+        </div>
+        <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span class="lbl">Vista previa de correo (entorno local)</span>
+          <span style="font-size:14px">Tu código de verificación PlanConect es: <b style="font-size:18px;letter-spacing:2px;color:#7D6689">${escapeHtml(code)}</b></span>
+          <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer" style="font-size:13px">Abrir Gmail ↗</a>
+        </div>
+        <form class="form" id="rec-step2-form">
+          <label class="f">Código de verificación
+            <input type="text" id="rec-code" placeholder="Ingresa los 6 dígitos" value="${escapeHtml(code)}" required>
+          </label>
+          <button class="cta" type="submit">Verificar código</button>
+        </form>
+        <div class="row">
+          <button type="button" class="small-link" id="rec-back-1">← Cambiar correo</button>
+          <button type="button" class="small-link" id="rec-resend">Reenviar código</button>
+        </div>
+      `;
+    } else {
+      stepBody = `
+        <div>
+          <h1>Crea tu nueva contraseña</h1>
+          <p class="lead" style="margin-top:8px">Actualiza el acceso para <b>${escapeHtml(mail)}</b>.</p>
+        </div>
+        <form class="form" id="rec-step3-form">
+          <label class="f">Nueva contraseña
+            <input type="password" id="rec-new-pass" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+          </label>
+          <label class="f">Confirmar contraseña
+            <input type="password" id="rec-confirm-pass" autocomplete="new-password" placeholder="Repite tu contraseña" required>
+          </label>
+          <button class="cta" type="submit">Guardar nueva contraseña</button>
+        </form>
+        <div class="row">
+          <a href="#login" data-nav="login">Cancelar y volver</a>
+        </div>
+      `;
+    }
+
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="auth">
+        <aside class="left">
+          <div class="brand" data-nav="login">PlanConect</div>
+          <div>
+            <h2>Recupera tu acceso en segundos</h2>
+            <p>Protege tu cuenta y vuelve rápido a tu calendario editorial de Vía a la Costa.</p>
+            <ul class="pts">
+              <li>Verificación rápida por código</li>
+              <li>Tu calendario y avances siguen intactos</li>
+              <li>Acceso inmediato al confirmar</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <b>Tu plan sigue activo</b>
+            <div class="r"><span>${escapeHtml(state.business.name)}</span><span class="chip reel">Listo</span></div>
+          </div>
+        </aside>
+        <main class="right">
+          <div class="form">${stepBody}</div>
+        </main>
+      </div>
+    `;
+  }
+
+
+
+  function renderOnboarding() {
+    const step = state.session.onboardingStep || 2;
+    const b = state.business;
+    const netsSummary = b.networks.length ? b.networks.map((n) => n === "WhatsApp Business" ? "WhatsApp" : n).join(", ") : "Sin seleccionar";
+    const tonesSummary = b.tones.length ? b.tones.join(", ") : "Cercano";
+
+    let stepFormHtml = "";
+    if (step === 2) {
+      stepFormHtml = `
+        <div>
+          <h1>Cuéntanos de tu negocio</h1>
+          <p class="lead" style="margin-top:8px">Con estos datos la IA propone contenido a tu medida.</p>
+        </div>
+        <div>
+          <b style="font-size:14px">Logo del negocio (opcional)</b>
+          <div class="logo-upload" style="margin-top:8px">
+            <div class="logo-preview" id="ob-logo-preview">${renderLogoContent(b.name)}</div>
+            <div class="acts">
+              <label class="cta ghost sm" style="cursor:pointer">
+                Subir logo
+                <input type="file" id="ob-logo-input" accept="image/*" style="display:none">
+              </label>
+              ${b.logoDataUrl ? `<button type="button" class="cta ghost sm" id="ob-logo-clear">Quitar</button>` : ""}
+            </div>
+          </div>
+        </div>
+        <label class="f">Nombre del negocio
+          <input type="text" id="ob-name" placeholder="Ej. Salón Brisa" value="${escapeHtml(b.name)}">
+        </label>
+        <div>
+          <b style="font-size:14px">Tipo de negocio</b>
+          <div class="opts" style="margin-top:8px">
+            ${BUSINESS_TYPES.map((t) => `
+              <label class="opt ${b.type === t ? "on" : ""}">
+                <input type="radio" name="ob-type" value="${escapeHtml(t)}" ${b.type === t ? "checked" : ""}>${escapeHtml(t)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+        <label class="f">Descripción del negocio
+          <textarea id="ob-desc" placeholder="Cuéntanos qué hace especial a tu negocio">${escapeHtml(b.description)}</textarea>
+        </label>
+        <label class="f">Servicios o productos que ofreces
+          <input type="text" id="ob-services" placeholder="Ej. corte, color, tratamientos" value="${escapeHtml(b.services)}">
+        </label>
+        <label class="f">Referencia en Vía a la Costa
+          <input type="text" id="ob-location" placeholder="Ej. Urbanización o kilómetro" value="${escapeHtml(b.location)}">
+        </label>
+        <div>
+          <b style="font-size:14px">¿Dónde publicas?</b>
+          <div class="opts" style="margin-top:8px">
+            ${SOCIAL_NETWORKS.map((net) => `
+              <label class="opt opt-social ${b.networks.includes(net) ? "on" : ""}" title="${escapeHtml(net)}">
+                <input type="checkbox" class="ob-net" value="${escapeHtml(net)}" ${b.networks.includes(net) ? "checked" : ""}>
+                ${renderSocialIcon(net, 26)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+        <div>
+          <b style="font-size:14px">Tono de tu marca</b>
+          <div class="chips" style="margin-top:8px">
+            ${BRAND_TONES.map((tone) => `
+              <button type="button" class="chip-btn ob-tone ${b.tones.includes(tone) ? "on" : ""}" data-tone="${escapeHtml(tone)}">${escapeHtml(tone)}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta ghost" type="button" id="ob-back">Volver</button>
+          <button class="cta" type="button" id="ob-next">Continuar</button>
+        </div>
+      `;
+    } else if (step === 3) {
+      const audiences = ["Mujeres y familias de la zona", "Jóvenes y adultos (18-35)", "Profesionales con poco tiempo", "Caballeros y cuidado personal"];
+      const channels = ["WhatsApp", "Instagram DM", "Llamada telefónica", "Visita presencial"];
+      stepFormHtml = `
+        <div>
+          <h1>¿A quién quieres llegar?</h1>
+          <p class="lead" style="margin-top:8px">Define tu audiencia principal para ajustar los mensajes.</p>
+        </div>
+        <div>
+          <b style="font-size:14px">Público principal</b>
+          <div class="opts" style="margin-top:8px">
+            ${audiences.map((aud) => `
+              <label class="opt ${b.audience === aud ? "on" : ""}">
+                <input type="radio" name="ob-aud" value="${escapeHtml(aud)}" ${b.audience === aud ? "checked" : ""}>${escapeHtml(aud)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+        <label class="f">Qué buscan o qué problema resuelves
+          <textarea id="ob-need" placeholder="Ej. Cuidado capilar sin maltrato y atención rápida">${escapeHtml(b.audienceNeed)}</textarea>
+        </label>
+        <div>
+          <b style="font-size:14px">¿Por dónde prefieres recibir reservas?</b>
+          <div class="opts" style="margin-top:8px">
+            ${channels.map((ch) => `
+              <label class="opt opt-social ${b.bookingChannel === ch ? "on" : ""}" title="${escapeHtml(ch)}">
+                <input type="radio" name="ob-channel" value="${escapeHtml(ch)}" ${b.bookingChannel === ch ? "checked" : ""}>
+                ${renderSocialIcon(ch, 24)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+        <label class="f">Horarios de mayor movimiento
+          <input type="text" id="ob-peak" value="${escapeHtml(b.peakTime)}" placeholder="Ej. Tardes y fines de semana">
+        </label>
+        <div class="foot">
+          <button class="cta ghost" type="button" id="ob-back">Volver</button>
+          <button class="cta" type="button" id="ob-next">Continuar</button>
+        </div>
+      `;
+    } else {
+      const goals = ["Conseguir nuevos clientes", "Aumentar las reservas", "Fortalecer la confianza en la marca", "Impulsar promociones"];
+      stepFormHtml = `
+        <div>
+          <h1>Preferencias de contenido</h1>
+          <p class="lead" style="margin-top:8px">Último paso para generar tu diagnóstico, estrategia y calendario.</p>
+        </div>
+        <div>
+          <b style="font-size:14px">Objetivo principal del mes</b>
+          <div class="opts" style="margin-top:8px">
+            ${goals.map((g) => `
+              <label class="opt ${b.monthlyGoal === g ? "on" : ""}">
+                <input type="radio" name="ob-goal" value="${escapeHtml(g)}" ${b.monthlyGoal === g ? "checked" : ""}>${escapeHtml(g)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+        <div>
+          <b style="font-size:14px">Formatos que te gustaría publicar</b>
+          <div class="chips" style="margin-top:8px">
+            ${["Reel", "Carrusel", "Historia", "Foto"].map((fmt) => `
+              <button type="button" class="chip-btn ob-fmt ${b.preferredFormats.includes(fmt) ? "on" : ""}" data-fmt="${escapeHtml(fmt)}">${escapeHtml(fmt)}</button>
+            `).join("")}
+          </div>
+        </div>
+        <label class="f">Frecuencia semanal
+          <select id="ob-freq">
+            <option value="2" ${b.postsPerWeek === 2 ? "selected" : ""}>2 publicaciones por semana</option>
+            <option value="3" ${b.postsPerWeek === 3 ? "selected" : ""}>3 publicaciones por semana</option>
+            <option value="4" ${b.postsPerWeek === 4 ? "selected" : ""}>4 publicaciones por semana</option>
+          </select>
+        </label>
+        <div class="foot">
+          <button class="cta ghost" type="button" id="ob-back">Volver</button>
+          <button class="cta" type="button" id="ob-finish">Finalizar y crear mi plan</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="app">
+        <header class="top2">
+          <div class="brand" id="ob-brand">PlanConect</div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <div class="stp">
+              <button type="button" class="d" data-ob-step="1">1 · Cuenta</button>
+              <button type="button" class="${step === 2 ? "n" : step > 2 ? "d" : ""}" data-ob-step="2">2 · Negocio</button>
+              <button type="button" class="${step === 3 ? "n" : step > 3 ? "d" : ""}" data-ob-step="3">3 · Audiencia</button>
+              <button type="button" class="${step === 4 ? "n" : ""}" data-ob-step="4">4 · Contenido</button>
+            </div>
+            ${renderThemeButton()}
+          </div>
+        </header>
+        <div class="cfg">
+          <section class="card">${stepFormHtml}</section>
+          <aside class="card">
+            <h3>Así va tu perfil</h3>
+            <div style="display:flex;gap:14px;align-items:center">
+              <div class="av" id="ob-preview-av">${renderLogoContent(b.name)}</div>
+              <div>
+                <b id="ob-preview-name">${escapeHtml(b.name || "[Nombre del negocio]")}</b>
+                <div class="hint" id="ob-preview-sub">${escapeHtml(b.type)} · ${escapeHtml(b.location || "Vía a la Costa")}</div>
+              </div>
+            </div>
+            <div>
+              <div class="kv"><span>Redes</span><span id="ob-preview-nets">${renderSocialIcons(b.networks, 20)}</span></div>
+              <div class="kv"><span>Tono</span><span id="ob-preview-tone">${escapeHtml(tonesSummary)}</span></div>
+              <div class="kv"><span>Siguiente</span><span>${step === 2 ? "Audiencia" : step === 3 ? "Contenido" : "Panel inicial"}</span></div>
+            </div>
+            <div class="tip">Podrás cambiar estos datos cuando quieras desde Mi negocio.</div>
+          </aside>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPanel() {
+    const plan = getActivePlan();
+    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
+    const totalDue = posts.filter((p) => p.day <= (plan.todayDay || 31)).length || posts.length;
+    const publishedCount = posts.filter((p) => p.status === "Publicada").length;
+    const metricsCount = posts.filter((p) => p.metricsRegistered).length;
+    const pendingToday = posts.filter((p) => p.isToday && p.status !== "Publicada");
+    const todayOrNext = pendingToday[0] || posts.find((p) => p.status !== "Publicada") || posts[0];
+    const progressPct = totalDue ? Math.min(100, Math.round((publishedCount / Math.max(totalDue, publishedCount)) * 100)) : 0;
+    const upcoming = posts.filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 4);
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Inicio</p>
+          <h1>Hola, ${escapeHtml(state.session.userName || "Camila")}</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" data-nav="calendario">Ver calendario</button>
+          <button class="cta" type="button" id="btn-panel-today">Crear la publicación de hoy</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">
+        ${todayOrNext
+          ? `Tu plan de ${escapeHtml(plan.monthLabel.toLowerCase())} va al día. Hoy toca publicar un ${escapeHtml(todayOrNext.format.toLowerCase())} en ${renderSocialIcon(todayOrNext.network, 18)}.`
+          : `Tu ${escapeHtml(plan.name.toLowerCase())} está listo para empezar.`}
+      </p>
+      <section class="hero">
+        <div style="max-width:420px">
+          <h2>${escapeHtml(plan.name)}</h2>
+          <p class="lead" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${renderSocialIcons(plan.networks, 20)} <span>· tono ${escapeHtml(state.business.tones.join(" y ").toLowerCase() || "cercano")} · ${posts.length} publicaciones en el mes: ${totalDue} hasta hoy y ${Math.max(0, posts.length - totalDue)} por delante.</span></p>
+        </div>
+        <div class="steps">
+          <button type="button" class="step" data-nav="diagnostico"><b>Hecho</b>Diagnóstico del negocio</button>
+          <button type="button" class="step" data-nav="estrategia"><b>Hecho</b>Estrategia</button>
+          <button type="button" class="step" data-nav="lineas"><b>Hecho</b>Líneas temáticas</button>
+          <button type="button" class="step" data-nav="calendario"><b>Hecho</b>Calendario de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</button>
+          <button type="button" class="step todo" id="btn-step-today">
+            <b>${todayOrNext && todayOrNext.status === "Publicada" ? "Hecho" : "Pendiente hoy"}</b>
+            Publicar: ${escapeHtml(todayOrNext ? todayOrNext.title : "Nueva publicación")}
+          </button>
+        </div>
+      </section>
+      <section class="cols">
+        <div class="card">
+          <h3>Próximas publicaciones</h3>
+          <p class="lead" style="margin-bottom:12px">Se generan desde tus líneas temáticas. Puedes editarlas antes de publicar.</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${upcoming.map((p) => `
+              <div class="idea interactive" data-open-post="${p.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+                <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span>
+                <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Cómo va tu contenido</h3>
+          <p class="lead" style="margin-bottom:12px">Cumplimiento del calendario</p>
+          <div class="pb"><i style="width:${progressPct}%"></i></div>
+          <p class="lead" style="margin:8px 0 16px">${publishedCount} de ${Math.max(totalDue, publishedCount)} publicaciones realizadas</p>
+          <div class="kv"><span>Publicaciones realizadas</span><span>${publishedCount}</span></div>
+          <div class="kv"><span>Con métricas registradas</span><span>${metricsCount}</span></div>
+          <div class="kv"><span>Pendientes de hoy</span><span>${pendingToday.length}</span></div>
+          <div style="margin-top:16px">
+            <button class="cta ghost sm" type="button" data-nav="seguimiento">Ver seguimiento</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderMiNegocio() {
+    const b = state.business;
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Mi negocio</p>
+          <h1>Perfil de ${escapeHtml(b.name)}</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-open-wizard">Asistente inicial</button>
+          <button class="cta" type="button" id="btn-save-business">Guardar cambios</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Actualiza la información de tu marca. El diagnóstico, la estrategia y el generador se adaptan automáticamente.</p>
+      <section class="cols">
+        <div class="card" style="display:flex;flex-direction:column;gap:18px">
+          <h3>Datos del emprendimiento</h3>
+          <div>
+            <b style="font-size:14px">Logo del negocio</b>
+            <div class="logo-upload" style="margin-top:8px">
+              <div class="logo-preview" id="mn-logo-preview">${renderLogoContent(b.name)}</div>
+              <div class="acts">
+                <label class="cta ghost sm" style="cursor:pointer">
+                  Subir logo
+                  <input type="file" id="mn-logo-input" accept="image/*" style="display:none">
+                </label>
+                ${b.logoDataUrl ? `<button type="button" class="cta ghost sm" id="mn-logo-clear">Quitar</button>` : ""}
+              </div>
+            </div>
+          </div>
+          <label>Nombre del negocio
+            <input type="text" id="mn-name" value="${escapeHtml(b.name)}">
+          </label>
+          <div>
+            <b style="font-size:14px">Tipo de negocio</b>
+            <div class="opts" style="margin-top:8px">
+              ${BUSINESS_TYPES.map((t) => `
+                <label class="opt ${b.type === t ? "on" : ""}">
+                  <input type="radio" name="mn-type" value="${escapeHtml(t)}" ${b.type === t ? "checked" : ""}>${escapeHtml(t)}
+                </label>
+              `).join("")}
+            </div>
+          </div>
+          <label>Descripción del negocio
+            <textarea id="mn-desc">${escapeHtml(b.description)}</textarea>
+          </label>
+          <label>Servicios o productos que ofreces
+            <input type="text" id="mn-services" value="${escapeHtml(b.services)}">
+          </label>
+          <label>Referencia en Vía a la Costa
+            <input type="text" id="mn-location" value="${escapeHtml(b.location)}">
+          </label>
+          <div>
+            <b style="font-size:14px">Redes donde publicas</b>
+            <div class="opts" style="margin-top:8px">
+              ${SOCIAL_NETWORKS.map((net) => `
+                <label class="opt opt-social ${b.networks.includes(net) ? "on" : ""}" title="${escapeHtml(net)}">
+                  <input type="checkbox" class="mn-net" value="${escapeHtml(net)}" ${b.networks.includes(net) ? "checked" : ""}>
+                  ${renderSocialIcon(net, 26)}
+                </label>
+              `).join("")}
+            </div>
+          </div>
+          <div>
+            <b style="font-size:14px">Tono de tu marca</b>
+            <div class="chips" style="margin-top:8px">
+              ${BRAND_TONES.map((tone) => `
+                <button type="button" class="chip-btn mn-tone ${b.tones.includes(tone) ? "on" : ""}" data-tone="${escapeHtml(tone)}">${escapeHtml(tone)}</button>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <h3>Cuenta y audiencia</h3>
+            <label>Tu nombre
+              <input type="text" id="mn-user" value="${escapeHtml(state.session.userName)}">
+            </label>
+            <label>Correo electrónico
+              <input type="email" id="mn-email" value="${escapeHtml(state.session.email)}">
+            </label>
+            <label>Público objetivo
+              <input type="text" id="mn-audience" value="${escapeHtml(b.audience)}">
+            </label>
+            <label>Canal de reserva principal
+              <input type="text" id="mn-channel" value="${escapeHtml(b.bookingChannel)}">
+            </label>
+            <div class="kv"><span>Plan contratado</span><span><b>${escapeHtml(state.subscription)}</b></span></div>
+            <div class="acts">
+              <button class="cta ghost sm" type="button" data-nav="planes">Cambiar plan</button>
+              <button class="cta ghost sm" type="button" id="btn-reset-demo">Restablecer demo</button>
+              <button class="cta ghost sm" type="button" id="btn-mn-logout">Cerrar sesión</button>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <h3>Vincular tus redes sociales</h3>
+            <p class="hint" style="margin:0">Guarda tus usuarios y enlaces para usarlos en tu vista previa y llamados a la acción.</p>
+            <label>
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Usuario o URL de Instagram</span>
+              <input type="text" id="mn-ig" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.instagram || "")}">
+            </label>
+            <label>
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("TikTok", 18)} Usuario o URL de TikTok</span>
+              <input type="text" id="mn-tt" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.tiktok || "")}">
+            </label>
+            <label>
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Facebook", 18)} Página de Facebook</span>
+              <input type="text" id="mn-fb" placeholder="Nombre o enlace de página" value="${escapeHtml(b.socialLinks?.facebook || "")}">
+            </label>
+            <label>
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Número WhatsApp Business</span>
+              <input type="text" id="mn-wa" placeholder="+593990000000" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
+            </label>
+            <div class="acts">
+              <button type="button" class="cta ghost sm" id="btn-test-wa">Probar enlace WhatsApp ↗</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderDiagnostico() {
+    const d = state.diagnosis;
+    const sections = [
+      { key: "caracteristicas", title: "Características del negocio" },
+      { key: "publico", title: "Público objetivo" },
+      { key: "necesidades", title: "Necesidades de comunicación" },
+      { key: "diferenciadores", title: "Diferenciadores" },
+      { key: "oportunidades", title: "Oportunidades de contenido" }
+    ];
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Diagnóstico del negocio</p>
+          <h1>Así es tu emprendimiento</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-reanalyze">Volver a analizar</button>
+          <button class="cta" type="button" data-nav="estrategia">Ver estrategia</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Resultado del análisis de la IA con los datos de tu negocio. Haz clic en cualquier punto para editarlo.</p>
+      <section class="grid3">
+        ${sections.map((sec) => `
+          <div class="card">
+            <h3>${sec.title}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${d[sec.key].map((item, idx) => {
+                const editId = `${sec.key}:${idx}`;
+                if (state.ui.editingDiagnosisKey === editId) {
+                  return `
+                    <div class="inline-edit">
+                      <input type="text" id="diag-edit-input" value="${escapeHtml(item)}">
+                      <div class="acts">
+                        <button type="button" class="cta sm" id="diag-save-btn">Guardar</button>
+                        <button type="button" class="cta ghost sm" id="diag-cancel-btn">Cancelar</button>
+                      </div>
+                    </div>
+                  `;
+                }
+                return `<div class="idea interactive" data-diag-edit="${editId}" title="Clic para editar">${escapeHtml(item)}</div>`;
+              }).join("")}
+              <button type="button" class="small-link" data-diag-add="${sec.key}">+ Agregar punto</button>
+            </div>
+          </div>
+        `).join("")}
+      </section>
+      <section class="card" style="display:flex;flex-direction:column;gap:18px">
+        <div>
+          <h3>Análisis de competencia</h3>
+          <p class="lead">Anota hasta 3 cuentas similares de tu zona y qué observas en su contenido para detectar oportunidades reales.</p>
+          <div class="notice-box" style="margin-top:10px">
+            <b>Nota:</b> Instagram y TikTok no permiten leer automáticamente datos de cuentas de terceros solo con escribir su <code>@usuario</code>. Selecciona lo que observas en esas cuentas y PlanConect generará oportunidades para diferenciarte.
+          </div>
+        </div>
+        <div class="grid3" style="margin-top:0">
+          ${[0, 1, 2].map((i) => `
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label>Competidor ${i + 1}<input type="text" id="comp-${i + 1}" placeholder="@usuario" value="${escapeHtml(d.competitors[i] || "")}"></label>
+              <select id="comp-note-${i + 1}">
+                ${["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras", "No responden rápido por WhatsApp", "Poca constancia"].map((opt) => `
+                  <option value="${opt}" ${(d.competitorNotes && d.competitorNotes[i]) === opt ? "selected" : ""}>${opt}</option>
+                `).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+        <div>
+          <button class="cta" type="button" id="btn-analyze-comp">Analizar competencia</button>
+        </div>
+        <div>
+          <h3 style="font-size:18px">Oportunidades detectadas</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${d.competitorInsights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("")}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderEstrategia() {
+    const s = state.strategy;
+    const activeLines = state.thematicLines.filter((l) => l.active).map((l) => l.title).slice(0, 4);
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Estrategia de contenido</p>
+          <h1>Tu plan estratégico</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-regen-strategy">Regenerar estrategia</button>
+          <button class="cta" type="button" id="btn-strat-gen-cal">Generar calendario</button>
+        </div>
+      </div>
+      <section class="cols">
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div class="card">
+            <h3>Objetivos de contenido</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="card">
+            <h3>Pilares de contenido</h3>
+            <div class="lgrid">
+              ${s.pilares.map((p) => `
+                <div class="lc clickable" data-nav="lineas">
+                  <span class="chip ${p.chipClass}">${escapeHtml(p.tag)}</span>
+                  <h3>${escapeHtml(p.title)}</h3>
+                  <p>${escapeHtml(p.desc)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div class="card">
+            <h3>Estrategias para atraer clientes</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${s.estrategias.map((e, idx) => `<div class="idea interactive" data-strat-act="${idx}" title="Clic para editar">${escapeHtml(e)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="card">
+            <h3>Tono y estilo</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${BRAND_TONES.map((t) => `
+                <button type="button" class="chip-btn strat-tone ${state.business.tones.includes(t) ? "on" : ""}" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="card">
+            <h3>Temáticas principales</h3>
+            <p class="lead">${escapeHtml(activeLines.join(", ") || "Antes y después, Cuidado en casa, Detrás de cámaras y Testimonios")}.</p>
+            <div style="margin-top:14px">
+              <button class="cta ghost sm" type="button" data-nav="lineas">Ver líneas temáticas</button>
+            </div>
+          </div>
+          <div class="tip"><b>Recomendación:</b> ${escapeHtml(s.recomendacion)}</div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderLineas() {
+    const activeFormats = state.business.preferredFormats;
+    const activeTones = state.business.tones;
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Líneas temáticas</p>
+          <h1>Sobre qué vas a publicar</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-add-line">Agregar línea</button>
+          <button class="cta" type="button" id="btn-lines-gen-cal">Generar calendario</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Activa las líneas que quieres usar. La IA reparte tus publicaciones entre las activas; tú decides qué se queda. Recomendación: programa las promociones al final del mes, después del contenido educativo y de confianza.</p>
+      <section class="lgrid">
+        ${state.thematicLines.map((line) => `
+          <div class="lc ${line.active ? "sel" : ""}">
+            <div class="lh">
+              <h3>${escapeHtml(line.title)}</h3>
+              <button class="sw ${line.active ? "on" : ""}" type="button" data-toggle-line="${line.id}" aria-label="Usar esta línea"></button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="chip his">Pilar: ${escapeHtml(line.pilar)}</span>
+              ${line.formats.map((f) => `<span class="chip ${formatChipClass(f)}">${escapeHtml(f)}</span>`).join("")}
+            </div>
+            <p><b>Ejemplo de idea:</b> ${escapeHtml(line.example)}</p>
+            <div class="kv"><span>Frecuencia sugerida</span><span>${escapeHtml(line.frequency)}</span></div>
+            <div class="acts">
+              <button class="cta ghost sm" type="button" data-edit-line="${line.id}">Editar</button>
+              <button class="cta ghost sm" type="button" data-ideas-line="${line.id}">Ver ideas</button>
+            </div>
+          </div>
+        `).join("")}
+      </section>
+      <section class="card">
+        <h3>Formatos y tono</h3>
+        <p class="lead">Se aplican a todas las líneas activas. Puedes cambiarlos en cada línea.</p>
+        <div class="grid3">
+          <div>
+            <span class="lbl">Formatos visuales</span>
+            <div class="filters" style="margin-top:8px">
+              ${VISUAL_FORMATS.map((f) => `
+                <button class="f line-fmt ${activeFormats.includes(f) ? "on" : ""}" type="button" data-fmt="${escapeHtml(f)}">${escapeHtml(f)}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div>
+            <span class="lbl">Tono de tu marca</span>
+            <div class="filters" style="margin-top:8px">
+              ${BRAND_TONES.map((t) => `
+                <button class="f line-tone ${activeTones.includes(t) ? "on" : ""}" type="button" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
+              `).join("")}
+            </div>
+          </div>
+          <label>Publicaciones por semana
+            <select id="select-posts-per-week">
+              <option value="2" ${state.business.postsPerWeek === 2 ? "selected" : ""}>2 publicaciones</option>
+              <option value="3" ${state.business.postsPerWeek === 3 ? "selected" : ""}>3 publicaciones</option>
+              <option value="4" ${state.business.postsPerWeek === 4 ? "selected" : ""}>4 publicaciones</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderCalendario() {
+    const plan = getActivePlan();
+    const filter = state.ui.calendarFilter || "Todas";
+    const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
+    const selectedPost = plan.posts.find((p) => p.day === selectedDay);
+    const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+    const cells = [];
+    for (let i = 0; i < (plan.startOffset || 0); i++) {
+      cells.push(`<div class="c e"></div>`);
+    }
+    for (let day = 1; day <= plan.daysInMonth; day++) {
+      const post = plan.posts.find((p) => p.day === day);
+      const isToday = day === plan.todayDay;
+      const isSelected = day === selectedDay;
+      const matchesFilter = !post || filter === "Todas" || post.format === filter;
+      const cls = ["c"];
+      if (!post) cls.push("empty");
+      if (isToday) cls.push("hoy");
+      if (isSelected) cls.push("sel");
+      if (post && !matchesFilter) cls.push("dimmed");
+
+      if (post) {
+        cells.push(`
+          <button type="button" class="${cls.join(" ")}" data-cal-day="${day}">
+            <b>${day}</b>
+            <span>${escapeHtml(post.title)}</span>
+            <div class="cal-meta">
+              <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
+              ${renderSocialIcon(post.network, 16)}
+            </div>
+            ${post.status === "Publicada" ? `<span style="font-size:11px;color:#6B6070">Publicada</span>` : isToday ? `<span style="font-size:11px;color:#6B6070">Hoy</span>` : ""}
+          </button>
+        `);
+      } else {
+        cells.push(`
+          <button type="button" class="${cls.join(" ")}" data-cal-day="${day}">
+            <b style="color:#6B6070;font-weight:600">${day}</b>
+          </button>
+        `);
+      }
+    }
+
+    const selWeekday = getWeekdayName(plan, selectedDay);
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Calendario editorial</p>
+          <h1>${escapeHtml(plan.monthLabel)}</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-cal-regen">Regenerar calendario</button>
+          <button class="cta" type="button" id="btn-cal-export">Exportar</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Tus publicaciones del mes según las líneas temáticas activas. Haz clic en un día para ver o editar la publicación.</p>
+      <div class="filters">
+        ${["Todas", "Reel", "Carrusel", "Historia", "Foto"].map((f) => `
+          <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
+        `).join("")}
+      </div>
+      <section>
+        <div class="cal" style="margin-top:0">
+          ${weekdays.map((d) => `<div class="dh">${d}</div>`).join("")}
+          ${cells.join("")}
+        </div>
+      </section>
+      <section class="card">
+        ${selectedPost ? `
+          <div class="top">
+            <div>
+              <span class="lbl">Día seleccionado</span>
+              <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button class="cta ghost" type="button" id="btn-cal-toggle-status">${selectedPost.status === "Publicada" ? "Marcar como pendiente" : "Marcar como publicada"}</button>
+              <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
+              <button class="cta" type="button" id="btn-cal-open-gen">Abrir en el generador</button>
+            </div>
+          </div>
+          <div class="kv"><span>Publicación</span><span>${escapeHtml(selectedPost.title)}</span></div>
+          <div class="kv"><span>Formato y red</span><span style="display:inline-flex;align-items:center;gap:8px">${escapeHtml(selectedPost.format)} · ${renderSocialIcon(selectedPost.network, 18)}</span></div>
+          <div class="kv"><span>Línea temática</span><span>${escapeHtml(selectedPost.line)}</span></div>
+          <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
+          <div class="kv"><span>Estado</span><span>${escapeHtml(selectedPost.status)}</span></div>
+        ` : `
+          <div class="top">
+            <div>
+              <span class="lbl">Día seleccionado</span>
+              <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button class="cta" type="button" id="btn-cal-add-post">Programar publicación</button>
+            </div>
+          </div>
+          <p class="lead">No hay publicación programada para este día. Puedes agregar una nueva o regenerar el calendario.</p>
+        `}
+      </section>
+    `;
+  }
+
+  function renderGenerador() {
+    const plan = getActivePlan();
+    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
+    let post = posts.find((p) => p.id === state.ui.activePostId) || posts.find((p) => p.isToday) || posts[0];
+    if (!post) {
+      return `
+        <div class="top"><div><p class="eyebrow">Generador de contenido</p><h1>Sin publicaciones</h1></div></div>
+        <section class="card"><p class="lead">Primero genera un calendario editorial.</p><br><button class="cta" type="button" data-nav="calendario">Ir al calendario</button></section>
+      `;
+    }
+    state.ui.activePostId = post.id;
+    const c = post.content;
+    const weekday = post.weekday || getWeekdayName(plan, post.day);
+    const heading = `${weekday} ${post.day} de ${plan.monthLabel.split(" ")[0].toLowerCase()}`;
+
+    const renderFieldCard = (fieldKey, label, value, allowCopy = true) => {
+      if (state.ui.editingField === fieldKey) {
+        return `
+          <div class="card out">
+            <span class="lbl">${label}</span>
+            <textarea id="gen-edit-textarea">${escapeHtml(value)}</textarea>
+            <div class="acts">
+              <button class="cta sm" type="button" id="gen-save-field">Guardar</button>
+              <button class="cta ghost sm" type="button" id="gen-cancel-field">Cancelar</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="card out">
+          <span class="lbl">${label}</span>
+          <p>${escapeHtml(value)}</p>
+          <div class="acts">
+            <button class="cta ghost sm" type="button" data-gen-edit="${fieldKey}">Editar</button>
+            <button class="cta ghost sm" type="button" data-gen-regen="${fieldKey}">Regenerar</button>
+            ${allowCopy ? `<button class="cta ghost sm" type="button" data-gen-copy="${fieldKey}">Copiar</button>` : ""}
+          </div>
+        </div>
+      `;
+    };
+
+    const guionHtml = state.ui.editingField === "guion"
+      ? `
+        <div class="card out sp">
+          <span class="lbl">Guion del ${escapeHtml(post.format.toLowerCase())}</span>
+          <textarea id="gen-edit-textarea" style="min-height:110px">${escapeHtml((c.guion || []).join("\n"))}</textarea>
+          <div class="acts">
+            <button class="cta sm" type="button" id="gen-save-field">Guardar</button>
+            <button class="cta ghost sm" type="button" id="gen-cancel-field">Cancelar</button>
+          </div>
+        </div>
+      `
+      : `
+        <div class="card out sp">
+          <span class="lbl">Guion del ${escapeHtml(post.format.toLowerCase())}</span>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${(c.guion || []).map((sc) => `<div class="idea">${escapeHtml(sc)}</div>`).join("")}
+          </div>
+          <div class="acts">
+            <button class="cta ghost sm" type="button" data-gen-edit="guion">Editar</button>
+            <button class="cta ghost sm" type="button" data-gen-regen="guion">Regenerar</button>
+            <button class="cta ghost sm" type="button" data-gen-copy="guion">Copiar</button>
+          </div>
+        </div>
+      `;
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Generador de contenido</p>
+          <h1>${escapeHtml(heading)}</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <select id="gen-post-select" style="width:auto;min-width:240px;height:48px">
+            ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
+          </select>
+          <button class="cta ghost" type="button" id="btn-gen-preview">${state.ui.showGeneratorPreview ? "Ocultar vista previa" : "Vista previa"}</button>
+          <button class="cta ghost" type="button" id="btn-gen-regen-all">Regenerar todo</button>
+          <button class="cta" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
+        </div>
+      </div>
+      <div class="filters">
+        <button type="button" class="chip on" id="btn-gen-cycle-format" style="background:#7D6689;color:#fff;cursor:pointer" title="Clic para cambiar formato">${escapeHtml(post.format)}</button>
+        <button type="button" class="social-chip on" id="btn-gen-cycle-net" title="Clic para cambiar red (${escapeHtml(post.network)})">${renderSocialIcon(post.network, 20)}</button>
+        <span class="chip">Línea: ${escapeHtml(post.line)}</span>
+        <span class="chip">Objetivo: ${escapeHtml(post.objective.toLowerCase())}</span>
+      </div>
+      ${state.ui.showGeneratorPreview ? `
+        <section class="cols" style="align-items:start">
+          <section class="lgrid" style="grid-template-columns:1fr 1fr">
+            ${renderFieldCard("idea", "Idea", c.idea)}
+            ${renderFieldCard("titulo", "Título", c.titulo)}
+            ${renderFieldCard("copy", "Copy", c.copy)}
+            ${renderFieldCard("cta", "Llamado a la acción", c.cta)}
+            ${guionHtml}
+            ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
+          </section>
+          <div class="card">
+            <h3>Vista previa móvil</h3>
+            <div class="phone">
+              <div class="ph-h">
+                <span style="display:inline-flex;align-items:center;gap:8px">
+                  <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
+                  <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + state.business.name.toLowerCase().replace(/\s+/g, "")))}</span>
+                </span>
+                <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
+              </div>
+              <div class="ph-img">
+                <b>${escapeHtml(c.titulo)}</b>
+                <span style="font-size:12px">${escapeHtml(c.idea)}</span>
+              </div>
+              <div class="ph-b">
+                <div><b>${escapeHtml(state.business.name.toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
+                <div><b>${escapeHtml(c.cta)}</b></div>
+                <i>${escapeHtml(c.hashtags)}</i>
+              </div>
+            </div>
+          </div>
+        </section>
+      ` : `
+        <section class="lgrid">
+          ${renderFieldCard("idea", "Idea", c.idea)}
+          ${renderFieldCard("titulo", "Título", c.titulo)}
+          ${renderFieldCard("copy", "Copy", c.copy)}
+          ${renderFieldCard("cta", "Llamado a la acción", c.cta)}
+          ${guionHtml}
+          ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
+        </section>
+      `}
+    `;
+  }
+
+  function renderSeguimiento() {
+    const plan = getActivePlan();
+    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
+    const totalDue = posts.filter((p) => p.day <= (plan.todayDay || 31)).length || posts.length;
+    const publishedCount = posts.filter((p) => p.status === "Publicada").length;
+    const pct = totalDue ? Math.min(100, Math.round((publishedCount / Math.max(totalDue, publishedCount)) * 100)) : 0;
+
+    let selectedPost = posts.find((p) => p.id === state.ui.selectedTrackingPostId) || posts.find((p) => !p.metricsRegistered) || posts[0];
+    if (selectedPost) state.ui.selectedTrackingPostId = selectedPost.id;
+
+    const totalReach = posts.reduce((acc, p) => acc + (Number(p.metrics?.reach) || 0), 0);
+    const totalInteractions = posts.reduce((acc, p) => acc + (Number(p.metrics?.interactions) || 0), 0);
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Seguimiento y evaluación</p>
+          <h1>Cómo va tu contenido</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-seg-export">Exportar</button>
+          <button class="cta" type="button" id="btn-seg-save-top">Guardar métricas</button>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Ingresa las métricas de tus publicaciones. Haz clic en cualquier fila para registrar o editar sus resultados.</p>
+      <section class="cols">
+        <div class="card" style="display:flex;flex-direction:column;gap:16px">
+          <div class="row">
+            <h3 style="margin:0">Métricas de la semana</h3>
+            ${selectedPost ? `
+              <select id="seg-post-select" style="width:auto;max-width:260px;height:40px">
+                ${posts.map((p) => `<option value="${p.id}" ${p.id === selectedPost.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
+              </select>
+            ` : ""}
+          </div>
+          <div class="grid3" style="margin-top:0">
+            <label>Alcance<input type="number" id="seg-reach" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.reach ?? "")}"></label>
+            <label>Interacciones<input type="number" id="seg-interactions" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.interactions ?? "")}"></label>
+            <label>Visualizaciones<input type="number" id="seg-views" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.views ?? "")}"></label>
+            <label>Nuevos seguidores<input type="number" id="seg-followers" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.newFollowers ?? "")}"></label>
+          </div>
+          <div>
+            <button class="cta" type="button" id="btn-seg-save">Guardar métricas</button>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <h3>Cumplimiento del calendario</h3>
+          <p class="lead">${publishedCount} de ${Math.max(totalDue, publishedCount)} publicaciones realizadas</p>
+          <div class="pb"><i style="width:${pct}%"></i></div>
+          <div class="kv"><span>Alcance acumulado</span><span>${totalReach.toLocaleString("es-EC")}</span></div>
+          <div class="kv"><span>Interacciones totales</span><span>${totalInteractions.toLocaleString("es-EC")}</span></div>
+          <div class="kv"><span>Publicaciones con métricas</span><span>${posts.filter((p) => p.metricsRegistered).length} de ${posts.length}</span></div>
+        </div>
+      </section>
+      <section class="card">
+        <h3>Publicaciones del mes</h3>
+        <table class="tbl">
+          <thead>
+            <tr><th>Fecha</th><th>Publicación</th><th>Estado</th><th>Métricas</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            ${posts.map((p) => `
+              <tr class="row-click ${selectedPost && p.id === selectedPost.id ? "row-sel" : ""}" data-seg-row="${p.id}">
+                <td>${p.day} ${escapeHtml(plan.shortMonth)}</td>
+                <td>${escapeHtml(p.title)}</td>
+                <td>
+                  <button type="button" class="chip ${p.status === "Publicada" ? "ok" : "pend"}" data-seg-toggle="${p.id}" style="cursor:pointer" title="Clic para cambiar estado">
+                    ${escapeHtml(p.status)}
+                  </button>
+                </td>
+                <td>${p.metricsRegistered ? `Registrada (${Number(p.metrics.reach || 0)} alc.)` : p.status === "Publicada" ? "Pendiente" : "—"}</td>
+                <td>
+                  <button type="button" class="small-link" data-seg-open-gen="${p.id}">Abrir en generador</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </section>
+    `;
+  }
+
+  function renderHistorial() {
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Historial de planes</p>
+          <h1>Tus planes anteriores</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta" type="button" id="btn-hist-new">Nuevo plan</button>
+        </div>
+      </div>
+      <section class="card">
+        <table class="tbl">
+          <thead>
+            <tr><th>Plan</th><th>Redes</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            ${state.plans.map((p) => `
+              <tr>
+                <td><b>${escapeHtml(p.name)}</b></td>
+                <td>${renderSocialIcons(p.networks, 20)}</td>
+                <td><span class="chip ${p.id === state.activePlanId || p.status === "Activo" ? "ok" : "pend"}">${escapeHtml(p.id === state.activePlanId ? "Activo" : p.status)}</span></td>
+                <td>
+                  <div class="acts">
+                    <button class="cta ghost sm" type="button" data-plan-view="${p.id}">Ver</button>
+                    <button class="cta ghost sm" type="button" data-plan-dup="${p.id}">Duplicar</button>
+                    <button class="cta ghost sm" type="button" data-plan-pdf="${p.id}">PDF</button>
+                    <button class="cta ghost sm" type="button" data-plan-excel="${p.id}">Excel</button>
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </section>
+    `;
+  }
+
+  function renderPlanes() {
+    const cards = [
+      {
+        id: "Gratis",
+        badge: "Acceso gratuito",
+        badgeClass: "fot",
+        price: `$${getPlanPrice("Gratis")}`,
+        sub: "Empieza gratis",
+        rec: false,
+        btnText: "Empezar gratis",
+        features: [
+          "Registro del emprendimiento",
+          "Diagnóstico básico del negocio",
+          "1 plan de contenido mensual",
+          "8 ideas de publicaciones",
+          "4 copies generados con IA",
+          "1 red social",
+          "Calendario básico"
+        ]
+      },
+      {
+        id: "Básico",
+        badge: "Inicial",
+        badgeClass: "car",
+        price: `$${getPlanPrice("Básico")} / mes`,
+        sub: "Organiza tu contenido",
+        rec: false,
+        btnText: "Elegir Básico",
+        features: [
+          "Diagnóstico personalizado",
+          "1 plan de contenido mensual",
+          "20 ideas de publicaciones",
+          "12 copies generados con IA",
+          "4 guiones para reels",
+          "Hasta 2 redes sociales",
+          "Calendario editable",
+          "Descarga en PDF"
+        ]
+      },
+      {
+        id: "Pro",
+        badge: "Recomendado",
+        badgeClass: "reel",
+        price: `$${getPlanPrice("Pro")} / mes`,
+        sub: "Haz crecer tu negocio",
+        rec: true,
+        btnText: "Elegir Pro",
+        features: [
+          "Todo lo incluido en Básico",
+          "40 ideas de publicaciones",
+          "20 copies generados con IA",
+          "8 guiones para reels",
+          "Hasta 3 redes sociales",
+          "Estrategia de pilares de contenido",
+          "Análisis básico de competencia",
+          "Recomendaciones de horarios",
+          "Descarga en PDF y Excel"
+        ]
+      },
+      {
+        id: "Premium",
+        badge: "Avanzado",
+        badgeClass: "his",
+        price: `$${getPlanPrice("Premium")} / mes`,
+        sub: "Lleva tu estrategia más lejos",
+        rec: false,
+        btnText: "Elegir Premium",
+        features: [
+          "Todo lo incluido en Pro",
+          "80 ideas de publicaciones",
+          "40 copies generados con IA",
+          "16 guiones para reels",
+          "Hasta 5 redes sociales",
+          "Análisis avanzado de competencia",
+          "Estrategias para campañas promocionales",
+          "Seguimiento de resultados",
+          "Historial de planes",
+          "Personalización de la estrategia",
+          "Exportación completa del plan"
+        ]
+      }
+    ];
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Planes y precios</p>
+          <h1>Elige el plan para tu negocio</h1>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:-16px">Empieza gratis y mejora tu plan cuando necesites más herramientas. Tu plan actual: <b>${escapeHtml(state.subscription)}</b>.</p>
+      <section class="grid4">
+        ${cards.map((c) => {
+          const isCurrent = state.subscription === c.id;
+          return `
+            <div class="card plan ${c.rec || isCurrent ? "rec" : ""}">
+              <span class="chip ${isCurrent ? "reel" : c.badgeClass}">${isCurrent ? "Plan actual" : escapeHtml(c.badge)}</span>
+              <h3>${escapeHtml(c.id)}</h3>
+              <p class="pr">${escapeHtml(c.price)}</p>
+              <p class="lead" style="font-size:14px">${escapeHtml(c.sub)}</p>
+              <div>
+                ${c.features.map((f) => `<div class="feat">${escapeHtml(f)}</div>`).join("")}
+              </div>
+              <button class="cta ${c.rec || isCurrent ? "" : "ghost"}" type="button" data-choose-plan="${escapeHtml(c.id)}">
+                ${isCurrent ? "Plan activo" : escapeHtml(c.btnText)}
+              </button>
+            </div>
+          `;
+        }).join("")}
+      </section>
+      <section class="card">
+        <h3>Comparación de planes</h3>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Funcionalidad</th><th>Gratis</th><th>$${getPlanPrice("Básico")}</th><th>$${getPlanPrice("Pro")}</th><th>$${getPlanPrice("Premium")}</th></tr></thead>
+            <tbody>
+              <tr><td><b>Diagnóstico</b></td><td>Básico</td><td>Completo</td><td>Completo</td><td>Avanzado</td></tr>
+              <tr><td><b>Calendario</b></td><td>Básico</td><td>Editable</td><td>Editable</td><td>Editable</td></tr>
+              <tr><td><b>Ideas</b></td><td>8</td><td>20</td><td>40</td><td>80</td></tr>
+              <tr><td><b>Copies</b></td><td>4</td><td>12</td><td>20</td><td>40</td></tr>
+              <tr><td><b>Guiones</b></td><td>—</td><td>4</td><td>8</td><td>16</td></tr>
+              <tr><td><b>Redes sociales</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
+              <tr><td><b>Análisis de competencia</b></td><td>—</td><td>—</td><td>Básico</td><td>Avanzado</td></tr>
+              <tr><td><b>Exportación</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
+              <tr><td><b>Seguimiento</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead" style="font-size:14px">Los límites son iniciales y pueden ajustarse según el consumo real de la plataforma.</p>
+      </section>
+    `;
+  }
+
+  function renderAdmin() {
+    if (state.session.role !== "admin") {
+      return `
+        <div class="top">
+          <div>
+            <p class="eyebrow">Acceso restringido</p>
+            <h1>Panel exclusivo de administración</h1>
+          </div>
+        </div>
+        <section class="card">
+          <p class="lead">Esta sección solo está disponible para la administradora de PlanConect.</p>
+          <div style="margin-top:16px">
+            <button class="cta" type="button" data-nav="panel">Volver a Inicio</button>
+          </div>
+        </section>
+      `;
+    }
+
+    const adm = state.adminData;
+    const activeAccounts = adm.accounts.filter((a) => a.status === "Activo");
+    const mrr = adm.accounts
+      .filter((a) => a.status !== "Suspendido")
+      .reduce((sum, a) => sum + getPlanPrice(a.plan), 0);
+    const paidList = adm.payments.filter((p) => p.status === "Pagado");
+    const paidTotal = paidList.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const pendingList = adm.payments.filter((p) => p.status !== "Pagado");
+    const pendingTotal = pendingList.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+    const tab = state.ui.adminTab || "pagos";
+    const payFilter = state.ui.adminPayFilter || "Todos";
+    const query = (state.ui.adminSearch || "").trim().toLowerCase();
+
+    const filteredPayments = adm.payments.filter((p) => {
+      const okStatus = payFilter === "Todos" || p.status === payFilter;
+      const okQuery = !query || p.businessName.toLowerCase().includes(query) || p.id.toLowerCase().includes(query) || p.plan.toLowerCase().includes(query);
+      return okStatus && okQuery;
+    });
+
+    const filteredAccounts = adm.accounts.filter((a) => {
+      return !query || a.businessName.toLowerCase().includes(query) || a.owner.toLowerCase().includes(query) || a.email.toLowerCase().includes(query);
+    });
+
+    let tabHtml = "";
+    if (tab === "pagos") {
+      tabHtml = `
+        <section class="card">
+          <div class="admin-toolbar">
+            <div class="filters">
+              ${["Todos", "Pagado", "Pendiente", "Vencido"].map((st) => `
+                <button type="button" class="f ${payFilter === st ? "on" : ""}" data-adm-pfilter="${st}">${st}</button>
+              `).join("")}
+            </div>
+            <input type="text" id="adm-search" class="admin-search" placeholder="Buscar negocio o recibo..." value="${escapeHtml(state.ui.adminSearch || "")}">
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Código</th><th>Fecha</th><th>Negocio</th><th>Plan</th><th>Monto</th><th>Método</th><th>Estado</th><th>Acciones</th></tr>
+              </thead>
+              <tbody>
+                ${filteredPayments.map((p) => `
+                  <tr>
+                    <td><b>${escapeHtml(p.id)}</b></td>
+                    <td>${escapeHtml(p.date)}</td>
+                    <td>${escapeHtml(p.businessName)}</td>
+                    <td><span class="chip ${p.plan === "Pro" || p.plan === "Premium" ? "reel" : "car"}">${escapeHtml(p.plan)}</span></td>
+                    <td><b>$${Number(p.amount).toFixed(2)}</b></td>
+                    <td>${escapeHtml(p.method)}</td>
+                    <td><span class="chip ${p.status === "Pagado" ? "ok" : "pend"}">${escapeHtml(p.status)}</span></td>
+                    <td>
+                      <div class="acts">
+                        <button type="button" class="cta ghost sm" data-adm-toggle-pay="${escapeHtml(p.id)}">${p.status === "Pagado" ? "Marcar pendiente" : "Confirmar pago"}</button>
+                        <button type="button" class="cta ghost sm" data-adm-receipt="${escapeHtml(p.id)}">Recibo</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    } else if (tab === "negocios") {
+      tabHtml = `
+        <section class="card">
+          <div class="admin-toolbar">
+            <h3 style="margin:0">Negocios y suscripciones (${filteredAccounts.length})</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <input type="text" id="adm-search" class="admin-search" placeholder="Buscar negocio o dueña..." value="${escapeHtml(state.ui.adminSearch || "")}">
+              <button type="button" class="cta sm" id="btn-adm-add-biz">+ Agregar negocio</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Negocio</th><th>Responsable</th><th>Correo</th><th>Plan</th><th>Renovación</th><th>Estado</th><th>Acciones</th></tr>
+              </thead>
+              <tbody>
+                ${filteredAccounts.map((a) => `
+                  <tr>
+                    <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.type)}</span></td>
+                    <td>${escapeHtml(a.owner)}</td>
+                    <td>${escapeHtml(a.email)}</td>
+                    <td>
+                      <select data-adm-acc-plan="${escapeHtml(a.id)}" style="height:38px;min-width:120px">
+                        ${["Gratis", "Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}" ${a.plan === pl ? "selected" : ""}>${pl} ($${getPlanPrice(pl)})</option>`).join("")}
+                      </select>
+                    </td>
+                    <td>${escapeHtml(a.renewalDate)}</td>
+                    <td><span class="chip ${a.status === "Activo" ? "ok" : "pend"}">${escapeHtml(a.status)}</span></td>
+                    <td>
+                      <div class="acts">
+                        <button type="button" class="cta ghost sm" data-adm-toggle-acc="${escapeHtml(a.id)}">${a.status === "Suspendido" ? "Reactivar" : "Suspender"}</button>
+                        <button type="button" class="cta ghost sm" data-adm-charge="${escapeHtml(a.id)}">Cobrar</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    } else if (tab === "cambios") {
+      tabHtml = `
+        <section class="card">
+          <h3>Historial de cambios de plan</h3>
+          <p class="lead" style="margin-bottom:14px">Registro automático de upgrades, downgrades y ajustes realizados por clientes o desde administración.</p>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Fecha y hora</th><th>Negocio</th><th>Plan anterior</th><th>Nuevo plan</th><th>Realizado por</th></tr>
+              </thead>
+              <tbody>
+                ${adm.planChanges.map((c) => `
+                  <tr>
+                    <td>${escapeHtml(c.date)}</td>
+                    <td><b>${escapeHtml(c.businessName)}</b></td>
+                    <td><span class="chip fot">${escapeHtml(c.fromPlan)}</span></td>
+                    <td><span class="chip reel">${escapeHtml(c.toPlan)}</span></td>
+                    <td>${escapeHtml(c.actor)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    } else {
+      tabHtml = `
+        <section class="cols">
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <h3>Tarifas mensuales (USD)</h3>
+            <p class="lead">Los cambios actualizan automáticamente el cálculo de ingresos y los planes mostrados.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <label>Gratis ($)<input type="number" id="adm-p-gratis" value="${adm.planPrices.Gratis}" min="0"></label>
+              <label>Básico ($)<input type="number" id="adm-p-basico" value="${adm.planPrices["Básico"]}" min="0"></label>
+              <label>Pro ($)<input type="number" id="adm-p-pro" value="${adm.planPrices.Pro}" min="0"></label>
+              <label>Premium ($)<input type="number" id="adm-p-premium" value="${adm.planPrices.Premium}" min="0"></label>
+            </div>
+            <div>
+              <button type="button" class="cta sm" id="btn-adm-save-prices">Guardar tarifas</button>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <h3>Métodos de cobro habilitados</h3>
+            ${["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"].map((m) => `
+              <label class="opt ${adm.paymentMethods.includes(m) ? "on" : ""}">
+                <input type="checkbox" class="adm-pm-chk" value="${escapeHtml(m)}" ${adm.paymentMethods.includes(m) ? "checked" : ""}>${escapeHtml(m)}
+              </label>
+            `).join("")}
+            <hr style="border:0;border-top:1px solid #E6DDE8;width:100%;margin:6px 0">
+            <h3>Google y Correo de verificación</h3>
+            <p class="hint" style="margin:0">Opcional: configura tus claves si quieres inicio de sesión 1-clic con Google Cloud o envío por EmailJS. En Hostinger el envío por correo PHP funciona automáticamente con <code>api/send-verification.php</code>.</p>
+            <label>Google OAuth Client ID<input type="text" id="adm-int-gclient" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(adm.integrations?.googleClientId || "")}"></label>
+            <label>Correo remitente (Hostinger)<input type="email" id="adm-int-from" placeholder="no-reply@tudominio.com" value="${escapeHtml(adm.integrations?.fromEmail || "")}"></label>
+            <label>EmailJS Service ID (opcional)<input type="text" id="adm-int-ejs-svc" placeholder="service_xxx" value="${escapeHtml(adm.integrations?.emailjsServiceId || "")}"></label>
+            <label>EmailJS Template ID (opcional)<input type="text" id="adm-int-ejs-tpl" placeholder="template_xxx" value="${escapeHtml(adm.integrations?.emailjsTemplateId || "")}"></label>
+            <label>EmailJS Public Key (opcional)<input type="text" id="adm-int-ejs-pub" placeholder="public_xxx" value="${escapeHtml(adm.integrations?.emailjsPublicKey || "")}"></label>
+            <div>
+              <button type="button" class="cta sm" id="btn-adm-save-int">Guardar integraciones</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Solo administradora · PlanConect</p>
+          <h1>Control de pagos y planes</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="cta ghost" type="button" id="btn-adm-export">Exportar reporte (.csv)</button>
+          <button class="cta" type="button" id="btn-adm-new-pay">+ Registrar pago</button>
+        </div>
+      </div>
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="lbl">Ingresos mensuales (MRR)</span>
+          <span class="kpi-val">$${mrr.toFixed(0)}</span>
+          <span class="hint">${activeAccounts.length} de ${adm.accounts.length} cuentas activas</span>
+        </div>
+        <div class="kpi-card">
+          <span class="lbl">Cobrado registrado</span>
+          <span class="kpi-val">$${paidTotal.toFixed(0)}</span>
+          <span class="hint">${paidList.length} pagos confirmados</span>
+        </div>
+        <div class="kpi-card">
+          <span class="lbl">Por cobrar / vencidos</span>
+          <span class="kpi-val">$${pendingTotal.toFixed(0)}</span>
+          <span class="hint">${pendingList.length} pagos pendientes</span>
+        </div>
+        <div class="kpi-card">
+          <span class="lbl">Cambios de plan</span>
+          <span class="kpi-val">${adm.planChanges.length}</span>
+          <span class="hint">Movimientos registrados</span>
+        </div>
+      </section>
+      <div class="filters admin-tabs">
+        <button type="button" class="f ${tab === "pagos" ? "on" : ""}" data-adm-tab="pagos">Pagos y cobros</button>
+        <button type="button" class="f ${tab === "negocios" ? "on" : ""}" data-adm-tab="negocios">Negocios y planes</button>
+        <button type="button" class="f ${tab === "cambios" ? "on" : ""}" data-adm-tab="cambios">Cambios de plan</button>
+        <button type="button" class="f ${tab === "config" ? "on" : ""}" data-adm-tab="config">Precios y cobro</button>
+      </div>
+      ${tabHtml}
+    `;
+  }
+
+  // ==================== RENDER & EVENT BINDING ====================
+
+  function render() {
+    document.body.classList.toggle("dark", !!(state.ui && state.ui.darkMode));
+    const app = document.getElementById("app");
+    const meta = ROUTE_META[currentRoute] || ROUTE_META.panel;
+    document.title = `${meta.title} · PlanConect`;
+
+    if (meta.adminOnly && state.session.role !== "admin") {
+      currentRoute = "panel";
+    }
+
+    if (!meta.auth) {
+      if (currentRoute === "login") app.innerHTML = renderLogin();
+      else if (currentRoute === "registro") app.innerHTML = renderRegistro();
+      else if (currentRoute === "google-auth") app.innerHTML = renderGoogleAuth();
+      else if (currentRoute === "verificar-correo") app.innerHTML = renderVerificarCorreo();
+      else if (currentRoute === "recuperar") app.innerHTML = renderRecuperar();
+      else app.innerHTML = renderOnboarding();
+    } else {
+      let body = "";
+      switch (currentRoute) {
+        case "panel": body = renderPanel(); break;
+        case "mi-negocio": body = renderMiNegocio(); break;
+        case "diagnostico": body = renderDiagnostico(); break;
+        case "estrategia": body = renderEstrategia(); break;
+        case "lineas": body = renderLineas(); break;
+        case "calendario": body = renderCalendario(); break;
+        case "generador": body = renderGenerador(); break;
+        case "seguimiento": body = renderSeguimiento(); break;
+        case "historial": body = renderHistorial(); break;
+        case "planes": body = renderPlanes(); break;
+        case "admin": body = renderAdmin(); break;
+        default: body = renderPanel();
+      }
+      app.innerHTML = `<div class="shell">${renderSidebar()}<main class="main">${body}</main></div>`;
+    }
+
+    bindCommonEvents();
+    bindRouteEvents();
+  }
+
+  function bindCommonEvents() {
+    document.querySelectorAll("[data-nav]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        navigate(el.getAttribute("data-nav"));
+      });
+    });
+
+    document.querySelectorAll("[data-toggle-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.darkMode = !state.ui.darkMode;
+        saveState();
+        render();
+      });
+    });
+
+    const logoutBtn = document.getElementById("btn-logout");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", () => {
+        state.session.loggedIn = false;
+        saveState();
+        showToast("Sesión cerrada");
+        navigate("login");
+      });
+    }
+  }
+
+  function bindRouteEvents() {
+    if (currentRoute === "login") bindLoginEvents();
+    else if (currentRoute === "registro") bindRegistroEvents();
+    else if (currentRoute === "google-auth") bindGoogleAuthEvents();
+    else if (currentRoute === "verificar-correo") bindVerificarCorreoEvents();
+    else if (currentRoute === "recuperar") bindRecuperarEvents();
+    else if (currentRoute === "onboarding") bindOnboardingEvents();
+    else if (currentRoute === "panel") bindPanelEvents();
+    else if (currentRoute === "mi-negocio") bindMiNegocioEvents();
+    else if (currentRoute === "diagnostico") bindDiagnosticoEvents();
+    else if (currentRoute === "estrategia") bindEstrategiaEvents();
+    else if (currentRoute === "lineas") bindLineasEvents();
+    else if (currentRoute === "calendario") bindCalendarioEvents();
+    else if (currentRoute === "generador") bindGeneradorEvents();
+    else if (currentRoute === "seguimiento") bindSeguimientoEvents();
+    else if (currentRoute === "historial") bindHistorialEvents();
+    else if (currentRoute === "planes") bindPlanesEvents();
+    else if (currentRoute === "admin") bindAdminEvents();
+  }
+
+  function bindLoginEvents() {
+    const form = document.getElementById("login-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-pass").value;
+      if (!pass || pass.length < 4) {
+        showToast("Ingresa una contraseña válida (mínimo 4 caracteres)");
+        return;
+      }
+      if (state.session.password && pass !== state.session.password) {
+        showToast("Contraseña incorrecta. Usa ¿Olvidaste tu contraseña? si necesitas cambiarla.");
+        return;
+      }
+      if (email) {
+        state.session.email = email;
+        state.session.role = isAdminEmail(email) ? "admin" : "user";
+        if (state.session.role === "admin") {
+          state.session.userName = "María José";
+        } else if (!state.session.userName || state.session.userName === "Camila" || state.session.userName === "María José") {
+          const guess = email.split("@")[0].replace(/[._-]+/g, " ");
+          state.session.userName = email === "camila@salonbrisa.ec" ? "Camila" : (guess.charAt(0).toUpperCase() + guess.slice(1));
+        }
+      } else {
+        state.session.role = "user";
+      }
+      state.session.remember = document.getElementById("login-remember").checked;
+      state.session.loggedIn = true;
+      saveState();
+      if (state.session.role === "admin") {
+        showToast("Bienvenida al panel de administración");
+        navigate("admin");
+      } else {
+        showToast(`Bienvenida de nuevo, ${state.session.userName}`);
+        navigate("panel");
+      }
+    });
+
+    const fillAdminBtn = document.getElementById("btn-fill-admin");
+    if (fillAdminBtn) {
+      fillAdminBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.getElementById("login-email").value = "mariaajosebarzola@gmail.com";
+        document.getElementById("login-pass").value = state.session.password || "12345678";
+        showToast("Correo de administradora cargado · o entra directo con Google");
+      });
+    }
+
+    document.getElementById("link-forgot").addEventListener("click", (e) => {
+      e.preventDefault();
+      const currentMail = document.getElementById("login-email").value.trim();
+      state.session.recoveryStep = 1;
+      state.session.recoveryEmail = currentMail || state.session.email || "";
+      saveState();
+      navigate("recuperar");
+    });
+
+    document.getElementById("btn-google-login").addEventListener("click", () => {
+      state.session.googleOrigin = "login";
+      saveState();
+      navigate("google-auth");
+    });
+  }
+
+  function startGoogleVerification(name, mail, pass) {
+    const cleanName = (name || "").trim() || mail.split("@")[0];
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    state.session.pendingVerification = {
+      email: mail,
+      name: cleanName,
+      pass: pass || state.session.password || "12345678",
+      code,
+      sent: false,
+      via: "Enviando..."
+    };
+    saveState();
+    showToast(`Enviando código de verificación a ${mail}...`);
+    sendVerificationEmail(mail, cleanName, code).then((res) => {
+      if (state.session.pendingVerification) {
+        state.session.pendingVerification.sent = res.sent;
+        state.session.pendingVerification.via = res.via;
+        saveState();
+        if (currentRoute === "verificar-correo") render();
+      }
+    });
+    navigate("verificar-correo");
+  }
+
+  function bindGoogleAuthEvents() {
+    const isReg = state.session.googleOrigin === "registro";
+    const completeGoogleAuth = (name, mail) => {
+      const cleanName = (name || "").trim() || mail.split("@")[0];
+      if (isReg) {
+        startGoogleVerification(cleanName, mail);
+        return;
+      }
+      state.session.userName = cleanName.split(/\s+/)[0];
+      state.session.email = mail;
+      state.session.emailVerified = true;
+      state.session.role = isAdminEmail(mail) ? "admin" : "user";
+      state.session.loggedIn = true;
+      saveState();
+      showToast(`Sesión iniciada con Google (${mail})`);
+      navigate(state.session.role === "admin" ? "admin" : "panel");
+    };
+
+    document.querySelectorAll("[data-g-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [name, mail] = btn.getAttribute("data-g-quick").split("|");
+        completeGoogleAuth(name, mail);
+      });
+    });
+
+    document.getElementById("google-auth-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mail = document.getElementById("g-email").value.trim();
+      const name = document.getElementById("g-name").value.trim();
+      if (!mail) return showToast("Ingresa tu correo de Google");
+      completeGoogleAuth(name, mail);
+    });
+
+    // Load real Google Identity Services button if Client ID is configured in Admin
+    const gClientId = state.adminData?.integrations?.googleClientId;
+    const gisWrap = document.getElementById("gis-btn-wrap");
+    if (gClientId && gisWrap) {
+      const initGis = () => {
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          window.google.accounts.id.initialize({
+            client_id: gClientId,
+            callback: (resp) => {
+              try {
+                const payload = JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+                completeGoogleAuth(payload.name || payload.given_name, payload.email);
+              } catch {
+                showToast("No se pudo leer la respuesta de Google");
+              }
+            }
+          });
+          window.google.accounts.id.renderButton(gisWrap, { theme: "outline", size: "large", text: isReg ? "signup_with" : "signin_with" });
+        }
+      };
+      if (!window.google) {
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true;
+        s.onload = initGis;
+        document.head.appendChild(s);
+      } else {
+        initGis();
+      }
+    }
+  }
+
+  function bindVerificarCorreoEvents() {
+    const pv = state.session.pendingVerification;
+    document.getElementById("verify-email-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = document.getElementById("ver-code").value.trim();
+      if (!pv || entered !== pv.code) {
+        showToast("El código de verificación no coincide");
+        return;
+      }
+      state.session.userName = pv.name.split(/\s+/)[0];
+      state.session.email = pv.email;
+      state.session.password = pv.pass || state.session.password;
+      state.session.emailVerified = true;
+      state.session.role = isAdminEmail(pv.email) ? "admin" : "user";
+      state.session.pendingVerification = null;
+      if (state.session.role === "admin") {
+        state.session.loggedIn = true;
+        saveState();
+        showToast(`Correo verificado · Bienvenida administradora`);
+        navigate("admin");
+      } else {
+        state.session.onboardingStep = 2;
+        state.session.onboardingDone = false;
+        saveState();
+        showToast(`Correo ${pv.email} verificado correctamente`);
+        navigate("onboarding");
+      }
+    });
+
+    document.getElementById("btn-resend-ver").addEventListener("click", () => {
+      if (!pv) return;
+      pv.code = String(Math.floor(100000 + Math.random() * 900000));
+      saveState();
+      sendVerificationEmail(pv.email, pv.name, pv.code).then((res) => {
+        pv.sent = res.sent;
+        pv.via = res.via;
+        saveState();
+        render();
+      });
+      showToast(`Nuevo código enviado a ${pv.email}`);
+    });
+  }
+
+  function bindRecuperarEvents() {
+    const step = state.session.recoveryStep || 1;
+    if (step === 1) {
+      document.getElementById("rec-step1-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const mail = document.getElementById("rec-email").value.trim();
+        if (!mail) return showToast("Ingresa un correo electrónico válido");
+        state.session.recoveryEmail = mail;
+        state.session.recoveryCode = String(Math.floor(100000 + Math.random() * 900000));
+        state.session.recoveryStep = 2;
+        saveState();
+        showToast(`Código enviado a ${mail}`);
+        render();
+      });
+    } else if (step === 2) {
+      document.getElementById("rec-step2-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const entered = document.getElementById("rec-code").value.trim();
+        if (entered !== state.session.recoveryCode) {
+          showToast("El código ingresado no coincide");
+          return;
+        }
+        state.session.recoveryStep = 3;
+        saveState();
+        render();
+      });
+      document.getElementById("rec-back-1").addEventListener("click", () => {
+        state.session.recoveryStep = 1;
+        saveState();
+        render();
+      });
+      document.getElementById("rec-resend").addEventListener("click", () => {
+        state.session.recoveryCode = String(Math.floor(100000 + Math.random() * 900000));
+        saveState();
+        showToast("Nuevo código generado");
+        render();
+      });
+    } else {
+      document.getElementById("rec-step3-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const p1 = document.getElementById("rec-new-pass").value;
+        const p2 = document.getElementById("rec-confirm-pass").value;
+        if (p1.length < 6) return showToast("La contraseña debe tener al menos 6 caracteres");
+        if (p1 !== p2) return showToast("Las contraseñas no coinciden");
+        state.session.password = p1;
+        if (state.session.recoveryEmail) state.session.email = state.session.recoveryEmail;
+        state.session.recoveryStep = 1;
+        saveState();
+        showToast("Contraseña actualizada. Ya puedes iniciar sesión");
+        navigate("login");
+      });
+    }
+  }
+
+  function bindRegistroEvents() {
+    const passInput = document.getElementById("reg-pass");
+    const bar = document.getElementById("pass-bar");
+    const hint = document.getElementById("pass-hint");
+
+    function updatePassMeter() {
+      const len = passInput.value.length;
+      if (len === 0) {
+        bar.style.width = "10%";
+        bar.style.background = "#E8C9C3";
+        hint.textContent = "Ingresa una contraseña de al menos 8 caracteres";
+      } else if (len < 6) {
+        bar.style.width = "33%";
+        bar.style.background = "#E8C9C3";
+        hint.textContent = "Seguridad baja · agrega más caracteres";
+      } else if (len < 10) {
+        bar.style.width = "66%";
+        bar.style.background = "#C8B6DC";
+        hint.textContent = "Seguridad media · usa 8 caracteres o más";
+      } else {
+        bar.style.width = "100%";
+        bar.style.background = "#7D6689";
+        hint.textContent = "Seguridad alta · lista para usar";
+      }
+    }
+    passInput.addEventListener("input", updatePassMeter);
+    updatePassMeter();
+
+    document.getElementById("link-terms").addEventListener("click", (e) => {
+      e.preventDefault();
+      openModal("Términos de uso · PlanConect", `
+        <p class="lead">PlanConect ayuda a negocios de belleza en Vía a la Costa a organizar su estrategia y calendario de contenidos con apoyo de IA.</p>
+        <p class="lead" style="margin-top:10px">Los textos e ideas generados pueden editarse libremente y se almacenan localmente en tu navegador y servidor local.</p>
+        <div style="margin-top:16px"><button type="button" class="cta sm" id="terms-ok">Entendido</button></div>
+      `, () => { document.getElementById("terms-ok").onclick = closeModal; });
+    });
+
+    document.getElementById("link-privacy").addEventListener("click", (e) => {
+      e.preventDefault();
+      openModal("Política de privacidad · PlanConect", `
+        <p class="lead">Tus datos de negocio, calendario y métricas se utilizan únicamente para personalizar tu estrategia de contenido dentro de la plataforma.</p>
+        <div style="margin-top:16px"><button type="button" class="cta sm" id="priv-ok">Cerrar</button></div>
+      `, () => { document.getElementById("priv-ok").onclick = closeModal; });
+    });
+
+    document.getElementById("register-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("reg-name").value.trim() || "Emprendedora";
+      const email = document.getElementById("reg-email").value.trim();
+      const pass = document.getElementById("reg-pass").value;
+      const terms = document.getElementById("reg-terms").checked;
+      if (!terms) {
+        showToast("Debes aceptar los términos de uso y la política de privacidad");
+        return;
+      }
+      if (!email || !/@(gmail\.com|googlemail\.com|[a-z0-9.-]+\.[a-z]{2,})$/i.test(email)) {
+        showToast("Ingresa tu correo de Google válido");
+        return;
+      }
+      if (pass.length < 6) {
+        showToast("La contraseña debe tener al menos 6 caracteres");
+        return;
+      }
+      startGoogleVerification(name, email, pass);
+    });
+
+    document.getElementById("btn-google-reg").addEventListener("click", () => {
+      state.session.googleOrigin = "registro";
+      saveState();
+      navigate("google-auth");
+    });
+  }
+
+  function bindOnboardingEvents() {
+    const step = state.session.onboardingStep || 2;
+    document.getElementById("ob-brand").addEventListener("click", () => navigate("login"));
+    document.querySelectorAll("[data-ob-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = Number(btn.getAttribute("data-ob-step"));
+        if (target === 1) {
+          navigate("registro");
+        } else {
+          state.session.onboardingStep = target;
+          saveState();
+          render();
+        }
+      });
+    });
+
+    function updatePreviewCard() {
+      const av = document.getElementById("ob-preview-av");
+      const nameEl = document.getElementById("ob-preview-name");
+      const subEl = document.getElementById("ob-preview-sub");
+      const netsEl = document.getElementById("ob-preview-nets");
+      const toneEl = document.getElementById("ob-preview-tone");
+      if (av) av.innerHTML = renderLogoContent(state.business.name);
+      if (nameEl) nameEl.textContent = state.business.name || "[Nombre del negocio]";
+      if (subEl) subEl.textContent = `${state.business.type} · ${state.business.location || "Vía a la Costa"}`;
+      if (netsEl) netsEl.innerHTML = renderSocialIcons(state.business.networks, 20);
+      if (toneEl) toneEl.textContent = state.business.tones.length ? state.business.tones.join(", ") : "Cercano";
+    }
+
+    if (step === 2) {
+      const obLogoInput = document.getElementById("ob-logo-input");
+      if (obLogoInput) {
+        obLogoInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          resizeLogoFile(file, (dataUrl) => {
+            state.business.logoDataUrl = dataUrl;
+            saveState();
+            showToast("Logo cargado");
+            render();
+          });
+        });
+      }
+      const obLogoClear = document.getElementById("ob-logo-clear");
+      if (obLogoClear) {
+        obLogoClear.addEventListener("click", () => {
+          state.business.logoDataUrl = "";
+          saveState();
+          render();
+        });
+      }
+
+      const nameInput = document.getElementById("ob-name");
+      const locInput = document.getElementById("ob-location");
+      const descInput = document.getElementById("ob-desc");
+      const servInput = document.getElementById("ob-services");
+
+      nameInput.addEventListener("input", () => {
+        state.business.name = nameInput.value;
+        updatePreviewCard();
+      });
+      locInput.addEventListener("input", () => {
+        state.business.location = locInput.value;
+        updatePreviewCard();
+      });
+      descInput.addEventListener("input", () => { state.business.description = descInput.value; });
+      servInput.addEventListener("input", () => { state.business.services = servInput.value; });
+
+      document.querySelectorAll('input[name="ob-type"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.business.type = r.value;
+          document.querySelectorAll('input[name="ob-type"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+          updatePreviewCard();
+        });
+      });
+
+      document.querySelectorAll(".ob-net").forEach((c) => {
+        c.addEventListener("change", () => {
+          state.business.networks = Array.from(document.querySelectorAll(".ob-net:checked")).map((x) => x.value);
+          c.closest(".opt").classList.toggle("on", c.checked);
+          updatePreviewCard();
+        });
+      });
+
+      document.querySelectorAll(".ob-tone").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tone = btn.getAttribute("data-tone");
+          if (state.business.tones.includes(tone)) {
+            if (state.business.tones.length > 1) {
+              state.business.tones = state.business.tones.filter((t) => t !== tone);
+            }
+          } else {
+            state.business.tones.push(tone);
+          }
+          btn.classList.toggle("on", state.business.tones.includes(tone));
+          updatePreviewCard();
+        });
+      });
+
+      document.getElementById("ob-back").addEventListener("click", () => navigate("registro"));
+      document.getElementById("ob-next").addEventListener("click", () => {
+        if (!state.business.name.trim()) state.business.name = "Salón Brisa";
+        if (!state.business.location.trim()) state.business.location = "Vía a la Costa";
+        state.session.onboardingStep = 3;
+        saveState();
+        render();
+      });
+    } else if (step === 3) {
+      document.querySelectorAll('input[name="ob-aud"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.business.audience = r.value;
+          document.querySelectorAll('input[name="ob-aud"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+        });
+      });
+      document.querySelectorAll('input[name="ob-channel"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.business.bookingChannel = r.value;
+          document.querySelectorAll('input[name="ob-channel"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+        });
+      });
+      document.getElementById("ob-need").addEventListener("input", (e) => { state.business.audienceNeed = e.target.value; });
+      document.getElementById("ob-peak").addEventListener("input", (e) => { state.business.peakTime = e.target.value; });
+
+      document.getElementById("ob-back").addEventListener("click", () => {
+        state.session.onboardingStep = 2;
+        saveState();
+        render();
+      });
+      document.getElementById("ob-next").addEventListener("click", () => {
+        state.session.onboardingStep = 4;
+        saveState();
+        render();
+      });
+    } else {
+      document.querySelectorAll('input[name="ob-goal"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.business.monthlyGoal = r.value;
+          document.querySelectorAll('input[name="ob-goal"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+        });
+      });
+      document.querySelectorAll(".ob-fmt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fmt = btn.getAttribute("data-fmt");
+          if (state.business.preferredFormats.includes(fmt)) {
+            if (state.business.preferredFormats.length > 1) {
+              state.business.preferredFormats = state.business.preferredFormats.filter((f) => f !== fmt);
+            }
+          } else {
+            state.business.preferredFormats.push(fmt);
+          }
+          btn.classList.toggle("on", state.business.preferredFormats.includes(fmt));
+        });
+      });
+      document.getElementById("ob-freq").addEventListener("change", (e) => {
+        state.business.postsPerWeek = Number(e.target.value);
+      });
+      document.getElementById("ob-back").addEventListener("click", () => {
+        state.session.onboardingStep = 3;
+        saveState();
+        render();
+      });
+      document.getElementById("ob-finish").addEventListener("click", () => {
+        regenerateDiagnosisFromBusiness();
+        buildCalendarFromLines(getActivePlan());
+        state.session.onboardingDone = true;
+        state.session.loggedIn = true;
+        saveState();
+        showToast("¡Perfil configurado y calendario editorial listo!");
+        navigate("panel");
+      });
+    }
+  }
+
+  function bindPanelEvents() {
+    const plan = getActivePlan();
+    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
+    const todayOrNext = posts.find((p) => p.isToday && p.status !== "Publicada") || posts.find((p) => p.status !== "Publicada") || posts[0];
+
+    const openTodayInGenerator = () => {
+      if (todayOrNext) state.ui.activePostId = todayOrNext.id;
+      saveState();
+      navigate("generador");
+    };
+
+    document.getElementById("btn-panel-today").addEventListener("click", openTodayInGenerator);
+    document.getElementById("btn-step-today").addEventListener("click", openTodayInGenerator);
+
+    document.querySelectorAll("[data-open-post]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const postId = row.getAttribute("data-open-post");
+        const post = plan.posts.find((p) => p.id === postId);
+        if (post) {
+          state.ui.selectedDay = post.day;
+          state.ui.activePostId = post.id;
+          saveState();
+          navigate("generador");
+        }
+      });
+    });
+  }
+
+  function bindMiNegocioEvents() {
+    const logoInput = document.getElementById("mn-logo-input");
+    if (logoInput) {
+      logoInput.addEventListener("change", () => {
+        const file = logoInput.files && logoInput.files[0];
+        if (!file) return;
+        resizeLogoFile(file, (dataUrl) => {
+          state.business.logoDataUrl = dataUrl;
+          saveState();
+          showToast("Logo actualizado");
+          render();
+        });
+      });
+    }
+    const logoClear = document.getElementById("mn-logo-clear");
+    if (logoClear) {
+      logoClear.addEventListener("click", () => {
+        state.business.logoDataUrl = "";
+        saveState();
+        showToast("Logo eliminado");
+        render();
+      });
+    }
+    const testWaBtn = document.getElementById("btn-test-wa");
+    if (testWaBtn) {
+      testWaBtn.addEventListener("click", () => {
+        const rawWa = (document.getElementById("mn-wa")?.value || state.business.socialLinks?.whatsapp || "").replace(/\D/g, "");
+        if (!rawWa) {
+          showToast("Escribe primero tu número de WhatsApp");
+          return;
+        }
+        window.open(`https://wa.me/${rawWa}`, "_blank", "noopener");
+      });
+    }
+
+    document.querySelectorAll('input[name="mn-type"]').forEach((r) => {
+      r.addEventListener("change", () => {
+        document.querySelectorAll('input[name="mn-type"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+      });
+    });
+    document.querySelectorAll(".mn-net").forEach((c) => {
+      c.addEventListener("change", () => {
+        c.closest(".opt").classList.toggle("on", c.checked);
+      });
+    });
+    document.querySelectorAll(".mn-tone").forEach((btn) => {
+      btn.addEventListener("click", () => btn.classList.toggle("on"));
+    });
+
+    document.getElementById("btn-save-business").addEventListener("click", () => {
+      state.business.name = document.getElementById("mn-name").value.trim() || "Salón Brisa";
+      const checkedType = document.querySelector('input[name="mn-type"]:checked');
+      if (checkedType) state.business.type = checkedType.value;
+      state.business.description = document.getElementById("mn-desc").value.trim();
+      state.business.services = document.getElementById("mn-services").value.trim();
+      state.business.location = document.getElementById("mn-location").value.trim() || "Vía a la Costa";
+      const nets = Array.from(document.querySelectorAll(".mn-net:checked")).map((c) => c.value);
+      if (nets.length) state.business.networks = nets;
+      const tones = Array.from(document.querySelectorAll(".mn-tone.on")).map((b) => b.getAttribute("data-tone"));
+      if (tones.length) state.business.tones = tones;
+      state.session.userName = document.getElementById("mn-user").value.trim() || state.session.userName;
+      state.session.email = document.getElementById("mn-email").value.trim() || state.session.email;
+      state.business.audience = document.getElementById("mn-audience").value.trim();
+      state.business.bookingChannel = document.getElementById("mn-channel").value.trim();
+      state.business.socialLinks = {
+        instagram: document.getElementById("mn-ig")?.value.trim() || "",
+        tiktok: document.getElementById("mn-tt")?.value.trim() || "",
+        facebook: document.getElementById("mn-fb")?.value.trim() || "",
+        whatsapp: document.getElementById("mn-wa")?.value.trim() || ""
+      };
+      saveState();
+      showToast("Cambios de tu negocio guardados");
+      render();
+    });
+
+    document.getElementById("btn-open-wizard").addEventListener("click", () => {
+      state.session.onboardingStep = 2;
+      saveState();
+      navigate("onboarding");
+    });
+
+    document.getElementById("btn-mn-logout").addEventListener("click", () => {
+      state.session.loggedIn = false;
+      saveState();
+      navigate("login");
+    });
+
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      openModal("Restablecer datos de ejemplo", `
+        <p class="lead">Se restaurará el perfil de Salón Brisa, el calendario de diciembre 2026 y todas las métricas iniciales.</p>
+        <div class="foot" style="margin-top:16px">
+          <button type="button" class="cta ghost sm" id="reset-cancel">Cancelar</button>
+          <button type="button" class="cta sm" id="reset-confirm">Restablecer</button>
+        </div>
+      `, () => {
+        document.getElementById("reset-cancel").onclick = closeModal;
+        document.getElementById("reset-confirm").onclick = () => {
+          state = defaultState();
+          state.session.loggedIn = true;
+          saveState();
+          closeModal();
+          showToast("Datos demo restablecidos");
+          navigate("panel");
+        };
+      });
+    });
+  }
+
+  function bindDiagnosticoEvents() {
+    document.getElementById("btn-reanalyze").addEventListener("click", () => {
+      regenerateDiagnosisFromBusiness();
+      saveState();
+      showToast("Diagnóstico actualizado según tu perfil de negocio");
+      render();
+    });
+
+    document.querySelectorAll("[data-diag-edit]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.ui.editingDiagnosisKey = el.getAttribute("data-diag-edit");
+        render();
+        const inp = document.getElementById("diag-edit-input");
+        if (inp) inp.focus();
+      });
+    });
+
+    const saveBtn = document.getElementById("diag-save-btn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", () => {
+        const [secKey, idxStr] = state.ui.editingDiagnosisKey.split(":");
+        const val = document.getElementById("diag-edit-input").value.trim();
+        if (val) {
+          state.diagnosis[secKey][Number(idxStr)] = val;
+        }
+        state.ui.editingDiagnosisKey = null;
+        saveState();
+        showToast("Punto del diagnóstico actualizado");
+        render();
+      });
+    }
+
+    const cancelBtn = document.getElementById("diag-cancel-btn");
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", () => {
+        state.ui.editingDiagnosisKey = null;
+        render();
+      });
+    }
+
+    document.querySelectorAll("[data-diag-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const secKey = btn.getAttribute("data-diag-add");
+        openModal("Agregar punto al diagnóstico", `
+          <label class="f">Nuevo punto
+            <input type="text" id="new-diag-point" placeholder="Escribe una observación clave">
+          </label>
+          <div class="foot" style="margin-top:14px">
+            <button type="button" class="cta ghost sm" id="nd-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="nd-save">Agregar</button>
+          </div>
+        `, () => {
+          document.getElementById("nd-cancel").onclick = closeModal;
+          document.getElementById("nd-save").onclick = () => {
+            const val = document.getElementById("new-diag-point").value.trim();
+            if (val) {
+              state.diagnosis[secKey].push(val);
+              saveState();
+              closeModal();
+              showToast("Punto agregado al diagnóstico");
+              render();
+            }
+          };
+        });
+      });
+    });
+
+    document.getElementById("btn-analyze-comp").addEventListener("click", () => {
+      const c1 = document.getElementById("comp-1").value.trim();
+      const c2 = document.getElementById("comp-2").value.trim();
+      const c3 = document.getElementById("comp-3").value.trim();
+      const n1 = document.getElementById("comp-note-1")?.value || "Pocas publicaciones educativas";
+      const n2 = document.getElementById("comp-note-2")?.value || "Solo promociones";
+      const n3 = document.getElementById("comp-note-3")?.value || "No muestran detrás de cámaras";
+      state.diagnosis.competitors = [c1, c2, c3];
+      state.diagnosis.competitorNotes = [n1, n2, n3];
+      const obsPairs = [
+        { handle: c1, note: n1 },
+        { handle: c2, note: n2 },
+        { handle: c3, note: n3 }
+      ].filter((x) => x.handle);
+      const noteAction = {
+        "Pocas publicaciones educativas": "crea tips breves y guías prácticas para posicionarte como referencia",
+        "Solo promociones": "alterna ofertas con historias reales, antes/después y consejos útiles",
+        "No muestran detrás de cámaras": "muestra tu proceso de trabajo y equipo para generar cercanía y confianza",
+        "No responden rápido por WhatsApp": `responde precios y horarios directo por ${state.business.bookingChannel || "WhatsApp"} con llamado claro`,
+        "Poca constancia": "mantén 3 publicaciones semanales fijas con ayuda de tu calendario editorial"
+      };
+      if (obsPairs.length) {
+        state.diagnosis.competitorInsights = obsPairs.map(
+          (p) => `Frente a ${p.handle} (${p.note.toLowerCase()}): ${noteAction[p.note] || "diferénciate con contenido educativo y cercano"}`
+        );
+        state.diagnosis.competitorInsights.push(
+          `Oportunidad local en ${state.business.location}: destacar atención rápida y reserva por ${state.business.bookingChannel || "WhatsApp"}`
+        );
+        showToast(`Competencia analizada (${obsPairs.length} cuenta${obsPairs.length > 1 ? "s" : ""})`);
+      } else {
+        state.diagnosis.competitorInsights = [
+          `Basado en tu observación (${n1.toLowerCase()}): ${noteAction[n1]}`,
+          `Frente a cuentas que ${n2.toLowerCase()}: ${noteAction[n2]}`
+        ];
+        showToast("Análisis actualizado con referencias del sector");
+      }
+      saveState();
+      render();
+    });
+  }
+
+  function bindEstrategiaEvents() {
+    document.getElementById("btn-regen-strategy").addEventListener("click", () => {
+      const b = state.business;
+      state.strategy.objetivos = [
+        b.monthlyGoal || "Conseguir nuevos clientes",
+        `Aumentar las reservas por ${b.bookingChannel || "WhatsApp"}`,
+        `Consolidar la confianza en ${b.location || "Vía a la Costa"}`
+      ];
+      state.strategy.estrategias = [
+        `Publicar resultados reales de ${b.type.toLowerCase()} cada semana`,
+        `Invitar a reservar por ${b.bookingChannel || "WhatsApp"} en cada publicación`,
+        "Alternar contenido educativo, historias del equipo y testimonios"
+      ];
+      saveState();
+      showToast("Estrategia regenerada con los objetivos de tu negocio");
+      render();
+    });
+
+    document.getElementById("btn-strat-gen-cal").addEventListener("click", () => {
+      buildCalendarFromLines(getActivePlan());
+      showToast("Calendario generado según tu estrategia");
+      navigate("calendario");
+    });
+
+    document.querySelectorAll(".strat-tone").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tone = btn.getAttribute("data-tone");
+        if (state.business.tones.includes(tone)) {
+          if (state.business.tones.length > 1) {
+            state.business.tones = state.business.tones.filter((t) => t !== tone);
+          }
+        } else {
+          state.business.tones.push(tone);
+        }
+        saveState();
+        showToast(`Tono "${tone}" actualizado`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-strat-obj]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.getAttribute("data-strat-obj"));
+        openModal("Editar objetivo", `
+          <label class="f">Objetivo de contenido
+            <input type="text" id="edit-strat-input" value="${escapeHtml(state.strategy.objetivos[idx])}">
+          </label>
+          <div class="foot" style="margin-top:14px">
+            <button type="button" class="cta ghost sm" id="es-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="es-save">Guardar</button>
+          </div>
+        `, () => {
+          document.getElementById("es-cancel").onclick = closeModal;
+          document.getElementById("es-save").onclick = () => {
+            const v = document.getElementById("edit-strat-input").value.trim();
+            if (v) state.strategy.objetivos[idx] = v;
+            saveState();
+            closeModal();
+            render();
+          };
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-strat-act]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.getAttribute("data-strat-act"));
+        openModal("Editar estrategia", `
+          <label class="f">Acción estratégica
+            <input type="text" id="edit-strat-input" value="${escapeHtml(state.strategy.estrategias[idx])}">
+          </label>
+          <div class="foot" style="margin-top:14px">
+            <button type="button" class="cta ghost sm" id="es-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="es-save">Guardar</button>
+          </div>
+        `, () => {
+          document.getElementById("es-cancel").onclick = closeModal;
+          document.getElementById("es-save").onclick = () => {
+            const v = document.getElementById("edit-strat-input").value.trim();
+            if (v) state.strategy.estrategias[idx] = v;
+            saveState();
+            closeModal();
+            render();
+          };
+        });
+      });
+    });
+  }
+
+  function bindLineasEvents() {
+    document.querySelectorAll("[data-toggle-line]").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        const id = sw.getAttribute("data-toggle-line");
+        const line = state.thematicLines.find((l) => l.id === id);
+        if (line) {
+          line.active = !line.active;
+          saveState();
+          showToast(`Línea "${line.title}" ${line.active ? "activada" : "desactivada"}`);
+          render();
+        }
+      });
+    });
+
+    document.getElementById("btn-lines-gen-cal").addEventListener("click", () => {
+      buildCalendarFromLines(getActivePlan());
+      showToast("Calendario editorial actualizado con tus líneas activas");
+      navigate("calendario");
+    });
+
+    document.getElementById("btn-add-line").addEventListener("click", () => {
+      openModal("Nueva línea temática", `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <label class="f">Nombre de la línea<input type="text" id="nl-title" placeholder="Ej. Preguntas frecuentes"></label>
+          <label class="f">Pilar
+            <select id="nl-pilar">
+              <option value="Educativo">Educativo</option>
+              <option value="Confianza">Confianza</option>
+              <option value="Entretenimiento">Entretenimiento</option>
+              <option value="Comercial">Comercial</option>
+            </select>
+          </label>
+          <label class="f">Ejemplo de idea<input type="text" id="nl-example" placeholder="Ej. ¿Cada cuánto conviene hidratar el cabello?"></label>
+          <label class="f">Frecuencia sugerida<input type="text" id="nl-freq" value="Cada 2 semanas"></label>
+          <div class="foot" style="margin-top:8px">
+            <button type="button" class="cta ghost sm" id="nl-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="nl-save">Agregar línea</button>
+          </div>
+        </div>
+      `, () => {
+        document.getElementById("nl-cancel").onclick = closeModal;
+        document.getElementById("nl-save").onclick = () => {
+          const title = document.getElementById("nl-title").value.trim();
+          if (!title) return showToast("Escribe un nombre para la línea");
+          const pilar = document.getElementById("nl-pilar").value;
+          const example = document.getElementById("nl-example").value.trim() || `Idea destacada sobre ${title}`;
+          const frequency = document.getElementById("nl-freq").value.trim() || "Cada 2 semanas";
+          state.thematicLines.push({
+            id: "l" + Date.now(),
+            title,
+            active: true,
+            pilar,
+            formats: ["Reel", "Carrusel"],
+            example,
+            frequency,
+            ideas: [example, `${title}: versión rápida en 15 segundos`, `${title}: errores frecuentes`]
+          });
+          saveState();
+          closeModal();
+          showToast(`Línea "${title}" agregada`);
+          render();
+        };
+      });
+    });
+
+    document.querySelectorAll("[data-edit-line]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const line = state.thematicLines.find((l) => l.id === btn.getAttribute("data-edit-line"));
+        if (!line) return;
+        openModal(`Editar · ${line.title}`, `
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label class="f">Nombre<input type="text" id="el-title" value="${escapeHtml(line.title)}"></label>
+            <label class="f">Pilar
+              <select id="el-pilar">
+                ${["Educativo", "Confianza", "Entretenimiento", "Comercial"].map((p) => `<option value="${p}" ${line.pilar === p ? "selected" : ""}>${p}</option>`).join("")}
+              </select>
+            </label>
+            <label class="f">Ejemplo de idea<input type="text" id="el-example" value="${escapeHtml(line.example)}"></label>
+            <label class="f">Frecuencia sugerida<input type="text" id="el-freq" value="${escapeHtml(line.frequency)}"></label>
+            <div>
+              <span class="lbl">Formatos sugeridos</span>
+              <div class="filters" style="margin-top:6px">
+                ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `
+                  <button type="button" class="f el-fmt ${line.formats.includes(f) ? "on" : ""}" data-fmt="${f}">${f}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="foot" style="margin-top:8px">
+              <button type="button" class="cta ghost sm" id="el-delete">Eliminar</button>
+              <div class="acts">
+                <button type="button" class="cta ghost sm" id="el-cancel">Cancelar</button>
+                <button type="button" class="cta sm" id="el-save">Guardar</button>
+              </div>
+            </div>
+          </div>
+        `, () => {
+          document.querySelectorAll(".el-fmt").forEach((b) => b.onclick = () => b.classList.toggle("on"));
+          document.getElementById("el-cancel").onclick = closeModal;
+          document.getElementById("el-delete").onclick = () => {
+            if (state.thematicLines.length <= 1) return showToast("Mantén al menos una línea temática");
+            state.thematicLines = state.thematicLines.filter((x) => x.id !== line.id);
+            saveState();
+            closeModal();
+            showToast("Línea eliminada");
+            render();
+          };
+          document.getElementById("el-save").onclick = () => {
+            line.title = document.getElementById("el-title").value.trim() || line.title;
+            line.pilar = document.getElementById("el-pilar").value;
+            line.example = document.getElementById("el-example").value.trim() || line.example;
+            line.frequency = document.getElementById("el-freq").value.trim() || line.frequency;
+            const fmts = Array.from(document.querySelectorAll(".el-fmt.on")).map((b) => b.getAttribute("data-fmt"));
+            if (fmts.length) line.formats = fmts;
+            saveState();
+            closeModal();
+            showToast("Línea temática guardada");
+            render();
+          };
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-ideas-line]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const line = state.thematicLines.find((l) => l.id === btn.getAttribute("data-ideas-line"));
+        if (!line) return;
+        const ideas = line.ideas && line.ideas.length ? line.ideas : [line.example];
+        openModal(`Ideas para "${line.title}"`, `
+          <p class="lead">Elige una idea para abrirla directamente en el generador de contenido:</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+            ${ideas.map((idea, idx) => `
+              <div class="card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+                <span style="font-size:14px">${escapeHtml(idea)}</span>
+                <button type="button" class="cta sm" data-use-idea="${idx}">Usar</button>
+              </div>
+            `).join("")}
+          </div>
+        `, () => {
+          document.querySelectorAll("[data-use-idea]").forEach((u) => {
+            u.onclick = () => {
+              const ideaText = ideas[Number(u.getAttribute("data-use-idea"))];
+              const plan = getActivePlan();
+              const fmt = line.formats[0] || "Reel";
+              const target = plan.posts.find((p) => p.line === line.title) || plan.posts[0];
+              if (target) {
+                target.title = ideaText.length > 44 ? ideaText.slice(0, 41) + "..." : ideaText;
+                target.line = line.title;
+                target.format = fmt;
+                target.content.idea = ideaText;
+                target.content.titulo = ideaText;
+                state.ui.activePostId = target.id;
+                state.ui.selectedDay = target.day;
+              }
+              saveState();
+              closeModal();
+              showToast("Idea cargada en el generador");
+              navigate("generador");
+            };
+          });
+        });
+      });
+    });
+
+    document.querySelectorAll(".line-fmt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fmt = btn.getAttribute("data-fmt");
+        if (state.business.preferredFormats.includes(fmt)) {
+          if (state.business.preferredFormats.length > 1) {
+            state.business.preferredFormats = state.business.preferredFormats.filter((x) => x !== fmt);
+          }
+        } else {
+          state.business.preferredFormats.push(fmt);
+        }
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll(".line-tone").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tone = btn.getAttribute("data-tone");
+        if (state.business.tones.includes(tone)) {
+          if (state.business.tones.length > 1) {
+            state.business.tones = state.business.tones.filter((x) => x !== tone);
+          }
+        } else {
+          state.business.tones.push(tone);
+        }
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("select-posts-per-week").addEventListener("change", (e) => {
+      state.business.postsPerWeek = Number(e.target.value);
+      saveState();
+      showToast(`Frecuencia actualizada a ${state.business.postsPerWeek} publicaciones por semana`);
+    });
+  }
+
+  function bindCalendarioEvents() {
+    const plan = getActivePlan();
+
+    document.querySelectorAll("[data-cal-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.calendarFilter = btn.getAttribute("data-cal-filter");
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-cal-day]").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        state.ui.selectedDay = Number(cell.getAttribute("data-cal-day"));
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("btn-cal-regen").addEventListener("click", () => {
+      buildCalendarFromLines(plan);
+      showToast("Calendario regenerado con tus líneas activas");
+      render();
+    });
+
+    document.getElementById("btn-cal-export").addEventListener("click", () => {
+      openModal(`Exportar · ${plan.name}`, `
+        <p class="lead">Descarga tu calendario editorial o compártelo con tu equipo.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          <button type="button" class="cta" id="exp-csv">Descargar Excel (.csv)</button>
+          <button type="button" class="cta ghost" id="exp-pdf">Exportar / Imprimir PDF</button>
+          <button type="button" class="cta ghost" id="exp-copy">Copiar resumen en texto</button>
+        </div>
+      `, () => {
+        document.getElementById("exp-csv").onclick = () => { downloadPlanCSV(plan); closeModal(); };
+        document.getElementById("exp-pdf").onclick = () => { closeModal(); exportPlanPDF(plan); };
+        document.getElementById("exp-copy").onclick = () => {
+          const text = plan.posts.slice().sort((a, b) => a.day - b.day)
+            .map((p) => `${p.day} ${plan.shortMonth} · [${p.format}] ${p.title} (${p.network}) - ${p.status}`)
+            .join("\n");
+          copyToClipboard(text, "Resumen del calendario");
+          closeModal();
+        };
+      });
+    });
+
+    const toggleBtn = document.getElementById("btn-cal-toggle-status");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
+        if (post) {
+          post.status = post.status === "Publicada" ? "Pendiente" : "Publicada";
+          saveState();
+          showToast(`Publicación marcada como ${post.status.toLowerCase()}`);
+          render();
+        }
+      });
+    }
+
+    const openGenBtn = document.getElementById("btn-cal-open-gen");
+    if (openGenBtn) {
+      openGenBtn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
+        if (post) {
+          state.ui.activePostId = post.id;
+          saveState();
+          navigate("generador");
+        }
+      });
+    }
+
+    const editPostBtn = document.getElementById("btn-cal-edit-post");
+    if (editPostBtn) {
+      editPostBtn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
+        if (!post) return;
+        openModal(`Editar día ${post.day}`, `
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label class="f">Título corto en calendario<input type="text" id="cp-title" value="${escapeHtml(post.title)}"></label>
+            <label class="f">Formato
+              <select id="cp-format">
+                ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
+              </select>
+            </label>
+            <div>
+              <span class="lbl">Red social</span>
+              <div class="filters" style="margin-top:6px" id="cp-net-group">
+                ${["Instagram", "TikTok", "Facebook", "WhatsApp Business"].map((n) => `
+                  <button type="button" class="social-chip cp-net-opt ${post.network === n ? "on" : ""}" data-net="${n}" title="${n}">${renderSocialIcon(n, 22)}</button>
+                `).join("")}
+              </div>
+            </div>
+            <label class="f">Línea temática
+              <select id="cp-line">
+                ${state.thematicLines.map((l) => `<option value="${escapeHtml(l.title)}" ${post.line === l.title ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}
+              </select>
+            </label>
+            <div class="foot" style="margin-top:8px">
+              <button type="button" class="cta ghost sm" id="cp-delete">Quitar del día</button>
+              <div class="acts">
+                <button type="button" class="cta ghost sm" id="cp-cancel">Cancelar</button>
+                <button type="button" class="cta sm" id="cp-save">Guardar</button>
+              </div>
+            </div>
+          </div>
+        `, () => {
+          let chosenNet = post.network;
+          document.querySelectorAll(".cp-net-opt").forEach((b) => {
+            b.onclick = () => {
+              chosenNet = b.getAttribute("data-net");
+              document.querySelectorAll(".cp-net-opt").forEach((x) => x.classList.toggle("on", x === b));
+            };
+          });
+          document.getElementById("cp-cancel").onclick = closeModal;
+          document.getElementById("cp-delete").onclick = () => {
+            plan.posts = plan.posts.filter((x) => x.id !== post.id);
+            saveState();
+            closeModal();
+            showToast("Publicación eliminada del calendario");
+            render();
+          };
+          document.getElementById("cp-save").onclick = () => {
+            post.title = document.getElementById("cp-title").value.trim() || post.title;
+            post.format = document.getElementById("cp-format").value;
+            post.network = chosenNet;
+            post.line = document.getElementById("cp-line").value;
+            saveState();
+            closeModal();
+            showToast("Publicación actualizada");
+            render();
+          };
+        });
+      });
+    }
+
+    const addPostBtn = document.getElementById("btn-cal-add-post");
+    if (addPostBtn) {
+      addPostBtn.addEventListener("click", () => {
+        const day = state.ui.selectedDay;
+        openModal(`Programar publicación · ${day} ${plan.shortMonth}`, `
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label class="f">Tema o título<input type="text" id="np-title" placeholder="Ej. Recomendación de tratamiento"></label>
+            <label class="f">Formato
+              <select id="np-format">
+                <option value="Reel">Reel</option>
+                <option value="Carrusel">Carrusel</option>
+                <option value="Historia">Historia</option>
+                <option value="Foto">Foto</option>
+              </select>
+            </label>
+            <div>
+              <span class="lbl">Red social</span>
+              <div class="filters" style="margin-top:6px">
+                ${["Instagram", "TikTok", "Facebook", "WhatsApp Business"].map((n, idx) => `
+                  <button type="button" class="social-chip np-net-opt ${idx === 0 ? "on" : ""}" data-net="${n}" title="${n}">${renderSocialIcon(n, 22)}</button>
+                `).join("")}
+              </div>
+            </div>
+            <label class="f">Línea temática
+              <select id="np-line">
+                ${state.thematicLines.map((l) => `<option value="${escapeHtml(l.title)}">${escapeHtml(l.title)}</option>`).join("")}
+              </select>
+            </label>
+            <div class="foot" style="margin-top:8px">
+              <button type="button" class="cta ghost sm" id="np-cancel">Cancelar</button>
+              <button type="button" class="cta sm" id="np-save">Programar</button>
+            </div>
+          </div>
+        `, () => {
+          let chosenNet = "Instagram";
+          document.querySelectorAll(".np-net-opt").forEach((b) => {
+            b.onclick = () => {
+              chosenNet = b.getAttribute("data-net");
+              document.querySelectorAll(".np-net-opt").forEach((x) => x.classList.toggle("on", x === b));
+            };
+          });
+          document.getElementById("np-cancel").onclick = closeModal;
+          document.getElementById("np-save").onclick = () => {
+            const title = document.getElementById("np-title").value.trim() || "Nueva publicación";
+            const format = document.getElementById("np-format").value;
+            const network = chosenNet;
+            const line = document.getElementById("np-line").value;
+            const newPost = {
+              id: "p_" + Date.now(),
+              day,
+              weekday: getWeekdayName(plan, day),
+              title,
+              format,
+              network,
+              line,
+              objective: "Generar confianza",
+              status: "Pendiente",
+              metricsRegistered: false,
+              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+              content: {
+                idea: title,
+                titulo: title,
+                copy: `En ${state.business.name} te compartimos ${title.toLowerCase()}. Visítanos en ${state.business.location}.`,
+                cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cita.`,
+                guion: [
+                  `Escena 1 (0–3 s): Gancho visual sobre "${title}"`,
+                  `Escena 2 (3–10 s): Demostración práctica en el salón`,
+                  `Escena 3 (10–15 s): Llamado a reservar`
+                ],
+                hashtags: `#${state.business.name.replace(/\s+/g, "")} #ViaALaCosta #${line.replace(/\s+/g, "")}`
+              }
+            };
+            plan.posts.push(newPost);
+            state.ui.activePostId = newPost.id;
+            saveState();
+            closeModal();
+            showToast("Publicación programada en el calendario");
+            render();
+          };
+        });
+      });
+    }
+  }
+
+  function generateVariation(post, field) {
+    const biz = state.business.name || "Salón Brisa";
+    const loc = state.business.location || "Vía a la Costa";
+    const ch = state.business.bookingChannel || "WhatsApp";
+    const variations = {
+      idea: [
+        `Un día en ${biz}, en 15 segundos.`,
+        `Antes, durante y resultado real de "${post.title}" en ${loc}.`,
+        `Consejo práctico de ${post.line.toLowerCase()} contado de forma cercana.`
+      ],
+      titulo: [
+        "Así nos preparamos para recibirte",
+        `${post.title}: lo que debes saber hoy`,
+        `Resultados reales en ${biz} · ${loc}`
+      ],
+      copy: [
+        `Detrás de cada cambio de look hay un equipo que te escucha. Reserva tu cita por ${ch}.`,
+        `Queremos que te sientas segura antes de tu cita en ${biz}. Mira cómo cuidamos cada detalle en ${loc}.`,
+        `¿Buscas renovar tu estilo sin complicaciones? Guarda esta idea y escríbenos por ${ch}.`
+      ],
+      cta: [
+        `Escríbenos por ${ch} y reserva tu cita.`,
+        `Envíanos un mensaje por ${ch} y consulta horarios disponibles esta semana.`,
+        `Guarda este post y agenda tu valoración en ${loc}.`
+      ],
+      hashtags: [
+        `#SalonDeBelleza #ViaALaCosta #${post.line.replace(/\s+/g, "")}`,
+        `#${biz.replace(/\s+/g, "")} #BellezaGuayaquil #${post.format}`,
+        `#CuidadoCapilar #${loc.replace(/\s+/g, "")} #TendenciasBelleza`
+      ]
+    };
+
+    if (field === "guion") {
+      const altScripts = [
+        [
+          "Escena 1 (0–3 s): apertura del salón por la mañana, texto en pantalla",
+          "Escena 2 (3–10 s): el equipo prepara las estaciones y atiende a una clienta",
+          "Escena 3 (10–15 s): sonrisa final y llamado a reservar"
+        ],
+        [
+          `Escena 1 (0–3 s): Primer plano con pregunta directa sobre "${post.title}"`,
+          `Escena 2 (3–9 s): Paso a paso real en ${biz} con subtítulos claros`,
+          `Escena 3 (9–15 s): Resultado final + invitación a escribir por ${ch}`
+        ],
+        [
+          "Escena 1 (0–2 s): Toma rápida del antes o preparación inicial",
+          "Escena 2 (2–11 s): Explicación breve en 2 consejos fáciles de recordar",
+          `Escena 3 (11–15 s): Cierre cercano del equipo en ${loc}`
+        ]
+      ];
+      const currentStr = (post.content.guion || []).join("|");
+      const next = altScripts.find((arr) => arr.join("|") !== currentStr) || altScripts[1];
+      post.content.guion = next;
+      return;
+    }
+
+    const pool = variations[field] || [];
+    const current = post.content[field];
+    const nextIdx = (pool.indexOf(current) + 1) % pool.length;
+    post.content[field] = pool[nextIdx] || current;
+  }
+
+  function bindGeneradorEvents() {
+    const plan = getActivePlan();
+    const post = plan.posts.find((p) => p.id === state.ui.activePostId) || plan.posts[0];
+    if (!post) return;
+
+    const sel = document.getElementById("gen-post-select");
+    if (sel) {
+      sel.addEventListener("change", () => {
+        state.ui.activePostId = sel.value;
+        state.ui.editingField = null;
+        saveState();
+        render();
+      });
+    }
+
+    document.getElementById("btn-gen-preview").addEventListener("click", () => {
+      state.ui.showGeneratorPreview = !state.ui.showGeneratorPreview;
+      saveState();
+      render();
+    });
+
+    document.getElementById("btn-gen-regen-all").addEventListener("click", () => {
+      ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
+      saveState();
+      showToast("Contenido regenerado por completo");
+      render();
+    });
+
+    document.getElementById("btn-gen-save-cal").addEventListener("click", () => {
+      post.title = post.content.titulo.length > 44 ? post.content.titulo.slice(0, 41) + "..." : post.content.titulo;
+      state.ui.selectedDay = post.day;
+      saveState();
+      showToast("Contenido guardado en el calendario editorial");
+    });
+
+    document.getElementById("btn-gen-cycle-format").addEventListener("click", () => {
+      const fmts = ["Reel", "Carrusel", "Historia", "Foto"];
+      post.format = fmts[(fmts.indexOf(post.format) + 1) % fmts.length];
+      saveState();
+      render();
+    });
+
+    document.getElementById("btn-gen-cycle-net").addEventListener("click", () => {
+      const nets = ["Instagram", "TikTok", "Facebook"];
+      post.network = nets[(nets.indexOf(post.network) + 1) % nets.length];
+      saveState();
+      render();
+    });
+
+    document.querySelectorAll("[data-gen-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.editingField = btn.getAttribute("data-gen-edit");
+        render();
+        const ta = document.getElementById("gen-edit-textarea");
+        if (ta) ta.focus();
+      });
+    });
+
+    const saveFieldBtn = document.getElementById("gen-save-field");
+    if (saveFieldBtn) {
+      saveFieldBtn.addEventListener("click", () => {
+        const field = state.ui.editingField;
+        const val = document.getElementById("gen-edit-textarea").value;
+        if (field === "guion") {
+          post.content.guion = val.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        } else {
+          post.content[field] = val.trim();
+        }
+        state.ui.editingField = null;
+        saveState();
+        showToast("Bloque actualizado");
+        render();
+      });
+    }
+
+    const cancelFieldBtn = document.getElementById("gen-cancel-field");
+    if (cancelFieldBtn) {
+      cancelFieldBtn.addEventListener("click", () => {
+        state.ui.editingField = null;
+        render();
+      });
+    }
+
+    document.querySelectorAll("[data-gen-regen]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const field = btn.getAttribute("data-gen-regen");
+        generateVariation(post, field);
+        saveState();
+        showToast("Nueva versión generada");
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-gen-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const field = btn.getAttribute("data-gen-copy");
+        const val = field === "guion" ? (post.content.guion || []).join("\n") : post.content[field];
+        copyToClipboard(val || "", field.toUpperCase());
+      });
+    });
+  }
+
+  function bindSeguimientoEvents() {
+    const plan = getActivePlan();
+    const sel = document.getElementById("seg-post-select");
+    if (sel) {
+      sel.addEventListener("change", () => {
+        state.ui.selectedTrackingPostId = sel.value;
+        saveState();
+        render();
+      });
+    }
+
+    function saveMetrics() {
+      const post = plan.posts.find((p) => p.id === state.ui.selectedTrackingPostId);
+      if (!post) return;
+      const reach = Number(document.getElementById("seg-reach").value || 0);
+      const interactions = Number(document.getElementById("seg-interactions").value || 0);
+      const views = Number(document.getElementById("seg-views").value || 0);
+      const newFollowers = Number(document.getElementById("seg-followers").value || 0);
+
+      post.metrics = { reach, interactions, views, newFollowers };
+      post.metricsRegistered = true;
+      post.status = "Publicada";
+      saveState();
+      showToast(`Métricas guardadas para "${post.title}"`);
+      render();
+    }
+
+    document.getElementById("btn-seg-save").addEventListener("click", saveMetrics);
+    document.getElementById("btn-seg-save-top").addEventListener("click", saveMetrics);
+    document.getElementById("btn-seg-export").addEventListener("click", () => downloadPlanCSV(plan));
+
+    document.querySelectorAll("[data-seg-row]").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        state.ui.selectedTrackingPostId = row.getAttribute("data-seg-row");
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-seg-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-seg-toggle"));
+        if (post) {
+          post.status = post.status === "Publicada" ? "Pendiente" : "Publicada";
+          saveState();
+          showToast(`Estado actualizado a ${post.status}`);
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-seg-open-gen]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-seg-open-gen"));
+        if (post) {
+          state.ui.activePostId = post.id;
+          state.ui.selectedDay = post.day;
+          saveState();
+          navigate("generador");
+        }
+      });
+    });
+  }
+
+  function bindHistorialEvents() {
+    document.getElementById("btn-hist-new").addEventListener("click", () => {
+      openModal("Crear nuevo plan mensual", `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <label class="f">Nombre del plan<input type="text" id="nh-name" value="Plan de enero 2027"></label>
+          <label class="f">Mes y año<input type="text" id="nh-month" value="Enero 2027"></label>
+          <div>
+            <span class="lbl">Redes sociales</span>
+            <div class="filters" style="margin-top:6px">
+              ${["Instagram", "TikTok", "Facebook", "WhatsApp Business"].map((n) => `
+                <button type="button" class="social-chip nh-net ${n === "Instagram" || n === "TikTok" ? "on" : ""}" data-net="${n}" title="${n}">${renderSocialIcon(n, 22)}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="foot" style="margin-top:10px">
+            <button type="button" class="cta ghost sm" id="nh-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="nh-save">Crear y abrir</button>
+          </div>
+        </div>
+      `, () => {
+        document.querySelectorAll(".nh-net").forEach((b) => b.onclick = () => b.classList.toggle("on"));
+        document.getElementById("nh-cancel").onclick = closeModal;
+        document.getElementById("nh-save").onclick = () => {
+          const name = document.getElementById("nh-name").value.trim() || "Nuevo plan mensual";
+          const monthLabel = document.getElementById("nh-month").value.trim() || "Enero 2027";
+          const nets = Array.from(document.querySelectorAll(".nh-net.on")).map((b) => b.getAttribute("data-net"));
+          const newPlan = {
+            id: "plan-" + Date.now(),
+            name,
+            monthLabel,
+            shortMonth: monthLabel.slice(0, 3).toLowerCase(),
+            year: 2027,
+            startOffset: 4,
+            daysInMonth: 31,
+            todayDay: 1,
+            networks: nets.length ? nets : ["Instagram"],
+            status: "Activo",
+            posts: []
+          };
+          state.plans.forEach((p) => { if (p.status === "Activo") p.status = "Archivado"; });
+          state.plans.unshift(newPlan);
+          state.activePlanId = newPlan.id;
+          buildCalendarFromLines(newPlan);
+          saveState();
+          closeModal();
+          showToast(`"${name}" creado y activado`);
+          navigate("calendario");
+        };
+      });
+    });
+
+    document.querySelectorAll("[data-plan-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-plan-view");
+        state.activePlanId = id;
+        const plan = getActivePlan();
+        state.ui.selectedDay = plan.posts[0]?.day || 1;
+        state.ui.activePostId = plan.posts[0]?.id || null;
+        saveState();
+        showToast(`Mostrando "${plan.name}"`);
+        navigate("calendario");
+      });
+    });
+
+    document.querySelectorAll("[data-plan-dup]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const src = state.plans.find((p) => p.id === btn.getAttribute("data-plan-dup"));
+        if (!src) return;
+        const copy = JSON.parse(JSON.stringify(src));
+        copy.id = "plan-" + Date.now();
+        copy.name = `${src.name} (copia)`;
+        copy.status = "Borrador";
+        copy.posts.forEach((p, idx) => {
+          p.id = `${copy.id}_p${idx}`;
+          p.status = "Pendiente";
+          p.metricsRegistered = false;
+        });
+        state.plans.unshift(copy);
+        saveState();
+        showToast(`Plan duplicado: "${copy.name}"`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-plan-pdf]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const plan = state.plans.find((p) => p.id === btn.getAttribute("data-plan-pdf"));
+        if (plan) exportPlanPDF(plan);
+      });
+    });
+
+    document.querySelectorAll("[data-plan-excel]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const plan = state.plans.find((p) => p.id === btn.getAttribute("data-plan-excel"));
+        if (plan) downloadPlanCSV(plan);
+      });
+    });
+  }
+
+  function bindPlanesEvents() {
+    document.querySelectorAll("[data-choose-plan]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const planName = btn.getAttribute("data-choose-plan");
+        if (state.subscription === planName) {
+          showToast(`Ya tienes activo el plan ${planName}`);
+          return;
+        }
+        openModal(`Cambiar al plan ${planName}`, `
+          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(planName)}</b> para <b>${escapeHtml(state.business.name)}</b>?</p>
+          <p class="hint" style="margin-top:8px">En esta demo local el cambio se aplica al instante sin cobro real.</p>
+          <div class="foot" style="margin-top:16px">
+            <button type="button" class="cta ghost sm" id="pl-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="pl-confirm">Confirmar plan ${escapeHtml(planName)}</button>
+          </div>
+        `, () => {
+          document.getElementById("pl-cancel").onclick = closeModal;
+          document.getElementById("pl-confirm").onclick = () => {
+            const prevPlan = state.subscription;
+            state.subscription = planName;
+            const mainAcc = state.adminData.accounts.find((a) => a.isMainDemo || a.businessName === state.business.name);
+            if (mainAcc) mainAcc.plan = planName;
+            const now = new Date();
+            const hhmm = now.toTimeString().slice(0, 5);
+            state.adminData.planChanges.unshift({
+              id: "CHG-" + Math.floor(400 + Math.random() * 599),
+              date: `03 dic 2026 · ${hhmm}`,
+              businessName: state.business.name,
+              fromPlan: prevPlan,
+              toPlan: planName,
+              actor: "Cliente (Planes y precios)"
+            });
+            const price = getPlanPrice(planName);
+            if (price > 0) {
+              state.adminData.payments.unshift({
+                id: "PAY-" + Math.floor(1100 + Math.random() * 899),
+                date: "03 dic 2026",
+                businessName: state.business.name,
+                plan: planName,
+                amount: price,
+                method: "Deuna / PayPhone",
+                status: "Pendiente"
+              });
+            }
+            saveState();
+            closeModal();
+            showToast(`Plan ${planName} activado correctamente`);
+            render();
+          };
+        });
+      });
+    });
+  }
+
+  function bindAdminEvents() {
+    if (state.session.role !== "admin") return;
+    const adm = state.adminData;
+
+    document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.adminTab = btn.getAttribute("data-adm-tab");
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-pfilter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.adminPayFilter = btn.getAttribute("data-adm-pfilter");
+        saveState();
+        render();
+      });
+    });
+
+    const searchInp = document.getElementById("adm-search");
+    if (searchInp) {
+      searchInp.addEventListener("input", () => {
+        state.ui.adminSearch = searchInp.value;
+        render();
+        const nextInp = document.getElementById("adm-search");
+        if (nextInp) {
+          nextInp.focus();
+          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-adm-toggle-pay]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pay = adm.payments.find((p) => p.id === btn.getAttribute("data-adm-toggle-pay"));
+        if (pay) {
+          pay.status = pay.status === "Pagado" ? "Pendiente" : "Pagado";
+          const acc = adm.accounts.find((a) => a.businessName === pay.businessName);
+          if (acc && pay.status === "Pagado" && acc.status === "Pendiente de pago") {
+            acc.status = "Activo";
+          }
+          saveState();
+          showToast(`Pago ${pay.id} marcado como ${pay.status}`);
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-adm-receipt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pay = adm.payments.find((p) => p.id === btn.getAttribute("data-adm-receipt"));
+        if (!pay) return;
+        openModal(`Comprobante ${pay.id}`, `
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="kv"><span>Negocio</span><span><b>${escapeHtml(pay.businessName)}</b></span></div>
+            <div class="kv"><span>Fecha</span><span>${escapeHtml(pay.date)}</span></div>
+            <div class="kv"><span>Plan</span><span>${escapeHtml(pay.plan)}</span></div>
+            <div class="kv"><span>Monto</span><span><b>$${Number(pay.amount).toFixed(2)} USD</b></span></div>
+            <div class="kv"><span>Método</span><span>${escapeHtml(pay.method)}</span></div>
+            <div class="kv"><span>Estado</span><span>${escapeHtml(pay.status)}</span></div>
+          </div>
+          <div class="foot" style="margin-top:16px">
+            <button type="button" class="cta ghost sm" id="rec-close">Cerrar</button>
+            <button type="button" class="cta sm" id="rec-print">Imprimir / PDF</button>
+          </div>
+        `, () => {
+          document.getElementById("rec-close").onclick = closeModal;
+          document.getElementById("rec-print").onclick = () => { closeModal(); window.print(); };
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-adm-acc-plan]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const acc = adm.accounts.find((a) => a.id === sel.getAttribute("data-adm-acc-plan"));
+        if (!acc) return;
+        const oldPlan = acc.plan;
+        const newPlan = sel.value;
+        acc.plan = newPlan;
+        if (acc.isMainDemo) state.subscription = newPlan;
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        adm.planChanges.unshift({
+          id: "CHG-" + Math.floor(400 + Math.random() * 599),
+          date: `03 dic 2026 · ${hhmm}`,
+          businessName: acc.businessName,
+          fromPlan: oldPlan,
+          toPlan: newPlan,
+          actor: "Administradora"
+        });
+        saveState();
+        showToast(`Plan de ${acc.businessName} cambiado a ${newPlan}`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-toggle-acc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const acc = adm.accounts.find((a) => a.id === btn.getAttribute("data-adm-toggle-acc"));
+        if (acc) {
+          acc.status = acc.status === "Suspendido" ? "Activo" : "Suspendido";
+          saveState();
+          showToast(`${acc.businessName}: ${acc.status}`);
+          render();
+        }
+      });
+    });
+
+    const openRegisterPaymentModal = (presetBiz) => {
+      openModal("Registrar nuevo pago", `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <label class="f">Negocio
+            <select id="np-biz">
+              ${adm.accounts.map((a) => `<option value="${escapeHtml(a.businessName)}" ${presetBiz === a.businessName ? "selected" : ""}>${escapeHtml(a.businessName)} (${escapeHtml(a.plan)})</option>`).join("")}
+            </select>
+          </label>
+          <label class="f">Plan
+            <select id="np-plan">
+              ${["Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}">${pl} ($${getPlanPrice(pl)})</option>`).join("")}
+            </select>
+          </label>
+          <label class="f">Método de pago
+            <select id="np-method">
+              ${adm.paymentMethods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
+            </select>
+          </label>
+          <label class="f">Estado
+            <select id="np-status">
+              <option value="Pagado">Pagado</option>
+              <option value="Pendiente">Pendiente</option>
+            </select>
+          </label>
+          <div class="foot" style="margin-top:8px">
+            <button type="button" class="cta ghost sm" id="npay-cancel">Cancelar</button>
+            <button type="button" class="cta sm" id="npay-save">Guardar pago</button>
+          </div>
+        </div>
+      `, () => {
+        document.getElementById("npay-cancel").onclick = closeModal;
+        document.getElementById("npay-save").onclick = () => {
+          const businessName = document.getElementById("np-biz").value;
+          const plan = document.getElementById("np-plan").value;
+          const method = document.getElementById("np-method").value;
+          const status = document.getElementById("np-status").value;
+          adm.payments.unshift({
+            id: "PAY-" + Math.floor(1100 + Math.random() * 899),
+            date: "03 dic 2026",
+            businessName,
+            plan,
+            amount: getPlanPrice(plan),
+            method,
+            status
+          });
+          const acc = adm.accounts.find((a) => a.businessName === businessName);
+          if (acc && status === "Pagado") acc.status = "Activo";
+          saveState();
+          closeModal();
+          showToast(`Pago registrado para ${businessName}`);
+          render();
+        };
+      });
+    };
+
+    document.getElementById("btn-adm-new-pay").addEventListener("click", () => openRegisterPaymentModal());
+    document.querySelectorAll("[data-adm-charge]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const acc = adm.accounts.find((a) => a.id === btn.getAttribute("data-adm-charge"));
+        openRegisterPaymentModal(acc ? acc.businessName : undefined);
+      });
+    });
+
+    const addBizBtn = document.getElementById("btn-adm-add-biz");
+    if (addBizBtn) {
+      addBizBtn.addEventListener("click", () => {
+        openModal("Agregar negocio cliente", `
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label class="f">Nombre del negocio<input type="text" id="ab-name" placeholder="Ej. Glamour Spa"></label>
+            <label class="f">Responsable<input type="text" id="ab-owner" placeholder="Ej. Andrea León"></label>
+            <label class="f">Correo<input type="email" id="ab-email" placeholder="andrea@glamour.ec"></label>
+            <label class="f">Plan inicial
+              <select id="ab-plan">
+                <option value="Gratis">Gratis</option>
+                <option value="Básico">Básico ($5)</option>
+                <option value="Pro" selected>Pro ($10)</option>
+                <option value="Premium">Premium ($20)</option>
+              </select>
+            </label>
+            <div class="foot" style="margin-top:8px">
+              <button type="button" class="cta ghost sm" id="ab-cancel">Cancelar</button>
+              <button type="button" class="cta sm" id="ab-save">Registrar negocio</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById("ab-cancel").onclick = closeModal;
+          document.getElementById("ab-save").onclick = () => {
+            const businessName = document.getElementById("ab-name").value.trim();
+            if (!businessName) return showToast("Ingresa el nombre del negocio");
+            const owner = document.getElementById("ab-owner").value.trim() || "Propietario";
+            const email = document.getElementById("ab-email").value.trim() || "contacto@negocio.ec";
+            const plan = document.getElementById("ab-plan").value;
+            adm.accounts.unshift({
+              id: "acc-" + Date.now(),
+              businessName,
+              owner,
+              email,
+              type: "Belleza",
+              plan,
+              status: "Activo",
+              renewalDate: "03 ene 2027"
+            });
+            saveState();
+            closeModal();
+            showToast(`Negocio "${businessName}" agregado`);
+            render();
+          };
+        });
+      });
+    }
+
+    const savePricesBtn = document.getElementById("btn-adm-save-prices");
+    if (savePricesBtn) {
+      savePricesBtn.addEventListener("click", () => {
+        adm.planPrices.Gratis = Number(document.getElementById("adm-p-gratis").value || 0);
+        adm.planPrices["Básico"] = Number(document.getElementById("adm-p-basico").value || 5);
+        adm.planPrices.Pro = Number(document.getElementById("adm-p-pro").value || 10);
+        adm.planPrices.Premium = Number(document.getElementById("adm-p-premium").value || 20);
+        saveState();
+        showToast("Tarifas actualizadas");
+        render();
+      });
+    }
+    const saveIntBtn = document.getElementById("btn-adm-save-int");
+    if (saveIntBtn) {
+      saveIntBtn.addEventListener("click", () => {
+        adm.integrations = {
+          googleClientId: document.getElementById("adm-int-gclient")?.value.trim() || "",
+          fromEmail: document.getElementById("adm-int-from")?.value.trim() || "no-reply@planconect.com",
+          emailjsServiceId: document.getElementById("adm-int-ejs-svc")?.value.trim() || "",
+          emailjsTemplateId: document.getElementById("adm-int-ejs-tpl")?.value.trim() || "",
+          emailjsPublicKey: document.getElementById("adm-int-ejs-pub")?.value.trim() || ""
+        };
+        saveState();
+        showToast("Integraciones de Google y correo guardadas");
+        render();
+      });
+    }
+
+    document.querySelectorAll(".adm-pm-chk").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        adm.paymentMethods = Array.from(document.querySelectorAll(".adm-pm-chk:checked")).map((c) => c.value);
+        chk.closest(".opt").classList.toggle("on", chk.checked);
+        saveState();
+      });
+    });
+
+    document.getElementById("btn-adm-export").addEventListener("click", () => {
+      const header = ["Código", "Fecha", "Negocio", "Plan", "Monto USD", "Método", "Estado"];
+      const rows = adm.payments.map((p) => [p.id, p.date, p.businessName, p.plan, p.amount, p.method, p.status]);
+      const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reporte_pagos_planconect.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Reporte financiero (.csv) descargado");
+    });
+  }
+
+  // Boot
+  render();
+  hydrateFromServerIfEmpty();
+})();
