@@ -844,9 +844,76 @@
     return state.session.loggedIn ? "panel" : "bienvenida";
   }
 
+  let runtimeDbStatus = { checked: false, env: "local", connected: false, tablesReady: false, detail: "Sin verificar" };
+
   function isLocalApiHost() {
     return window.location.protocol.startsWith("http") &&
       (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  }
+
+  function isPhpBackendHost() {
+    return window.location.protocol.startsWith("http") && !isLocalApiHost();
+  }
+
+  async function checkDbHealth(reRender = false) {
+    if (isLocalApiHost()) {
+      runtimeDbStatus = { checked: true, env: "localhost", connected: true, tablesReady: true, detail: "Servidor local JSON (/api/state)" };
+      if (reRender && currentRoute === "admin") render();
+      return runtimeDbStatus;
+    }
+    if (!isPhpBackendHost()) {
+      runtimeDbStatus = { checked: true, env: "file", connected: false, tablesReady: false, detail: "Archivo local (localStorage)" };
+      return runtimeDbStatus;
+    }
+    try {
+      const res = await fetch("api/health.php");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      runtimeDbStatus = {
+        checked: true,
+        env: "hostinger",
+        connected: !!data.connected,
+        tablesReady: !!data.tablesReady,
+        detail: data.connected
+          ? (data.tablesReady ? "MySQL conectado y tablas listas" : "MySQL conectado · falta importar database/schema.sql")
+          : (data.error || "Falta crear api/config.php en Hostinger")
+      };
+    } catch (err) {
+      runtimeDbStatus = { checked: true, env: "hostinger", connected: false, tablesReady: false, detail: "API PHP no disponible en este entorno" };
+    }
+    if (reRender && currentRoute === "admin") render();
+    return runtimeDbStatus;
+  }
+
+  async function hydrateAccountFromBackend(email) {
+    if (!isPhpBackendHost() || !email) return false;
+    try {
+      const res = await fetch(`api/state.php?email=${encodeURIComponent(email)}`);
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !data.connected) return false;
+      if (data.found && data.state && data.state.business) {
+        const currentLogged = state.session.loggedIn;
+        const currentRole = state.session.role;
+        const merged = deepMergeDefaults(defaultState(), data.state);
+        merged.session.loggedIn = currentLogged;
+        merged.session.role = currentRole;
+        state = merged;
+      }
+      if (data.settings) {
+        if (data.settings.plan_prices) state.adminData.planPrices = data.settings.plan_prices;
+        if (data.settings.payment_methods) state.adminData.paymentMethods = data.settings.payment_methods;
+        if (data.settings.integrations) state.adminData.integrations = { ...state.adminData.integrations, ...data.settings.integrations };
+      }
+      if (data.adminData) {
+        state.adminData = deepMergeDefaults(state.adminData, data.adminData);
+      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      render();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function saveState() {
@@ -860,11 +927,25 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state)
       }).catch(() => {});
+    } else if (isPhpBackendHost() && state.session && state.session.email && state.session.loggedIn) {
+      fetch("api/state.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: state.session.email, state })
+      }).catch(() => {});
     }
   }
 
   async function hydrateFromServerIfEmpty() {
+    if (isPhpBackendHost()) {
+      await checkDbHealth();
+      if (state.session && state.session.loggedIn && state.session.email) {
+        await hydrateAccountFromBackend(state.session.email);
+      }
+      return;
+    }
     if (!isLocalApiHost()) return;
+    runtimeDbStatus = { checked: true, env: "localhost", connected: true, tablesReady: true, detail: "Servidor local JSON (/api/state)" };
     try {
       const hasLocal = !!localStorage.getItem(STORAGE_KEY);
       const res = await fetch("/api/state");
@@ -2898,6 +2979,16 @@
             <div>
               <button type="button" class="cta sm" id="btn-adm-save-int">Guardar integraciones</button>
             </div>
+            <hr style="border:0;border-top:1px solid #E6DDE8;width:100%;margin:6px 0">
+            <h3>Base de datos MySQL (Hostinger)</h3>
+            <div class="notice-box" style="margin:0">
+              <b>Estado:</b> ${escapeHtml(runtimeDbStatus.detail || "Sin verificar")}<br>
+              <span class="hint">Esquema SQL en <code>database/schema.sql</code> · Configura tus credenciales en <code>api/config.php</code> dentro de Hostinger.</span>
+            </div>
+            <div class="acts">
+              <button type="button" class="cta ghost sm" id="btn-adm-check-db">Probar conexión BD</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-sync-db">Sincronizar ahora</button>
+            </div>
           </div>
         </section>
       `;
@@ -3077,6 +3168,7 @@
       state.session.remember = document.getElementById("login-remember").checked;
       state.session.loggedIn = true;
       saveState();
+      if (email) hydrateAccountFromBackend(email);
       if (state.session.role === "admin") {
         showToast("Bienvenida al panel de administración");
         navigate("admin");
@@ -3150,6 +3242,7 @@
       state.session.role = isAdminEmail(mail) ? "admin" : "user";
       state.session.loggedIn = true;
       saveState();
+      hydrateAccountFromBackend(mail);
       showToast(`Sesión iniciada con Google (${mail})`);
       navigate(state.session.role === "admin" ? "admin" : "panel");
     };
@@ -3203,10 +3296,34 @@
 
   function bindVerificarCorreoEvents() {
     const pv = state.session.pendingVerification;
-    document.getElementById("verify-email-form").addEventListener("submit", (e) => {
+    document.getElementById("verify-email-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const entered = document.getElementById("ver-code").value.trim();
-      if (!pv || entered !== pv.code) {
+      if (!pv) {
+        showToast("No hay verificación pendiente");
+        return;
+      }
+      let dbCheckedOk = false;
+      if (isPhpBackendHost()) {
+        try {
+          const res = await fetch("api/verify-code.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: pv.email, code: entered })
+          });
+          if (res.ok) {
+            const v = await res.json();
+            if (v && v.dbConnected) {
+              if (!v.verified) {
+                showToast(v.error || "El código de verificación no coincide");
+                return;
+              }
+              dbCheckedOk = true;
+            }
+          }
+        } catch {}
+      }
+      if (!dbCheckedOk && entered !== pv.code) {
         showToast("El código de verificación no coincide");
         return;
       }
@@ -3219,6 +3336,7 @@
       if (state.session.role === "admin") {
         state.session.loggedIn = true;
         saveState();
+        hydrateAccountFromBackend(state.session.email);
         showToast(`Correo verificado · Bienvenida administradora`);
         navigate("admin");
       } else {
@@ -4922,6 +5040,21 @@
         saveState();
         showToast("Integraciones de Google y correo guardadas");
         render();
+      });
+    }
+    const checkDbBtn = document.getElementById("btn-adm-check-db");
+    if (checkDbBtn) {
+      checkDbBtn.addEventListener("click", async () => {
+        const status = await checkDbHealth(true);
+        showToast(status.detail || "Estado verificado");
+      });
+    }
+    const syncDbBtn = document.getElementById("btn-adm-sync-db");
+    if (syncDbBtn) {
+      syncDbBtn.addEventListener("click", async () => {
+        saveState();
+        const ok = await hydrateAccountFromBackend(state.session.email);
+        showToast(ok ? "Sincronizado con MySQL" : "Guardado local (BD aún no conectada aquí)");
       });
     }
 

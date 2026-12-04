@@ -1,26 +1,38 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-  http_response_code(405);
-  echo json_encode(['sent' => false, 'error' => 'Method not allowed']);
-  exit;
+  pc_json(['sent' => false, 'error' => 'Method not allowed'], 405);
 }
 
-$raw = file_get_contents('php://input');
-$data = json_decode($raw, true);
-
-$email = isset($data['email']) ? filter_var(trim($data['email']), FILTER_VALIDATE_EMAIL) : false;
-$name  = isset($data['name']) ? htmlspecialchars(strip_tags(trim($data['name'])), ENT_QUOTES, 'UTF-8') : 'Emprendedora';
-$code  = isset($data['code']) ? preg_replace('/[^0-9]/', '', $data['code']) : '';
-$fromEmail = isset($data['fromEmail']) && filter_var(trim($data['fromEmail']), FILTER_VALIDATE_EMAIL)
-  ? trim($data['fromEmail'])
+$data = pc_read_body();
+$email = isset($data['email']) ? filter_var(trim((string)$data['email']), FILTER_VALIDATE_EMAIL) : false;
+$name  = isset($data['name']) ? htmlspecialchars(strip_tags(trim((string)$data['name'])), ENT_QUOTES, 'UTF-8') : 'Emprendedora';
+$code  = isset($data['code']) ? preg_replace('/[^0-9]/', '', (string)$data['code']) : '';
+$fromEmail = isset($data['fromEmail']) && filter_var(trim((string)$data['fromEmail']), FILTER_VALIDATE_EMAIL)
+  ? trim((string)$data['fromEmail'])
   : ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'planconect.ec'));
 
 if (!$email || strlen($code) < 4) {
-  http_response_code(400);
-  echo json_encode(['sent' => false, 'error' => 'Correo o código inválido']);
-  exit;
+  pc_json(['sent' => false, 'error' => 'Correo o código inválido'], 400);
+}
+
+$dbSaved = false;
+$pdo = pc_get_pdo();
+if ($pdo) {
+  try {
+    $stmt = $pdo->prepare('
+      INSERT INTO email_verifications (email, code, expires_at)
+      VALUES (:email, :code, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
+    ');
+    $stmt->execute([
+      ':email' => strtolower($email),
+      ':code'  => $code
+    ]);
+    $dbSaved = true;
+  } catch (Throwable $e) {
+    $dbSaved = false;
+  }
 }
 
 $subject = "Tu código de verificación en PlanConect: $code";
@@ -48,7 +60,8 @@ $headers = [
 
 $sent = @mail($email, '=?UTF-8?B?' . base64_encode($subject) . '?=', $htmlBody, implode("\r\n", $headers));
 
-echo json_encode([
-  'sent' => (bool)$sent,
+pc_json([
+  'sent'     => (bool)$sent,
+  'dbSaved'  => $dbSaved,
   'provider' => 'hostinger-php-mail'
 ]);

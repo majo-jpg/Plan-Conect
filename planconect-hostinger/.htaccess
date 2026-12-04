@@ -1,6 +1,16 @@
 DirectoryIndex index.html
 AddDefaultCharset UTF-8
 
+<FilesMatch "^(config(\.example)?\.php|.*\.sql)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 <IfModule mod_mime.c>
   AddCharset UTF-8 .html .css .js .json
 </IfModule>

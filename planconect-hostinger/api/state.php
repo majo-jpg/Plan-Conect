@@ -1,0 +1,478 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+$cfg = pc_load_config();
+$err = null;
+$pdo = pc_get_pdo($err);
+
+if (!$pdo) {
+  pc_json([
+    'connected' => false,
+    'saved'     => false,
+    'reason'    => $err ?: 'Base de datos no configurada'
+  ]);
+}
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+function pc_fetch_settings(PDO $pdo): array {
+  $out = [];
+  $stmt = $pdo->query('SELECT setting_key, setting_value_json FROM app_settings');
+  foreach ($stmt->fetchAll() as $row) {
+    $val = json_decode($row['setting_value_json'], true);
+    if ($val !== null) {
+      $out[$row['setting_key']] = $val;
+    }
+  }
+  return $out;
+}
+
+function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
+  $accounts = [];
+  $accStmt = $pdo->query("
+    SELECT u.id, u.name AS owner, u.email, u.subscription_plan AS plan, u.status, u.renewal_date AS renewalDate,
+           COALESCE(b.name, CONCAT('Negocio de ', u.name)) AS businessName,
+           COALESCE(b.type, 'Salón de belleza') AS type
+    FROM users u
+    LEFT JOIN businesses b ON b.user_id = u.id
+    WHERE u.role = 'user'
+    ORDER BY u.id ASC
+  ");
+  foreach ($accStmt->fetchAll() as $row) {
+    $accounts[] = [
+      'id'           => 'acc-' . $row['id'],
+      'businessName' => $row['businessName'],
+      'owner'        => $row['owner'],
+      'email'        => $row['email'],
+      'type'         => $row['type'],
+      'plan'         => $row['plan'],
+      'status'       => $row['status'],
+      'renewalDate'  => $row['renewalDate']
+    ];
+  }
+
+  $payments = [];
+  $payStmt = $pdo->query('
+    SELECT payment_code AS id, payment_date AS date, business_name AS businessName,
+           plan_name AS plan, amount, method, status
+    FROM payments
+    ORDER BY id DESC
+  ');
+  foreach ($payStmt->fetchAll() as $row) {
+    $row['amount'] = (float)$row['amount'];
+    $payments[] = $row;
+  }
+
+  $changes = [];
+  $chgStmt = $pdo->query('
+    SELECT change_code AS id, changed_at AS date, business_name AS businessName,
+           from_plan AS fromPlan, to_plan AS toPlan, actor
+    FROM plan_changes
+    ORDER BY id DESC
+  ');
+  foreach ($chgStmt->fetchAll() as $row) {
+    $changes[] = $row;
+  }
+
+  $bundle = [
+    'accounts'    => $accounts,
+    'payments'    => $payments,
+    'planChanges' => $changes
+  ];
+  if (isset($settings['plan_prices']))     $bundle['planPrices']     = $settings['plan_prices'];
+  if (isset($settings['payment_methods'])) $bundle['paymentMethods'] = $settings['payment_methods'];
+  if (isset($settings['integrations']))    $bundle['integrations']   = $settings['integrations'];
+  return $bundle;
+}
+
+if ($method === 'GET') {
+  $email = strtolower(trim((string)($_GET['email'] ?? '')));
+  try {
+    $settings = pc_fetch_settings($pdo);
+    $isAdmin = pc_is_admin_email($email, $cfg);
+    $state = null;
+
+    if ($email !== '') {
+      $snapStmt = $pdo->prepare('SELECT state_json FROM user_snapshots WHERE email = :email LIMIT 1');
+      $snapStmt->execute([':email' => $email]);
+      $snapJson = $snapStmt->fetchColumn();
+      if ($snapJson) {
+        $decoded = json_decode($snapJson, true);
+        if (is_array($decoded)) {
+          $state = $decoded;
+        }
+      }
+    }
+
+    $adminData = $isAdmin ? pc_fetch_admin_bundle($pdo, $settings) : null;
+
+    pc_json([
+      'connected' => true,
+      'found'     => is_array($state),
+      'state'     => $state,
+      'settings'  => $settings,
+      'adminData' => $adminData
+    ]);
+  } catch (Throwable $e) {
+    pc_json(['connected' => true, 'error' => $e->getMessage()], 500);
+  }
+}
+
+if ($method === 'POST') {
+  $payload = pc_read_body();
+  $state = isset($payload['state']) && is_array($payload['state']) ? $payload['state'] : null;
+  $rawEmail = $payload['email'] ?? ($state['session']['email'] ?? '');
+  $email = strtolower(trim((string)$rawEmail));
+
+  if (!$state || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    pc_json(['connected' => true, 'saved' => false, 'error' => 'Correo o estado inválido'], 400);
+  }
+
+  $sess = $state['session'] ?? [];
+  $biz  = $state['business'] ?? [];
+  $diag = $state['diagnosis'] ?? [];
+  $strat = $state['strategy'] ?? [];
+  $lines = is_array($state['thematicLines'] ?? null) ? $state['thematicLines'] : [];
+  $plans = is_array($state['plans'] ?? null) ? $state['plans'] : [];
+  $activePlanId = (string)($state['activePlanId'] ?? '');
+  $isAdmin = pc_is_admin_email($email, $cfg);
+
+  try {
+    $pdo->beginTransaction();
+
+    // 1. Upsert user
+    $role = $isAdmin ? 'admin' : (($sess['role'] ?? 'user') === 'admin' ? 'admin' : 'user');
+    $passHash = !empty($sess['password']) ? password_hash((string)$sess['password'], PASSWORD_BCRYPT) : null;
+    $userStmt = $pdo->prepare('
+      INSERT INTO users (name, email, password_hash, role, auth_provider, email_verified, subscription_plan)
+      VALUES (:name, :email, :password_hash, :role, :provider, :verified, :plan)
+      ON DUPLICATE KEY UPDATE
+        name = VALUES(name),
+        role = VALUES(role),
+        email_verified = GREATEST(email_verified, VALUES(email_verified)),
+        subscription_plan = VALUES(subscription_plan)
+    ');
+    $userStmt->execute([
+      ':name'          => mb_substr((string)($sess['userName'] ?? 'Emprendedora'), 0, 150),
+      ':email'         => $email,
+      ':password_hash' => $passHash,
+      ':role'          => $role,
+      ':provider'      => 'google',
+      ':verified'      => !empty($sess['emailVerified']) ? 1 : 0,
+      ':plan'          => (string)($state['subscription'] ?? 'Gratis')
+    ]);
+
+    $idStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+    $idStmt->execute([':email' => $email]);
+    $userId = (int)$idStmt->fetchColumn();
+
+    // 2. Upsert business
+    $social = $biz['socialLinks'] ?? [];
+    $bizStmt = $pdo->prepare('
+      INSERT INTO businesses (
+        user_id, name, type, description, services, location, sector_label, logo_data_url,
+        networks_json, social_ig, social_tt, social_fb, social_wa, tones_json,
+        audience, audience_need, booking_channel, peak_time, monthly_goal, posts_per_week, preferred_formats_json
+      ) VALUES (
+        :user_id, :name, :type, :description, :services, :location, :sector_label, :logo_data_url,
+        :networks_json, :social_ig, :social_tt, :social_fb, :social_wa, :tones_json,
+        :audience, :audience_need, :booking_channel, :peak_time, :monthly_goal, :posts_per_week, :preferred_formats_json
+      )
+      ON DUPLICATE KEY UPDATE
+        name = VALUES(name),
+        type = VALUES(type),
+        description = VALUES(description),
+        services = VALUES(services),
+        location = VALUES(location),
+        sector_label = VALUES(sector_label),
+        logo_data_url = VALUES(logo_data_url),
+        networks_json = VALUES(networks_json),
+        social_ig = VALUES(social_ig),
+        social_tt = VALUES(social_tt),
+        social_fb = VALUES(social_fb),
+        social_wa = VALUES(social_wa),
+        tones_json = VALUES(tones_json),
+        audience = VALUES(audience),
+        audience_need = VALUES(audience_need),
+        booking_channel = VALUES(booking_channel),
+        peak_time = VALUES(peak_time),
+        monthly_goal = VALUES(monthly_goal),
+        posts_per_week = VALUES(posts_per_week),
+        preferred_formats_json = VALUES(preferred_formats_json)
+    ');
+    $bizStmt->execute([
+      ':user_id'                => $userId,
+      ':name'                   => mb_substr((string)($biz['name'] ?? 'Mi negocio'), 0, 180),
+      ':type'                   => mb_substr((string)($biz['type'] ?? 'Salón de belleza'), 0, 100),
+      ':description'            => (string)($biz['description'] ?? ''),
+      ':services'               => (string)($biz['services'] ?? ''),
+      ':location'               => mb_substr((string)($biz['location'] ?? 'Vía a la Costa'), 0, 160),
+      ':sector_label'           => mb_substr((string)($biz['sectorLabel'] ?? 'Belleza'), 0, 80),
+      ':logo_data_url'          => (string)($biz['logoDataUrl'] ?? ''),
+      ':networks_json'          => json_encode($biz['networks'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':social_ig'              => mb_substr((string)($social['instagram'] ?? ''), 0, 180),
+      ':social_tt'              => mb_substr((string)($social['tiktok'] ?? ''), 0, 180),
+      ':social_fb'              => mb_substr((string)($social['facebook'] ?? ''), 0, 180),
+      ':social_wa'              => mb_substr((string)($social['whatsapp'] ?? ''), 0, 80),
+      ':tones_json'             => json_encode($biz['tones'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':audience'               => mb_substr((string)($biz['audience'] ?? ''), 0, 255),
+      ':audience_need'          => (string)($biz['audienceNeed'] ?? ''),
+      ':booking_channel'        => mb_substr((string)($biz['bookingChannel'] ?? 'WhatsApp'), 0, 120),
+      ':peak_time'              => mb_substr((string)($biz['peakTime'] ?? ''), 0, 120),
+      ':monthly_goal'           => mb_substr((string)($biz['monthlyGoal'] ?? ''), 0, 160),
+      ':posts_per_week'         => (int)($biz['postsPerWeek'] ?? 2),
+      ':preferred_formats_json' => json_encode($biz['preferredFormats'] ?? [], JSON_UNESCAPED_UNICODE)
+    ]);
+
+    $bIdStmt = $pdo->prepare('SELECT id FROM businesses WHERE user_id = :user_id LIMIT 1');
+    $bIdStmt->execute([':user_id' => $userId]);
+    $businessId = (int)$bIdStmt->fetchColumn();
+
+    // 3. Upsert diagnosis
+    $diagStmt = $pdo->prepare('
+      INSERT INTO diagnoses (
+        business_id, caracteristicas_json, publico_json, necesidades_json,
+        diferenciadores_json, oportunidades_json, competitors_json, competitor_notes_json, competitor_insights_json
+      ) VALUES (
+        :business_id, :car, :pub, :nec, :dif, :opo, :comp, :notes, :ins
+      )
+      ON DUPLICATE KEY UPDATE
+        caracteristicas_json = VALUES(caracteristicas_json),
+        publico_json = VALUES(publico_json),
+        necesidades_json = VALUES(necesidades_json),
+        diferenciadores_json = VALUES(diferenciadores_json),
+        oportunidades_json = VALUES(oportunidades_json),
+        competitors_json = VALUES(competitors_json),
+        competitor_notes_json = VALUES(competitor_notes_json),
+        competitor_insights_json = VALUES(competitor_insights_json)
+    ');
+    $diagStmt->execute([
+      ':business_id' => $businessId,
+      ':car'   => json_encode($diag['caracteristicas'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':pub'   => json_encode($diag['publico'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':nec'   => json_encode($diag['necesidades'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':dif'   => json_encode($diag['diferenciadores'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':opo'   => json_encode($diag['oportunidades'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':comp'  => json_encode($diag['competitors'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':notes' => json_encode($diag['competitorNotes'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':ins'   => json_encode($diag['competitorInsights'] ?? [], JSON_UNESCAPED_UNICODE)
+    ]);
+
+    // 4. Upsert strategy
+    $stratStmt = $pdo->prepare('
+      INSERT INTO strategies (business_id, objetivos_json, estrategias_json, pilares_json, recomendacion)
+      VALUES (:business_id, :obj, :est, :pil, :rec)
+      ON DUPLICATE KEY UPDATE
+        objetivos_json = VALUES(objetivos_json),
+        estrategias_json = VALUES(estrategias_json),
+        pilares_json = VALUES(pilares_json),
+        recomendacion = VALUES(recomendacion)
+    ');
+    $stratStmt->execute([
+      ':business_id' => $businessId,
+      ':obj' => json_encode($strat['objetivos'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':est' => json_encode($strat['estrategias'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':pil' => json_encode($strat['pilares'] ?? [], JSON_UNESCAPED_UNICODE),
+      ':rec' => (string)($strat['recomendacion'] ?? '')
+    ]);
+
+    // 5. Sync thematic_lines
+    $lineStmt = $pdo->prepare('
+      INSERT INTO thematic_lines (business_id, line_key, name, description, frequency, objective, active, sort_order)
+      VALUES (:business_id, :line_key, :name, :description, :frequency, :objective, :active, :sort_order)
+      ON DUPLICATE KEY UPDATE
+        name = VALUES(name),
+        description = VALUES(description),
+        frequency = VALUES(frequency),
+        objective = VALUES(objective),
+        active = VALUES(active),
+        sort_order = VALUES(sort_order)
+    ');
+    foreach ($lines as $idx => $ln) {
+      $lKey = (string)($ln['id'] ?? ('line-' . $idx));
+      $lineStmt->execute([
+        ':business_id' => $businessId,
+        ':line_key'    => mb_substr($lKey, 0, 64),
+        ':name'        => mb_substr((string)($ln['name'] ?? 'Línea'), 0, 150),
+        ':description' => (string)($ln['desc'] ?? ''),
+        ':frequency'   => mb_substr((string)($ln['frequency'] ?? ''), 0, 80),
+        ':objective'   => mb_substr((string)($ln['objective'] ?? ''), 0, 160),
+        ':active'      => !empty($ln['active']) ? 1 : 0,
+        ':sort_order'  => (int)$idx
+      ]);
+    }
+
+    // 6. Sync plans and posts
+    $planStmt = $pdo->prepare('
+      INSERT INTO plans (business_id, plan_key, name, month_label, short_month, year, start_offset, days_in_month, today_day, networks_json, status, is_active)
+      VALUES (:business_id, :plan_key, :name, :month_label, :short_month, :year, :start_offset, :days_in_month, :today_day, :networks_json, :status, :is_active)
+      ON DUPLICATE KEY UPDATE
+        name = VALUES(name),
+        month_label = VALUES(month_label),
+        short_month = VALUES(short_month),
+        year = VALUES(year),
+        start_offset = VALUES(start_offset),
+        days_in_month = VALUES(days_in_month),
+        today_day = VALUES(today_day),
+        networks_json = VALUES(networks_json),
+        status = VALUES(status),
+        is_active = VALUES(is_active)
+    ');
+    $planIdStmt = $pdo->prepare('SELECT id FROM plans WHERE business_id = :business_id AND plan_key = :plan_key LIMIT 1');
+    $postStmt = $pdo->prepare('
+      INSERT INTO posts (plan_id, post_key, day, weekday, title, format, network, line_name, objective, status, metrics_registered, reach, interactions, views, new_followers, content_json)
+      VALUES (:plan_id, :post_key, :day, :weekday, :title, :format, :network, :line_name, :objective, :status, :metrics_registered, :reach, :interactions, :views, :new_followers, :content_json)
+      ON DUPLICATE KEY UPDATE
+        day = VALUES(day),
+        weekday = VALUES(weekday),
+        title = VALUES(title),
+        format = VALUES(format),
+        network = VALUES(network),
+        line_name = VALUES(line_name),
+        objective = VALUES(objective),
+        status = VALUES(status),
+        metrics_registered = VALUES(metrics_registered),
+        reach = VALUES(reach),
+        interactions = VALUES(interactions),
+        views = VALUES(views),
+        new_followers = VALUES(new_followers),
+        content_json = VALUES(content_json)
+    ');
+
+    foreach ($plans as $pl) {
+      $pKey = (string)($pl['id'] ?? 'plan-dic-2026');
+      $planStmt->execute([
+        ':business_id'   => $businessId,
+        ':plan_key'      => mb_substr($pKey, 0, 64),
+        ':name'          => mb_substr((string)($pl['name'] ?? 'Plan mensual'), 0, 150),
+        ':month_label'   => mb_substr((string)($pl['monthLabel'] ?? ''), 0, 80),
+        ':short_month'   => mb_substr((string)($pl['shortMonth'] ?? ''), 0, 20),
+        ':year'          => (int)($pl['year'] ?? 2026),
+        ':start_offset'  => (int)($pl['startOffset'] ?? 0),
+        ':days_in_month' => (int)($pl['daysInMonth'] ?? 30),
+        ':today_day'     => isset($pl['todayDay']) && $pl['todayDay'] !== null ? (int)$pl['todayDay'] : null,
+        ':networks_json' => json_encode($pl['networks'] ?? [], JSON_UNESCAPED_UNICODE),
+        ':status'        => mb_substr((string)($pl['status'] ?? 'Activo'), 0, 40),
+        ':is_active'     => ($pKey === $activePlanId) ? 1 : 0
+      ]);
+      $planIdStmt->execute([':business_id' => $businessId, ':plan_key' => $pKey]);
+      $planRowId = (int)$planIdStmt->fetchColumn();
+
+      $posts = is_array($pl['posts'] ?? null) ? $pl['posts'] : [];
+      foreach ($posts as $pIdx => $post) {
+        $metrics = $post['metrics'] ?? [];
+        $postStmt->execute([
+          ':plan_id'            => $planRowId,
+          ':post_key'           => mb_substr((string)($post['id'] ?? ('post-' . $pIdx)), 0, 64),
+          ':day'                => (int)($post['day'] ?? 1),
+          ':weekday'            => mb_substr((string)($post['weekday'] ?? ''), 0, 30),
+          ':title'              => mb_substr((string)($post['title'] ?? ''), 0, 255),
+          ':format'             => mb_substr((string)($post['format'] ?? 'Post'), 0, 40),
+          ':network'            => mb_substr((string)($post['network'] ?? 'Instagram'), 0, 60),
+          ':line_name'          => mb_substr((string)($post['line'] ?? ''), 0, 120),
+          ':objective'          => mb_substr((string)($post['objective'] ?? ''), 0, 180),
+          ':status'             => mb_substr((string)($post['status'] ?? 'Programada'), 0, 40),
+          ':metrics_registered' => !empty($post['metricsRegistered']) ? 1 : 0,
+          ':reach'              => (int)($metrics['reach'] ?? 0),
+          ':interactions'       => (int)($metrics['interactions'] ?? 0),
+          ':views'              => (int)($metrics['views'] ?? 0),
+          ':new_followers'      => (int)($metrics['newFollowers'] ?? 0),
+          ':content_json'       => json_encode($post['content'] ?? new stdClass(), JSON_UNESCAPED_UNICODE)
+        ]);
+      }
+    }
+
+    // 7. Save user snapshot
+    $snapSave = $pdo->prepare('
+      INSERT INTO user_snapshots (email, state_json)
+      VALUES (:email, :state_json)
+      ON DUPLICATE KEY UPDATE state_json = VALUES(state_json)
+    ');
+    $snapSave->execute([
+      ':email'      => $email,
+      ':state_json' => json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+    ]);
+
+    // 8. Sync global admin tables & plan changes/payments
+    $adm = is_array($state['adminData'] ?? null) ? $state['adminData'] : [];
+    if ($isAdmin && !empty($adm)) {
+      $setStmt = $pdo->prepare('
+        INSERT INTO app_settings (setting_key, setting_value_json)
+        VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)
+      ');
+      if (isset($adm['planPrices'])) {
+        $setStmt->execute([':k' => 'plan_prices', ':v' => json_encode($adm['planPrices'], JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['paymentMethods'])) {
+        $setStmt->execute([':k' => 'payment_methods', ':v' => json_encode($adm['paymentMethods'], JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['integrations'])) {
+        $setStmt->execute([':k' => 'integrations', ':v' => json_encode($adm['integrations'], JSON_UNESCAPED_UNICODE)]);
+      }
+
+      if (is_array($adm['accounts'] ?? null)) {
+        $accUpd = $pdo->prepare('UPDATE users SET subscription_plan = :plan, status = :status WHERE email = :email');
+        foreach ($adm['accounts'] as $acc) {
+          if (!empty($acc['email'])) {
+            $accUpd->execute([
+              ':plan'   => (string)($acc['plan'] ?? 'Gratis'),
+              ':status' => (string)($acc['status'] ?? 'Activo'),
+              ':email'  => strtolower(trim((string)$acc['email']))
+            ]);
+          }
+        }
+      }
+    }
+
+    if (is_array($adm['payments'] ?? null)) {
+      $payStmt = $pdo->prepare('
+        INSERT INTO payments (payment_code, user_id, business_name, plan_name, amount, method, status, payment_date)
+        VALUES (:code, :user_id, :biz, :plan, :amount, :method, :status, :pdate)
+        ON DUPLICATE KEY UPDATE status = VALUES(status), amount = VALUES(amount), method = VALUES(method)
+      ');
+      foreach ($adm['payments'] as $p) {
+        if (empty($p['id'])) continue;
+        $payStmt->execute([
+          ':code'    => mb_substr((string)$p['id'], 0, 40),
+          ':user_id' => $userId,
+          ':biz'     => mb_substr((string)($p['businessName'] ?? ''), 0, 180),
+          ':plan'    => mb_substr((string)($p['plan'] ?? 'Pro'), 0, 40),
+          ':amount'  => (float)($p['amount'] ?? 0),
+          ':method'  => mb_substr((string)($p['method'] ?? 'Transferencia bancaria'), 0, 80),
+          ':status'  => mb_substr((string)($p['status'] ?? 'Pendiente'), 0, 40),
+          ':pdate'   => mb_substr((string)($p['date'] ?? ''), 0, 40)
+        ]);
+      }
+    }
+
+    if (is_array($adm['planChanges'] ?? null)) {
+      $chgStmt = $pdo->prepare('
+        INSERT IGNORE INTO plan_changes (change_code, user_id, business_name, from_plan, to_plan, actor, changed_at)
+        VALUES (:code, :user_id, :biz, :from_p, :to_p, :actor, :cdate)
+      ');
+      foreach ($adm['planChanges'] as $c) {
+        if (empty($c['id'])) continue;
+        $chgStmt->execute([
+          ':code'    => mb_substr((string)$c['id'], 0, 40),
+          ':user_id' => $userId,
+          ':biz'     => mb_substr((string)($c['businessName'] ?? ''), 0, 180),
+          ':from_p'  => mb_substr((string)($c['fromPlan'] ?? ''), 0, 40),
+          ':to_p'    => mb_substr((string)($c['toPlan'] ?? ''), 0, 40),
+          ':actor'   => mb_substr((string)($c['actor'] ?? ''), 0, 120),
+          ':cdate'   => mb_substr((string)($c['date'] ?? ''), 0, 60)
+        ]);
+      }
+    }
+
+    $pdo->commit();
+    pc_json(['connected' => true, 'saved' => true, 'db' => 'mysql']);
+  } catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+      $pdo->rollBack();
+    }
+    pc_json(['connected' => true, 'saved' => false, 'error' => $e->getMessage()], 500);
+  }
+}
+
+pc_json(['error' => 'Method not allowed'], 405);
