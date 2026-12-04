@@ -2,6 +2,7 @@
   const STORAGE_KEY = "planconect_state_v2";
 
   const ROUTE_META = {
+    bienvenida: { title: "Bienvenida", auth: false },
     login: { title: "Inicio de sesión", auth: false },
     registro: { title: "Registro", auth: false },
     "google-auth": { title: "Iniciar sesión con Google", auth: false },
@@ -840,7 +841,7 @@
       }
       return hash;
     }
-    return state.session.loggedIn ? "panel" : "login";
+    return state.session.loggedIn ? "panel" : "bienvenida";
   }
 
   function isLocalApiHost() {
@@ -917,7 +918,12 @@
 
   window.addEventListener("hashchange", () => {
     const hash = (window.location.hash || "").replace(/^#/, "");
-    if (hash && ROUTE_META[hash] && hash !== currentRoute) {
+    if (!hash) {
+      currentRoute = state.session.loggedIn ? "panel" : "bienvenida";
+      render();
+      return;
+    }
+    if (ROUTE_META[hash] && hash !== currentRoute) {
       if (ROUTE_META[hash].auth && !state.session.loggedIn) {
         currentRoute = "login";
       } else if (ROUTE_META[hash].adminOnly && state.session.role !== "admin") {
@@ -1205,12 +1211,117 @@
 
   // ==================== SCREEN RENDERERS ====================
 
+  function renderBienvenida() {
+    return `
+      <div class="welcome">
+        <div class="w-wrap">
+          <header class="w-nav">
+            <div class="w-brand-group">
+              <div class="w-logo-mark">P</div>
+              <span class="brand" data-nav="bienvenida">PlanConect</span>
+              <span class="w-pill">Vía a la Costa</span>
+            </div>
+            <div class="w-nav-acts">
+              ${renderThemeButton("")}
+              <button class="cta ghost sm" type="button" data-nav="login">Iniciar sesión</button>
+              <button class="cta sm" type="button" data-nav="registro">Crear cuenta</button>
+            </div>
+          </header>
+
+          <section class="w-hero">
+            <div>
+              <p class="eyebrow">Para salones, spas, barberías y estudios de belleza</p>
+              <h1>Planifica tus redes sociales sin estrés y atrae más clientas</h1>
+              <p class="lead">PlanConect ordena tu diagnóstico de marca, crea tus líneas temáticas y arma tu calendario editorial con IA para publicar con constancia y estrategia.</p>
+              <div class="w-ctas">
+                <button class="cta" type="button" id="btn-welcome-google">
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#fff" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.2c1.9-1.8 3.1-4.4 3.1-7.3z"/>
+                    <path fill="#fff" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.9v2.6C4.6 19.7 8 22 12 22z"/>
+                    <path fill="#fff" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.9C2.3 9 2 10.5 2 12s.3 3 .9 4.3l3.3-2.6z"/>
+                    <path fill="#fff" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8C17 3.1 14.7 2 12 2 8 2 4.6 4.3 2.9 7.7l3.3 2.6C7 7.8 9.3 6 12 6z"/>
+                  </svg>
+                  Continuar con Google
+                </button>
+                <button class="cta ghost" type="button" data-nav="registro">Crear cuenta gratis</button>
+                <button class="cta ghost" type="button" data-nav="login">Ya tengo cuenta</button>
+              </div>
+              <div class="w-meta">
+                ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
+                <span>Pensado para negocios locales de belleza</span>
+              </div>
+            </div>
+
+            <div class="w-preview">
+              <div class="w-preview-card">
+                <div class="w-preview-head">
+                  <div>
+                    <b style="font-size:16px">Ejemplo de tu semana</b>
+                    <div class="hint">Calendario editorial · Diciembre 2026</div>
+                  </div>
+                  <span class="chip reel">Con IA</span>
+                </div>
+                <div class="w-preview-row">
+                  <span>Antes y después de hidratación capilar</span>
+                  <span class="chip reel">Reel</span>
+                </div>
+                <div class="w-preview-row">
+                  <span>3 errores que resecan tus uñas</span>
+                  <span class="chip car">Carrusel</span>
+                </div>
+                <div class="w-preview-row">
+                  <span>Turnos disponibles esta semana por WhatsApp</span>
+                  <span class="chip fot">Historia</span>
+                </div>
+              </div>
+              <div class="w-preview-card" style="padding:14px 18px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px">
+                  <span><b>Tu marca en 3 pasos:</b> Google + Logo + Calendario</span>
+                  <span class="badge-admin" style="background:#7D6689">Gratis</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid3" style="margin-top:0">
+            <article class="card w-benefit">
+              <div class="w-benefit-ico">1</div>
+              <h3>Diagnóstico de tu negocio</h3>
+              <p class="lead" style="font-size:15px">Define tu público en Vía a la Costa, tono de comunicación y oportunidades frente a tu competencia.</p>
+            </article>
+            <article class="card w-benefit">
+              <div class="w-benefit-ico">2</div>
+              <h3>Calendario editorial con IA</h3>
+              <p class="lead" style="font-size:15px">Recibe ideas listas por día para Instagram, TikTok y Facebook sin quedarte en blanco.</p>
+            </article>
+            <article class="card w-benefit">
+              <div class="w-benefit-ico">3</div>
+              <h3>Tu logo y redes vinculadas</h3>
+              <p class="lead" style="font-size:15px">Sube el logo de tu emprendimiento, guarda tus usuarios y conecta tu WhatsApp Business.</p>
+            </article>
+          </section>
+
+          <section class="w-cta-band">
+            <div>
+              <h2 style="margin:0 0 6px">¿Lista para organizar tu contenido del mes?</h2>
+              <p class="lead" style="font-size:15px">Crea tu cuenta con Google en menos de un minuto o entra si ya tienes acceso.</p>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button class="cta" type="button" data-nav="registro">Empezar gratis</button>
+              <button class="cta ghost" type="button" data-nav="login">Iniciar sesión</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+  }
+
   function renderLogin() {
     return `
       ${renderThemeButton("theme-float")}
       <div class="auth">
         <aside class="left">
-          <div class="brand" data-nav="login">PlanConect</div>
+          <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Tu contenido de belleza, con estrategia</h2>
             <p>Planifica qué publicar, cuándo y en qué formato para tu negocio en Vía a la Costa.</p>
@@ -1251,7 +1362,7 @@
             <button class="cta" type="submit">Iniciar sesión</button>
             <div class="sep">o</div>
             <button class="cta ghost" type="button" id="btn-google-login">Continuar con Google</button>
-            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Crear cuenta</a></p>
+            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Crear cuenta</a> · <a href="#bienvenida" data-nav="bienvenida">Inicio</a></p>
             <p class="hint" style="text-align:center;margin:0"><a href="#" id="btn-fill-admin">Acceso exclusivo administradora</a></p>
           </form>
         </main>
@@ -1264,7 +1375,7 @@
       ${renderThemeButton("theme-float")}
       <div class="auth">
         <aside class="left">
-          <div class="brand" data-nav="login">PlanConect</div>
+          <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Empieza a planificar en minutos</h2>
             <p>Crea tu cuenta, cuéntanos de tu negocio y recibe tu primer calendario editorial.</p>
@@ -1388,7 +1499,7 @@
       ${renderThemeButton("theme-float")}
       <div class="auth">
         <aside class="left">
-          <div class="brand" data-nav="login">PlanConect</div>
+          <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Verifica tu cuenta de Google</h2>
             <p>Confirmamos tu correo para proteger tu negocio y enviarte tu resumen editorial.</p>
@@ -1502,7 +1613,7 @@
       ${renderThemeButton("theme-float")}
       <div class="auth">
         <aside class="left">
-          <div class="brand" data-nav="login">PlanConect</div>
+          <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Recupera tu acceso en segundos</h2>
             <p>Protege tu cuenta y vuelve rápido a tu calendario editorial de Vía a la Costa.</p>
@@ -2848,7 +2959,8 @@
     }
 
     if (!meta.auth) {
-      if (currentRoute === "login") app.innerHTML = renderLogin();
+      if (currentRoute === "bienvenida") app.innerHTML = renderBienvenida();
+      else if (currentRoute === "login") app.innerHTML = renderLogin();
       else if (currentRoute === "registro") app.innerHTML = renderRegistro();
       else if (currentRoute === "google-auth") app.innerHTML = renderGoogleAuth();
       else if (currentRoute === "verificar-correo") app.innerHTML = renderVerificarCorreo();
@@ -2899,13 +3011,14 @@
         state.session.loggedIn = false;
         saveState();
         showToast("Sesión cerrada");
-        navigate("login");
+        navigate("bienvenida");
       });
     }
   }
 
   function bindRouteEvents() {
-    if (currentRoute === "login") bindLoginEvents();
+    if (currentRoute === "bienvenida") bindBienvenidaEvents();
+    else if (currentRoute === "login") bindLoginEvents();
     else if (currentRoute === "registro") bindRegistroEvents();
     else if (currentRoute === "google-auth") bindGoogleAuthEvents();
     else if (currentRoute === "verificar-correo") bindVerificarCorreoEvents();
@@ -2922,6 +3035,17 @@
     else if (currentRoute === "historial") bindHistorialEvents();
     else if (currentRoute === "planes") bindPlanesEvents();
     else if (currentRoute === "admin") bindAdminEvents();
+  }
+
+  function bindBienvenidaEvents() {
+    const gBtn = document.getElementById("btn-welcome-google");
+    if (gBtn) {
+      gBtn.addEventListener("click", () => {
+        state.session.googleOrigin = "registro";
+        saveState();
+        navigate("google-auth");
+      });
+    }
   }
 
   function bindLoginEvents() {
