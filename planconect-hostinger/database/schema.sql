@@ -255,4 +255,4 @@ INSERT IGNORE INTO app_settings (setting_key, setting_value_json)
 VALUES
   ('plan_prices', '{"Gratis":0,"Básico":5,"Pro":10,"Premium":20}'),
   ('payment_methods', '["Transferencia bancaria","Deuna / PayPhone","Tarjeta"]'),
-  ('integrations', '{"googleClientId":"","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconect.ec"}');
+  ('integrations', '{"googleClientId":"","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconnect.com"}');

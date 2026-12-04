@@ -407,7 +407,7 @@
           emailjsServiceId: "",
           emailjsTemplateId: "",
           emailjsPublicKey: "",
-          fromEmail: "no-reply@planconect.ec"
+          fromEmail: "no-reply@planconnect.com"
         },
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
         paymentMethods: ["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"],
