@@ -14,7 +14,7 @@ return [
   'db_pass'    => 'TU_CONTRASENA_MYSQL',
   'db_charset' => 'utf8mb4',
   'admin_emails' => [
-    'mariaajosebarzola@gmail.com',
+    'mariabarzola977@gmail.com',
     'admin@planconect.ec',
     'maria@planconect.ec'
   ]

@@ -22,7 +22,8 @@
     admin: { title: "Panel Administradora", auth: true, adminOnly: true }
   };
 
-  const ADMIN_EMAILS = ["mariaajosebarzola@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
+  const ADMIN_EMAILS = ["mariabarzola977@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
+  const DEFAULT_GOOGLE_CLIENT_ID = "735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com";
 
   function isAdminEmail(email) {
     return ADMIN_EMAILS.includes((email || "").trim().toLowerCase());
@@ -403,7 +404,7 @@
       },
       adminData: {
         integrations: {
-          googleClientId: "",
+          googleClientId: DEFAULT_GOOGLE_CLIENT_ID,
           emailjsServiceId: "",
           emailjsTemplateId: "",
           emailjsPublicKey: "",
@@ -904,10 +905,21 @@
       if (data.settings) {
         if (data.settings.plan_prices) state.adminData.planPrices = data.settings.plan_prices;
         if (data.settings.payment_methods) state.adminData.paymentMethods = data.settings.payment_methods;
-        if (data.settings.integrations) state.adminData.integrations = { ...state.adminData.integrations, ...data.settings.integrations };
+        if (data.settings.integrations) {
+          const srvInt = data.settings.integrations;
+          state.adminData.integrations = {
+            ...state.adminData.integrations,
+            ...srvInt,
+            googleClientId: (srvInt.googleClientId || "").trim() || state.adminData.integrations.googleClientId || DEFAULT_GOOGLE_CLIENT_ID,
+            fromEmail: (srvInt.fromEmail || "").trim() || state.adminData.integrations.fromEmail
+          };
+        }
       }
       if (data.adminData) {
         state.adminData = deepMergeDefaults(state.adminData, data.adminData);
+      }
+      if (!state.adminData.integrations.googleClientId) {
+        state.adminData.integrations.googleClientId = DEFAULT_GOOGLE_CLIENT_ID;
       }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
       render();
@@ -1557,9 +1569,9 @@
           ${allowLocalQuick ? `
             <div class="sep">Modo prueba local</div>
             <div style="display:flex;flex-direction:column;gap:10px">
-              <button type="button" class="opt" data-g-quick="María José Barzola|mariaajosebarzola@gmail.com">
+              <button type="button" class="opt" data-g-quick="María José Barzola|mariabarzola977@gmail.com">
                 <span class="av" style="width:38px;height:38px;font-size:15px">MJ</span>
-                <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariaajosebarzola@gmail.com</span></span>
+                <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariabarzola977@gmail.com</span></span>
               </button>
               <button type="button" class="opt" data-g-quick="Camila Mendoza|camila.mendoza@gmail.com">
                 <span class="av" style="width:38px;height:38px;font-size:15px;background:#E8C9C3;color:#39323B">CM</span>
@@ -3225,7 +3237,7 @@
         e.preventDefault();
         const emailEl = document.getElementById("login-email");
         const passEl = document.getElementById("login-pass");
-        emailEl.value = "mariaajosebarzola@gmail.com";
+        emailEl.value = "mariabarzola977@gmail.com";
         passEl.value = "";
         passEl.focus();
         showToast("Ingresa tu contraseña o entra con el botón oficial de Google");

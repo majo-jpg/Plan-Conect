@@ -148,7 +148,7 @@ if ($action === 'google') {
     pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Falta el token de autenticación de Google'], 400);
   }
 
-  $clientId = null;
+  $clientId = '735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com';
   try {
     $sStmt = $pdo->prepare("SELECT setting_value_json FROM app_settings WHERE setting_key = 'integrations' LIMIT 1");
     $sStmt->execute();

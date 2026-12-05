@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS user_snapshots (
 
 INSERT IGNORE INTO users (name, email, password_hash, role, auth_provider, email_verified, subscription_plan, status, renewal_date)
 VALUES
-  ('María José Barzola', 'mariaajosebarzola@gmail.com', NULL, 'admin', 'google', 1, 'Premium', 'Activo', '—'),
+  ('María José Barzola', 'mariabarzola977@gmail.com', NULL, 'admin', 'google', 1, 'Premium', 'Activo', '—'),
   ('Camila Mendoza', 'camila@salonbrisa.ec', NULL, 'user', 'google', 1, 'Pro', 'Activo', '01 ene 2027'),
   ('Valeria Andrade', 'valeria@spabruma.ec', NULL, 'user', 'google', 1, 'Premium', 'Activo', '15 dic 2026'),
   ('Diego Morales', 'diego@costanorte.ec', NULL, 'user', 'google', 1, 'Básico', 'Activo', '10 dic 2026'),
@@ -255,4 +255,4 @@ INSERT IGNORE INTO app_settings (setting_key, setting_value_json)
 VALUES
   ('plan_prices', '{"Gratis":0,"Básico":5,"Pro":10,"Premium":20}'),
   ('payment_methods', '["Transferencia bancaria","Deuna / PayPhone","Tarjeta"]'),
-  ('integrations', '{"googleClientId":"","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconnect.com"}');
+  ('integrations', '{"googleClientId":"735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconnect.com"}');
