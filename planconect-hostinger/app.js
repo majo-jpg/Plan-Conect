@@ -29,9 +29,117 @@
     return ADMIN_EMAILS.includes((email || "").trim().toLowerCase());
   }
 
+  function displayPlanName(planName) {
+    if (planName === "Gratis") return "Free";
+    if (planName === "Pro") return "Emprendedor";
+    return planName || "Free";
+  }
+
   function getPlanPrice(planName) {
     const prices = (state && state.adminData && state.adminData.planPrices) || { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 };
+    if (planName === "Free") return Number(prices.Free ?? prices.Gratis ?? 0);
+    if (planName === "Emprendedor") return Number(prices.Emprendedor ?? prices.Pro ?? 10);
     return Number(prices[planName] ?? 0);
+  }
+
+  const BEAUTY_INSPIRATION = [
+    {
+      cat: "Salón",
+      niche: "Salón de belleza",
+      img: "assets/salon.jpg",
+      network: "Instagram",
+      format: "Reel",
+      title: "Transformación de balayage en 12 s",
+      caption: "Muestra el cabello antes, aplicación rápida y brillo final con CTA a citas."
+    },
+    {
+      cat: "Uñas",
+      niche: "Uñas y manicure",
+      img: "assets/nails.jpg",
+      network: "TikTok",
+      format: "Carrusel",
+      title: "3 diseños minimalistas en tendencia",
+      caption: "Tonos lavanda y rosa pastel ideales para citas de esta semana."
+    },
+    {
+      cat: "Pestañas",
+      niche: "Pestañas y cejas",
+      img: "assets/lashes.jpg",
+      network: "Instagram",
+      format: "Historia",
+      title: "Cuidados clave las primeras 24 horas",
+      caption: "Consejo breve después de lifting o laminado para fidelizar clientas."
+    },
+    {
+      cat: "Skincare",
+      niche: "Maquillaje y Skincare",
+      img: "assets/skincare.jpg",
+      network: "TikTok",
+      format: "Reel",
+      title: "Rutina glowy de 3 pasos en casa",
+      caption: "Educa rápido con productos reales e invita a tu diagnóstico facial."
+    }
+  ];
+
+  function getPlansCatalog() {
+    return [
+      {
+        id: "Gratis",
+        title: "Free",
+        badge: "Empieza hoy",
+        pillBg: "#DCD2FA",
+        pillColor: "#3A256B",
+        price: `$${getPlanPrice("Gratis")}`,
+        period: "para siempre",
+        sub: "Prueba la plataforma sin costo",
+        rec: false,
+        btnText: "Empezar Free",
+        icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F4CE0" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>`,
+        features: ["Perfil de marca y logo", "1 plan mensual", "8 ideas listas", "4 copys con IA", "1 red social"]
+      },
+      {
+        id: "Básico",
+        title: "Básico",
+        badge: "Inicial",
+        pillBg: "#E4E9FC",
+        pillColor: "#2A356B",
+        price: `$${getPlanPrice("Básico")}`,
+        period: "/ mes",
+        sub: "Ordena tus publicaciones",
+        rec: false,
+        btnText: "Elegir Básico",
+        icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B55B5" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>`,
+        features: ["Todo lo de Free", "20 ideas mensuales", "12 copys + 4 guiones", "Hasta 2 redes sociales", "Exportación PDF"]
+      },
+      {
+        id: "Pro",
+        title: "Emprendedor",
+        badge: "Más popular",
+        pillBg: "#6F4CE0",
+        pillColor: "#FFFFFF",
+        price: `$${getPlanPrice("Pro")}`,
+        period: "/ mes",
+        sub: "El favorito para crecer cada mes",
+        rec: true,
+        btnText: "Elegir Emprendedor",
+        icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F4CE0" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>`,
+        features: ["40 ideas + 20 copys IA", "8 guiones para Reels", "Hasta 3 redes sociales", "Pilares y competencia", "Exportar PDF y Excel"]
+      },
+      {
+        id: "Premium",
+        title: "Premium",
+        badge: "Estudio pro",
+        pillBg: "#F6DCEB",
+        pillColor: "#6B274C",
+        price: `$${getPlanPrice("Premium")}`,
+        period: "/ mes",
+        sub: "Estrategia y métricas al máximo",
+        rec: false,
+        btnText: "Elegir Premium",
+        icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9C366B" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>`,
+        features: ["80 ideas + 40 copys IA", "16 guiones para Reels", "Hasta 5 redes sociales", "Campañas y seguimiento", "Historial completo"]
+      }
+    ];
   }
 
   const NAV_ITEMS = [
@@ -1292,7 +1400,7 @@
               </div>
             </div>
             <div class="biz-actions">
-              <span class="chip ${state.subscription === "Pro" ? "reel" : "car"}" style="padding:2px 9px;font-size:11px">Plan ${escapeHtml(state.subscription)}</span>
+              <span class="chip ${state.subscription === "Pro" ? "reel" : "car"}" style="padding:2px 9px;font-size:11px">Plan ${escapeHtml(displayPlanName(state.subscription))}</span>
               <button type="button" id="btn-logout">Cerrar sesión</button>
             </div>
           </div>
@@ -1303,7 +1411,15 @@
 
   // ==================== SCREEN RENDERERS ====================
 
+  let welcomeInspoFilter = "Todas";
+
   function renderBienvenida() {
+    const inspoItems = welcomeInspoFilter === "Todas"
+      ? BEAUTY_INSPIRATION
+      : BEAUTY_INSPIRATION.filter((item) => item.cat === welcomeInspoFilter);
+    const plansCatalog = getPlansCatalog();
+    const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+
     return `
       <div class="welcome">
         <div class="w-wrap">
@@ -1311,7 +1427,7 @@
             <div class="w-brand-group">
               <div class="w-logo-mark">P</div>
               <span class="brand" data-nav="bienvenida">PlanConect</span>
-              <span class="w-pill">Vía a la Costa</span>
+              <span class="w-pill">Beauty Content SaaS</span>
             </div>
             <div class="w-nav-acts">
               ${renderThemeButton("")}
@@ -1322,75 +1438,163 @@
 
           <section class="w-hero">
             <div>
-              <p class="eyebrow">Para salones, spas, barberías y estudios de belleza</p>
-              <h1>Planifica tus redes sociales sin estrés y atrae más clientas</h1>
-              <p class="lead">PlanConect ordena tu diagnóstico de marca, crea tus líneas temáticas y arma tu calendario editorial con IA para publicar con constancia y estrategia.</p>
+              <span class="w-pill" style="background:#F6DCEB;color:#6B274C">Hecho para emprendedoras de belleza</span>
+              <h1>Crea tus publicaciones de belleza en minutos</h1>
+              <p class="lead">Diseña tu calendario visual, obtén ideas de Reels listas y atrae clientas sin leer manuales largos.</p>
               <div class="w-ctas">
                 <button class="cta" type="button" data-nav="login">Iniciar sesión</button>
                 <button class="cta ghost" type="button" data-nav="registro">Registrarse</button>
               </div>
               <div class="w-meta">
                 ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
-                <span>Inicia sesión o regístrate con tu cuenta de Google o correo electrónico</span>
+                <span>Conecta con Google y organiza todas tus redes en un solo lugar</span>
               </div>
             </div>
 
-            <div class="w-preview">
-              <div class="w-preview-card">
-                <div class="w-preview-head">
-                  <div>
-                    <b style="font-size:16px">Ejemplo de tu semana</b>
-                    <div class="hint">Calendario editorial · Diciembre 2026</div>
-                  </div>
-                  <span class="chip reel">Con IA</span>
+            <div class="w-mockup">
+              <div class="w-mockup-top">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="width:10px;height:10px;border-radius:50%;background:#6F4CE0;display:inline-block"></span>
+                  <b>Salón Brisa · Diciembre 2026</b>
                 </div>
-                <div class="w-preview-row">
-                  <span>Antes y después de hidratación capilar</span>
-                  <span class="chip reel">Reel</span>
-                </div>
-                <div class="w-preview-row">
-                  <span>3 errores que resecan tus uñas</span>
-                  <span class="chip car">Carrusel</span>
-                </div>
-                <div class="w-preview-row">
-                  <span>Turnos disponibles esta semana por WhatsApp</span>
-                  <span class="chip fot">Historia</span>
-                </div>
+                <span class="chip reel">Calendario listo</span>
               </div>
-              <div class="w-preview-card" style="padding:14px 18px">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px">
-                  <span><b>Tu marca en 3 pasos:</b> Google + Logo + Calendario</span>
-                  <span class="badge-admin" style="background:#7D6689">Gratis</span>
+              <div class="w-mockup-grid">
+                <div class="w-mini-cal">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <b style="font-size:13px">Tu semana visual</b>
+                    ${renderSocialIcons(["Instagram", "TikTok"], 16)}
+                  </div>
+                  <div class="w-cal-days">
+                    <div class="w-cal-cell lav"><span>Mar 1</span><b>Reel</b></div>
+                    <div class="w-cal-cell blue"><span>Mié 2</span><b>Carrusel</b></div>
+                    <div class="w-cal-cell pink"><span>Jue 3</span><b>Historia</b></div>
+                    <div class="w-cal-cell"><span>Vie 4</span><b>Libre</b></div>
+                    <div class="w-cal-cell blue"><span>Lun 7</span><b>Tips</b></div>
+                    <div class="w-cal-cell lav"><span>Jue 10</span><b>Antes/D.</b></div>
+                    <div class="w-cal-cell pink"><span>Lun 14</span><b>Promo</b></div>
+                    <div class="w-cal-cell"><span>Jue 17</span><b>Equipo</b></div>
+                  </div>
+                </div>
+                <div class="w-mini-reel">
+                  <img src="assets/salon.jpg" alt="Ejemplo visual de salón">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span class="chip reel">Reel listo</span>
+                    ${renderSocialIcon("Instagram", 16)}
+                  </div>
+                  <b style="font-size:13px;line-height:1.25">Transformación capilar en 12 s</b>
+                  <span class="hint" style="font-size:12px">Incluye guion, copy y CTA a WhatsApp</span>
                 </div>
               </div>
             </div>
           </section>
 
-          <section class="grid3" style="margin-top:0">
-            <article class="card w-benefit">
-              <div class="w-benefit-ico">1</div>
-              <h3>Diagnóstico de tu negocio</h3>
-              <p class="lead" style="font-size:15px">Define tu público en Vía a la Costa, tono de comunicación y oportunidades frente a tu competencia.</p>
-            </article>
-            <article class="card w-benefit">
-              <div class="w-benefit-ico">2</div>
-              <h3>Calendario editorial con IA</h3>
-              <p class="lead" style="font-size:15px">Recibe ideas listas por día para Instagram, TikTok y Facebook sin quedarte en blanco.</p>
-            </article>
-            <article class="card w-benefit">
-              <div class="w-benefit-ico">3</div>
-              <h3>Tu logo y redes vinculadas</h3>
-              <p class="lead" style="font-size:15px">Sube el logo de tu emprendimiento, guarda tus usuarios y conecta tu WhatsApp Business.</p>
-            </article>
+          <section>
+            <div class="w-sec-head">
+              <div>
+                <p class="eyebrow">Todo visual y práctico</p>
+                <h2>Menos vueltas, más contenido listo</h2>
+              </div>
+            </div>
+            <div class="grid4" style="margin-top:0">
+              <article class="card w-benefit lav">
+                <div class="w-benefit-ico">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+                </div>
+                <h3 style="margin:0;font-size:18px">Calendario visual</h3>
+                <p class="lead" style="font-size:14px">Todo tu mes ordenado por días, redes y formatos clave.</p>
+              </article>
+              <article class="card w-benefit pink">
+                <div class="w-benefit-ico">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </div>
+                <h3 style="margin:0;font-size:18px">Ideas de Reels</h3>
+                <p class="lead" style="font-size:14px">Guiones breves, copys y hashtags según tu estilo.</p>
+              </article>
+              <article class="card w-benefit blue">
+                <div class="w-benefit-ico">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+                </div>
+                <h3 style="margin:0;font-size:18px">Tu propia marca</h3>
+                <p class="lead" style="font-size:14px">Sube tu logo y vincula tus cuentas y WhatsApp.</p>
+              </article>
+              <article class="card w-benefit">
+                <div class="w-benefit-ico">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+                </div>
+                <h3 style="margin:0;font-size:18px">Métricas simples</h3>
+                <p class="lead" style="font-size:14px">Mira qué publicaciones atraen más citas reales.</p>
+              </article>
+            </div>
+          </section>
+
+          <section>
+            <div class="w-sec-head">
+              <div>
+                <p class="eyebrow">Inspiración real para tu rubro</p>
+                <h2>Ejemplos listos por categoría de belleza</h2>
+              </div>
+              <div class="filters">
+                ${["Todas", "Salón", "Uñas", "Pestañas", "Skincare"].map((cat) => `
+                  <button type="button" class="f ${welcomeInspoFilter === cat ? "on" : ""}" data-inspo-cat="${cat}">${cat === "Skincare" ? "Skincare y Maquillaje" : cat}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="${inspoItems.length === 1 ? "grid3" : "grid4"}" style="margin-top:0">
+              ${inspoItems.map((item) => `
+                <article class="inspo-card">
+                  <div class="inspo-img">
+                    <img src="${item.img}" alt="${escapeHtml(item.niche)}">
+                    <span class="inspo-tag">${renderSocialIcon(item.network, 15)} ${escapeHtml(item.format)}</span>
+                  </div>
+                  <div class="inspo-body">
+                    <span class="lbl" style="font-size:11px;color:#6F4CE0">${escapeHtml(item.niche)}</span>
+                    <h3>${escapeHtml(item.title)}</h3>
+                    <p>${escapeHtml(item.caption)}</p>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </section>
+
+          <section>
+            <div class="w-sec-head">
+              <div>
+                <p class="eyebrow">Planes claros</p>
+                <h2>Elige cómo empezar con tu negocio</h2>
+              </div>
+            </div>
+            <div class="grid4" style="margin-top:0">
+              ${plansCatalog.map((pl) => `
+                <article class="plan-card-saas ${pl.rec ? "rec" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <div class="plan-ico" style="background:${pl.pillBg === "#6F4CE0" ? "#DCD2FA" : pl.pillBg}">${pl.icon}</div>
+                    <span class="chip" style="background:${pl.pillBg};color:${pl.pillColor}">${escapeHtml(pl.badge)}</span>
+                  </div>
+                  <div>
+                    <h3 style="margin:4px 0 2px">${escapeHtml(pl.title)}</h3>
+                    <p class="hint" style="margin:0">${escapeHtml(pl.sub)}</p>
+                  </div>
+                  <div style="display:flex;align-items:baseline;gap:6px">
+                    <span class="pr">${escapeHtml(pl.price)}</span>
+                    <span class="hint">${escapeHtml(pl.period)}</span>
+                  </div>
+                  <div>
+                    ${pl.features.map((f) => `<div class="plan-check">${checkSvg}<span>${escapeHtml(f)}</span></div>`).join("")}
+                  </div>
+                  <button class="cta sm ${pl.rec ? "" : "ghost"}" style="margin-top:auto" type="button" data-nav="registro">${escapeHtml(pl.btnText)}</button>
+                </article>
+              `).join("")}
+            </div>
           </section>
 
           <section class="w-cta-band">
             <div>
-              <h2 style="margin:0 0 6px">¿Lista para organizar tu contenido del mes?</h2>
-              <p class="lead" style="font-size:15px">Crea tu cuenta con Google en menos de un minuto o entra si ya tienes acceso.</p>
+              <h2 style="margin:0 0 6px">Lanza tu calendario de contenido hoy</h2>
+              <p class="lead" style="font-size:15px">Regístrate con Google o inicia sesión para crear tu primer plan mensual.</p>
             </div>
             <div style="display:flex;gap:12px;flex-wrap:wrap">
-              <button class="cta" type="button" data-nav="registro">Empezar gratis</button>
+              <button class="cta" type="button" data-nav="registro">Registrarse</button>
               <button class="cta ghost" type="button" data-nav="login">Iniciar sesión</button>
             </div>
           </section>
@@ -1939,27 +2143,46 @@
       <section class="cols">
         <div class="card">
           <h3>Próximas publicaciones</h3>
-          <p class="lead" style="margin-bottom:12px">Se generan desde tus líneas temáticas. Puedes editarlas antes de publicar.</p>
+          <p class="lead" style="margin-bottom:12px;font-size:14px">Toca una tarjeta para generar o editar tu publicación.</p>
           <div style="display:flex;flex-direction:column;gap:8px">
             ${upcoming.map((p) => `
-              <div class="idea interactive" data-open-post="${p.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-                <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span>
+              <div class="idea interactive" data-open-post="${p.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F9F7FE">
+                <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(p.network, 18)} <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span></span>
                 <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
               </div>
             `).join("")}
           </div>
         </div>
         <div class="card">
-          <h3>Cómo va tu contenido</h3>
-          <p class="lead" style="margin-bottom:12px">Cumplimiento del calendario</p>
-          <div class="pb"><i style="width:${progressPct}%"></i></div>
-          <p class="lead" style="margin:8px 0 16px">${publishedCount} de ${Math.max(totalDue, publishedCount)} publicaciones realizadas</p>
-          <div class="kv"><span>Publicaciones realizadas</span><span>${publishedCount}</span></div>
-          <div class="kv"><span>Con métricas registradas</span><span>${metricsCount}</span></div>
-          <div class="kv"><span>Pendientes de hoy</span><span>${pendingToday.length}</span></div>
-          <div style="margin-top:16px">
+          <h3>Avance del mes</h3>
+          <div class="pb" style="margin:8px 0"><i style="width:${progressPct}%"></i></div>
+          <p class="lead" style="margin:6px 0 14px;font-size:14px">${publishedCount} de ${Math.max(totalDue, publishedCount)} realizadas</p>
+          <div class="kv"><span>Publicadas</span><span><b>${publishedCount}</b></span></div>
+          <div class="kv"><span>Con métricas</span><span><b>${metricsCount}</b></span></div>
+          <div class="kv"><span>Pendientes hoy</span><span><b>${pendingToday.length}</b></span></div>
+          <div style="margin-top:14px">
             <button class="cta ghost sm" type="button" data-nav="seguimiento">Ver seguimiento</button>
           </div>
+        </div>
+      </section>
+      <section>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <h3 style="margin:0">Inspiración visual rápida</h3>
+          <button class="cta ghost sm" type="button" data-nav="generador">Ir al generador</button>
+        </div>
+        <div class="grid4" style="margin-top:0">
+          ${BEAUTY_INSPIRATION.map((item) => `
+            <article class="inspo-card">
+              <div class="inspo-img" style="height:125px">
+                <img src="${item.img}" alt="${escapeHtml(item.niche)}">
+                <span class="inspo-tag">${renderSocialIcon(item.network, 14)} ${escapeHtml(item.format)}</span>
+              </div>
+              <div class="inspo-body" style="padding:12px">
+                <h3 style="font-size:14px">${escapeHtml(item.title)}</h3>
+                <p style="font-size:12px">${escapeHtml(item.caption)}</p>
+              </div>
+            </article>
+          `).join("")}
         </div>
       </section>
     `;
@@ -2652,87 +2875,8 @@
   }
 
   function renderPlanes() {
-    const cards = [
-      {
-        id: "Gratis",
-        badge: "Acceso gratuito",
-        badgeClass: "fot",
-        price: `$${getPlanPrice("Gratis")}`,
-        sub: "Empieza gratis",
-        rec: false,
-        btnText: "Empezar gratis",
-        features: [
-          "Registro del emprendimiento",
-          "Diagnóstico básico del negocio",
-          "1 plan de contenido mensual",
-          "8 ideas de publicaciones",
-          "4 copies generados con IA",
-          "1 red social",
-          "Calendario básico"
-        ]
-      },
-      {
-        id: "Básico",
-        badge: "Inicial",
-        badgeClass: "car",
-        price: `$${getPlanPrice("Básico")} / mes`,
-        sub: "Organiza tu contenido",
-        rec: false,
-        btnText: "Elegir Básico",
-        features: [
-          "Diagnóstico personalizado",
-          "1 plan de contenido mensual",
-          "20 ideas de publicaciones",
-          "12 copies generados con IA",
-          "4 guiones para reels",
-          "Hasta 2 redes sociales",
-          "Calendario editable",
-          "Descarga en PDF"
-        ]
-      },
-      {
-        id: "Pro",
-        badge: "Recomendado",
-        badgeClass: "reel",
-        price: `$${getPlanPrice("Pro")} / mes`,
-        sub: "Haz crecer tu negocio",
-        rec: true,
-        btnText: "Elegir Pro",
-        features: [
-          "Todo lo incluido en Básico",
-          "40 ideas de publicaciones",
-          "20 copies generados con IA",
-          "8 guiones para reels",
-          "Hasta 3 redes sociales",
-          "Estrategia de pilares de contenido",
-          "Análisis básico de competencia",
-          "Recomendaciones de horarios",
-          "Descarga en PDF y Excel"
-        ]
-      },
-      {
-        id: "Premium",
-        badge: "Avanzado",
-        badgeClass: "his",
-        price: `$${getPlanPrice("Premium")} / mes`,
-        sub: "Lleva tu estrategia más lejos",
-        rec: false,
-        btnText: "Elegir Premium",
-        features: [
-          "Todo lo incluido en Pro",
-          "80 ideas de publicaciones",
-          "40 copies generados con IA",
-          "16 guiones para reels",
-          "Hasta 5 redes sociales",
-          "Análisis avanzado de competencia",
-          "Estrategias para campañas promocionales",
-          "Seguimiento de resultados",
-          "Historial de planes",
-          "Personalización de la estrategia",
-          "Exportación completa del plan"
-        ]
-      }
-    ];
+    const cards = getPlansCatalog();
+    const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     return `
       <div class="top">
@@ -2741,20 +2885,28 @@
           <h1>Elige el plan para tu negocio</h1>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Empieza gratis y mejora tu plan cuando necesites más herramientas. Tu plan actual: <b>${escapeHtml(state.subscription)}</b>.</p>
+      <p class="lead" style="margin-top:-16px">Plan activo actual: <b>${escapeHtml(displayPlanName(state.subscription))}</b>.</p>
       <section class="grid4">
         ${cards.map((c) => {
           const isCurrent = state.subscription === c.id;
           return `
-            <div class="card plan ${c.rec || isCurrent ? "rec" : ""}">
-              <span class="chip ${isCurrent ? "reel" : c.badgeClass}">${isCurrent ? "Plan actual" : escapeHtml(c.badge)}</span>
-              <h3>${escapeHtml(c.id)}</h3>
-              <p class="pr">${escapeHtml(c.price)}</p>
-              <p class="lead" style="font-size:14px">${escapeHtml(c.sub)}</p>
-              <div>
-                ${c.features.map((f) => `<div class="feat">${escapeHtml(f)}</div>`).join("")}
+            <div class="plan-card-saas ${c.rec || isCurrent ? "rec" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div class="plan-ico" style="background:${c.pillBg === "#6F4CE0" ? "#DCD2FA" : c.pillBg}">${c.icon}</div>
+                <span class="chip" style="background:${isCurrent ? "#6F4CE0" : c.pillBg};color:${isCurrent ? "#FFFFFF" : c.pillColor}">${isCurrent ? "Plan actual" : escapeHtml(c.badge)}</span>
               </div>
-              <button class="cta ${c.rec || isCurrent ? "" : "ghost"}" type="button" data-choose-plan="${escapeHtml(c.id)}">
+              <div>
+                <h3 style="margin:4px 0 2px">${escapeHtml(c.title)}</h3>
+                <p class="hint" style="margin:0">${escapeHtml(c.sub)}</p>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:6px">
+                <span class="pr">${escapeHtml(c.price)}</span>
+                <span class="hint">${escapeHtml(c.period)}</span>
+              </div>
+              <div>
+                ${c.features.map((f) => `<div class="plan-check">${checkSvg}<span>${escapeHtml(f)}</span></div>`).join("")}
+              </div>
+              <button class="cta sm ${c.rec || isCurrent ? "" : "ghost"}" style="margin-top:auto" type="button" data-choose-plan="${escapeHtml(c.id)}">
                 ${isCurrent ? "Plan activo" : escapeHtml(c.btnText)}
               </button>
             </div>
@@ -2762,24 +2914,20 @@
         }).join("")}
       </section>
       <section class="card">
-        <h3>Comparación de planes</h3>
+        <h3>Comparación rápida</h3>
         <div style="overflow-x:auto">
           <table class="tbl">
-            <thead><tr><th>Funcionalidad</th><th>Gratis</th><th>$${getPlanPrice("Básico")}</th><th>$${getPlanPrice("Pro")}</th><th>$${getPlanPrice("Premium")}</th></tr></thead>
+            <thead><tr><th>Incluye</th><th>Free ($${getPlanPrice("Gratis")})</th><th>Básico ($${getPlanPrice("Básico")})</th><th>Emprendedor ($${getPlanPrice("Pro")})</th><th>Premium ($${getPlanPrice("Premium")})</th></tr></thead>
             <tbody>
-              <tr><td><b>Diagnóstico</b></td><td>Básico</td><td>Completo</td><td>Completo</td><td>Avanzado</td></tr>
-              <tr><td><b>Calendario</b></td><td>Básico</td><td>Editable</td><td>Editable</td><td>Editable</td></tr>
-              <tr><td><b>Ideas</b></td><td>8</td><td>20</td><td>40</td><td>80</td></tr>
-              <tr><td><b>Copies</b></td><td>4</td><td>12</td><td>20</td><td>40</td></tr>
-              <tr><td><b>Guiones</b></td><td>—</td><td>4</td><td>8</td><td>16</td></tr>
-              <tr><td><b>Redes sociales</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
-              <tr><td><b>Análisis de competencia</b></td><td>—</td><td>—</td><td>Básico</td><td>Avanzado</td></tr>
-              <tr><td><b>Exportación</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
+              <tr><td><b>Ideas al mes</b></td><td>8</td><td>20</td><td>40</td><td>80</td></tr>
+              <tr><td><b>Copys con IA</b></td><td>4</td><td>12</td><td>20</td><td>40</td></tr>
+              <tr><td><b>Guiones Reels</b></td><td>—</td><td>4</td><td>8</td><td>16</td></tr>
+              <tr><td><b>Redes</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
+              <tr><td><b>Exportar</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
               <tr><td><b>Seguimiento</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="lead" style="font-size:14px">Los límites son iniciales y pueden ajustarse según el consumo real de la plataforma.</p>
       </section>
     `;
   }
@@ -3116,6 +3264,12 @@
   }
 
   function bindBienvenidaEvents() {
+    document.querySelectorAll("[data-inspo-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        welcomeInspoFilter = btn.getAttribute("data-inspo-cat") || "Todas";
+        render();
+      });
+    });
     const gBtn = document.getElementById("btn-welcome-google");
     if (gBtn) {
       gBtn.addEventListener("click", () => {
