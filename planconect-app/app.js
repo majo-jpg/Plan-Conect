@@ -207,12 +207,12 @@
       session: {
         loggedIn: false,
         role: "user",
-        remember: true,
-        userName: "Camila",
-        email: "camila@salonbrisa.ec",
+        remember: false,
+        userName: "",
+        email: "",
         emailVerified: true,
         pendingVerification: null,
-        password: "12345678",
+        password: "",
         googleOrigin: "login",
         recoveryStep: 1,
         recoveryEmail: "",
@@ -1316,7 +1316,7 @@
             <div class="w-nav-acts">
               ${renderThemeButton("")}
               <button class="cta ghost sm" type="button" data-nav="login">Iniciar sesión</button>
-              <button class="cta sm" type="button" data-nav="registro">Crear cuenta</button>
+              <button class="cta sm" type="button" data-nav="registro">Registrarse</button>
             </div>
           </header>
 
@@ -1326,21 +1326,12 @@
               <h1>Planifica tus redes sociales sin estrés y atrae más clientas</h1>
               <p class="lead">PlanConect ordena tu diagnóstico de marca, crea tus líneas temáticas y arma tu calendario editorial con IA para publicar con constancia y estrategia.</p>
               <div class="w-ctas">
-                <button class="cta" type="button" id="btn-welcome-google">
-                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#fff" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.2c1.9-1.8 3.1-4.4 3.1-7.3z"/>
-                    <path fill="#fff" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.9v2.6C4.6 19.7 8 22 12 22z"/>
-                    <path fill="#fff" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.9C2.3 9 2 10.5 2 12s.3 3 .9 4.3l3.3-2.6z"/>
-                    <path fill="#fff" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8C17 3.1 14.7 2 12 2 8 2 4.6 4.3 2.9 7.7l3.3 2.6C7 7.8 9.3 6 12 6z"/>
-                  </svg>
-                  Continuar con Google
-                </button>
-                <button class="cta ghost" type="button" data-nav="registro">Crear cuenta gratis</button>
-                <button class="cta ghost" type="button" data-nav="login">Ya tengo cuenta</button>
+                <button class="cta" type="button" data-nav="login">Iniciar sesión</button>
+                <button class="cta ghost" type="button" data-nav="registro">Registrarse</button>
               </div>
               <div class="w-meta">
                 ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
-                <span>Pensado para negocios locales de belleza</span>
+                <span>Inicia sesión o regístrate con tu cuenta de Google o correo electrónico</span>
               </div>
             </div>
 
@@ -1436,26 +1427,25 @@
           </div>
         </aside>
         <main class="right">
-          <form class="form" id="login-form">
+          <form class="form" id="login-form" autocomplete="off">
             <div>
-              <h1>Qué bueno verte de nuevo</h1>
-              <p class="lead" style="margin-top:8px">Ingresa para continuar con tu calendario.</p>
+              <h1>Iniciar sesión</h1>
+              <p class="lead" style="margin-top:8px">Ingresa con tu correo electrónico o vincúlalo con Google.</p>
             </div>
+            <div id="gis-login-wrap" style="display:flex;justify-content:center;min-height:42px"></div>
+            <div class="sep">o con tu correo electrónico</div>
             <label class="f">Correo electrónico
-              <input type="email" id="login-email" autocomplete="email" placeholder="tu@correo.com" value="${state.session.remember && state.session.email && state.session.email !== "camila@salonbrisa.ec" ? escapeHtml(state.session.email) : ""}">
+              <input type="email" id="login-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
             </label>
             <label class="f">Contraseña
-              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Tu contraseña" value="" required>
+              <input type="password" id="login-pass" autocomplete="new-password" placeholder="Tu contraseña" value="" required>
             </label>
             <div class="row">
-              <label class="chk"><input type="checkbox" id="login-remember" ${state.session.remember ? "checked" : ""}><span>Recordarme</span></label>
+              <label class="chk"><input type="checkbox" id="login-remember"><span>Recordarme</span></label>
               <a href="#recuperar" id="link-forgot">¿Olvidaste tu contraseña?</a>
             </div>
             <button class="cta" type="submit">Iniciar sesión</button>
-            <div class="sep">o</div>
-            <button class="cta ghost" type="button" id="btn-google-login">Continuar con Google</button>
-            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Crear cuenta</a> · <a href="#bienvenida" data-nav="bienvenida">Inicio</a></p>
-            <p class="hint" style="text-align:center;margin:0"><a href="#" id="btn-fill-admin">Acceso exclusivo administradora</a></p>
+            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Registrarse</a> · <a href="#bienvenida" data-nav="bienvenida">Inicio</a></p>
           </form>
         </main>
       </div>
@@ -1490,40 +1480,32 @@
           </div>
         </aside>
         <main class="right">
-          <form class="form" id="register-form">
+          <form class="form" id="register-form" autocomplete="off">
             <div>
-              <h1>Crea tu cuenta con Google</h1>
-              <p class="lead" style="margin-top:8px">Usa tu correo de Google y te enviaremos un código de verificación.</p>
+              <h1>Registrarse</h1>
+              <p class="lead" style="margin-top:8px">Crea tu cuenta con Google o con tu correo electrónico.</p>
             </div>
-            <button class="cta" type="button" id="btn-google-reg">
-              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#fff" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.2c1.9-1.8 3.1-4.4 3.1-7.3z"/>
-                <path fill="#fff" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.9v2.6C4.6 19.7 8 22 12 22z"/>
-                <path fill="#fff" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.9C2.3 9 2 10.5 2 12s.3 3 .9 4.3l3.3-2.6z"/>
-                <path fill="#fff" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8C17 3.1 14.7 2 12 2 8 2 4.6 4.3 2.9 7.7l3.3 2.6C7 7.8 9.3 6 12 6z"/>
-              </svg>
-              Registrarme con Google
-            </button>
-            <div class="sep">o ingresa tu cuenta Google aquí</div>
+            <div id="gis-reg-wrap" style="display:flex;justify-content:center;min-height:42px"></div>
+            <div class="sep">o regístrate con tu correo</div>
             <label class="f">Nombre completo
-              <input type="text" id="reg-name" placeholder="Tu nombre" value="${escapeHtml(state.session.userName === "Camila" ? "" : state.session.userName)}">
+              <input type="text" id="reg-name" autocomplete="off" placeholder="Tu nombre" value="">
             </label>
-            <label class="f">Correo de Google (@gmail.com)
-              <input type="email" id="reg-email" autocomplete="email" placeholder="tu.cuenta@gmail.com" value="">
+            <label class="f">Correo electrónico
+              <input type="email" id="reg-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
             </label>
             <div>
               <label class="f">Crea una contraseña para PlanConect
                 <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="" required>
               </label>
-              <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:66%"></i></div>
-              <p class="hint" id="pass-hint" style="margin:6px 0 0">Seguridad media · usa 8 caracteres o más</p>
+              <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:10%"></i></div>
+              <p class="hint" id="pass-hint" style="margin:6px 0 0">Ingresa una contraseña de al menos 8 caracteres</p>
             </div>
             <label class="chk">
               <input type="checkbox" id="reg-terms" checked>
               <span>Acepto los <a href="#" id="link-terms">términos de uso</a> y la <a href="#" id="link-privacy">política de privacidad</a>.</span>
             </label>
-            <button class="cta ghost" type="submit">Verificar correo Google y continuar</button>
-            <p class="hint" style="text-align:center;margin:0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Inicia sesión</a></p>
+            <button class="cta" type="submit">Registrarse</button>
+            <p class="hint" style="text-align:center;margin:0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Iniciar sesión</a></p>
           </form>
         </main>
       </div>
@@ -1532,12 +1514,11 @@
 
   function renderGoogleAuth() {
     const isReg = state.session.googleOrigin === "registro";
-    const gClientId = (state.adminData?.integrations?.googleClientId || "").trim();
-    const allowLocalQuick = isLocalApiHost();
+    const gClientId = (state.adminData?.integrations?.googleClientId || DEFAULT_GOOGLE_CLIENT_ID || "").trim();
     return `
       ${renderThemeButton("theme-float")}
       <div class="auth" style="align-items:center;justify-content:center;padding:32px 16px">
-        <div class="card" style="max-width:480px;width:100%;display:flex;flex-direction:column;gap:20px;box-shadow:0 12px 32px rgba(57,50,59,0.08)">
+        <div class="card" style="max-width:460px;width:100%;display:flex;flex-direction:column;gap:20px;box-shadow:0 12px 32px rgba(57,50,59,0.08)">
           <div style="display:flex;align-items:center;gap:12px">
             <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
@@ -1551,37 +1532,20 @@
             </div>
           </div>
           ${gClientId ? `
-            <p class="lead" style="font-size:15px">Pulsa el botón oficial de Google para entrar con tu correo y contraseña de Google.</p>
+            <p class="lead" style="font-size:15px">Pulsa el botón oficial de Google para continuar con tu cuenta de Google.</p>
             <div id="gis-btn-wrap" style="display:flex;justify-content:center;min-height:44px"></div>
           ` : `
             <div class="notice-box" style="margin:0">
               <b>Falta conectar Google OAuth Client ID</b><br>
-              Para que Google pida correo y contraseña reales, crea un <b>ID de cliente OAuth 2.0 (Aplicación web)</b> en Google Cloud Console (no es Gemini API) y pégalo en <b>Administración → Precios y cobro</b>.
-              <div style="margin-top:8px">
-                <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Abrir Google Cloud Console ↗</a>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <button type="button" class="cta" data-nav="${isReg ? "registro" : "login"}">${isReg ? "Crear cuenta con contraseña y verificación" : "Entrar con correo y contraseña"}</button>
-              ${!isReg ? `<button type="button" class="cta ghost" data-nav="recuperar">Crear o recuperar contraseña por correo</button>` : ""}
+              Configúralo en Administración o ingresa con tu correo electrónico y contraseña.
             </div>
           `}
-          ${allowLocalQuick ? `
-            <div class="sep">Modo prueba local</div>
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <button type="button" class="opt" data-g-quick="María José Barzola|mariabarzola977@gmail.com">
-                <span class="av" style="width:38px;height:38px;font-size:15px">MJ</span>
-                <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariabarzola977@gmail.com</span></span>
-              </button>
-              <button type="button" class="opt" data-g-quick="Camila Mendoza|camila.mendoza@gmail.com">
-                <span class="av" style="width:38px;height:38px;font-size:15px;background:#E8C9C3;color:#39323B">CM</span>
-                <span><b>Camila Mendoza</b><br><span class="hint">camila.mendoza@gmail.com</span></span>
-              </button>
-            </div>
-          ` : ""}
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button type="button" class="cta ghost" data-nav="${isReg ? "registro" : "login"}">${isReg ? "Registrarse con correo electrónico" : "Entrar con correo electrónico"}</button>
+          </div>
           <div class="row" style="padding-top:6px;border-top:1px solid #E6DDE8">
             <a href="#${isReg ? "registro" : "login"}" data-nav="${isReg ? "registro" : "login"}">← Volver</a>
-            <a href="https://accounts.google.com/" target="_blank" rel="noopener noreferrer">Google Accounts ↗</a>
+            <a href="#bienvenida" data-nav="bienvenida">Inicio</a>
           </div>
         </div>
       </div>
@@ -1602,11 +1566,11 @@
         <aside class="left">
           <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
-            <h2>Verifica tu cuenta de Google</h2>
+            <h2>Verifica tu correo electrónico</h2>
             <p>Confirmamos tu correo para proteger tu negocio y enviarte tu resumen editorial.</p>
             <ul class="pts">
               <li>Código único de 6 dígitos</li>
-              <li>Cuenta vinculada a tu correo Google</li>
+              <li>Cuenta vinculada a tu correo</li>
               <li>Acceso inmediato tras verificar</li>
             </ul>
           </div>
@@ -3162,7 +3126,89 @@
     }
   }
 
+  async function completeGoogleLoginToken(resp, isRegisterFlow = false) {
+    try {
+      const payload = JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      let verifiedUser = null;
+      if (isPhpBackendHost()) {
+        const res = await fetch("api/auth.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "google", credential: resp.credential })
+        });
+        const data = await res.json();
+        if (data && data.dbConnected) {
+          if (!data.ok) {
+            showToast(data.error || "No se pudo validar tu cuenta con Google");
+            return;
+          }
+          verifiedUser = data.user || null;
+        }
+      }
+      const cleanEmail = (verifiedUser ? verifiedUser.email : payload.email || "").trim().toLowerCase();
+      const cleanName = (verifiedUser ? verifiedUser.name : (payload.name || payload.given_name || "")).trim() || cleanEmail.split("@")[0];
+      state.session.userName = cleanName.split(/\s+/)[0];
+      state.session.email = cleanEmail;
+      state.session.emailVerified = true;
+      state.session.role = verifiedUser ? verifiedUser.role : (isAdminEmail(cleanEmail) ? "admin" : "user");
+      state.session.loggedIn = true;
+      saveState();
+      const loaded = await hydrateAccountFromBackend(cleanEmail);
+      showToast(`Sesión iniciada con Google (${cleanEmail})`);
+      if (state.session.role === "admin") {
+        navigate("admin");
+      } else if (isRegisterFlow && !loaded) {
+        state.session.onboardingStep = 2;
+        state.session.onboardingDone = false;
+        saveState();
+        navigate("onboarding");
+      } else {
+        navigate("panel");
+      }
+    } catch {
+      showToast("No se pudo iniciar sesión con Google");
+    }
+  }
+
+  function mountGoogleButton(containerId, textMode = "signin_with", isRegisterFlow = false) {
+    const wrap = document.getElementById(containerId);
+    const gClientId = (state.adminData?.integrations?.googleClientId || DEFAULT_GOOGLE_CLIENT_ID || "").trim();
+    if (!wrap || !gClientId) return;
+
+    const initGis = () => {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        wrap.innerHTML = "";
+        window.google.accounts.id.initialize({
+          client_id: gClientId,
+          callback: (resp) => completeGoogleLoginToken(resp, isRegisterFlow)
+        });
+        window.google.accounts.id.renderButton(wrap, {
+          theme: "outline",
+          size: "large",
+          width: 320,
+          text: textMode
+        });
+      }
+    };
+
+    if (!window.google) {
+      let scriptEl = document.getElementById("google-gsi-sdk");
+      if (!scriptEl) {
+        scriptEl = document.createElement("script");
+        scriptEl.id = "google-gsi-sdk";
+        scriptEl.src = "https://accounts.google.com/gsi/client";
+        scriptEl.async = true;
+        document.head.appendChild(scriptEl);
+      }
+      scriptEl.addEventListener("load", initGis, { once: true });
+    } else {
+      initGis();
+    }
+  }
+
   function bindLoginEvents() {
+    mountGoogleButton("gis-login-wrap", "signin_with", false);
+
     const form = document.getElementById("login-form");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3212,7 +3258,7 @@
         state.session.userName = "María José";
       } else if (!state.session.userName || state.session.userName === "Camila" || state.session.userName === "María José") {
         const guess = email.split("@")[0].replace(/[._-]+/g, " ");
-        state.session.userName = email === "camila@salonbrisa.ec" ? "Camila" : (guess.charAt(0).toUpperCase() + guess.slice(1));
+        state.session.userName = guess.charAt(0).toUpperCase() + guess.slice(1);
       }
       if (serverAuthUser && serverAuthUser.subscription) {
         state.subscription = serverAuthUser.subscription;
@@ -3231,32 +3277,13 @@
       }
     });
 
-    const fillAdminBtn = document.getElementById("btn-fill-admin");
-    if (fillAdminBtn) {
-      fillAdminBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        const emailEl = document.getElementById("login-email");
-        const passEl = document.getElementById("login-pass");
-        emailEl.value = "mariabarzola977@gmail.com";
-        passEl.value = "";
-        passEl.focus();
-        showToast("Ingresa tu contraseña o entra con el botón oficial de Google");
-      });
-    }
-
     document.getElementById("link-forgot").addEventListener("click", (e) => {
       e.preventDefault();
       const currentMail = document.getElementById("login-email").value.trim();
       state.session.recoveryStep = 1;
-      state.session.recoveryEmail = currentMail || state.session.email || "";
+      state.session.recoveryEmail = currentMail;
       saveState();
       navigate("recuperar");
-    });
-
-    document.getElementById("btn-google-login").addEventListener("click", () => {
-      state.session.googleOrigin = "login";
-      saveState();
-      navigate("google-auth");
     });
   }
 
@@ -3286,79 +3313,7 @@
 
   function bindGoogleAuthEvents() {
     const isReg = state.session.googleOrigin === "registro";
-    const completeGoogleAuth = async (name, mail, credential = "") => {
-      let verifiedUser = null;
-      if (credential && isPhpBackendHost()) {
-        try {
-          const res = await fetch("api/auth.php", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "google", credential })
-          });
-          const data = await res.json();
-          if (data && data.dbConnected) {
-            if (!data.ok) {
-              showToast(data.error || "No se pudo validar tu cuenta con Google");
-              return;
-            }
-            verifiedUser = data.user || null;
-          }
-        } catch {}
-      }
-      const cleanEmail = verifiedUser ? verifiedUser.email : mail;
-      const cleanName = (verifiedUser ? verifiedUser.name : name || "").trim() || cleanEmail.split("@")[0];
-      if (isReg && !credential) {
-        startGoogleVerification(cleanName, cleanEmail);
-        return;
-      }
-      state.session.userName = cleanName.split(/\s+/)[0];
-      state.session.email = cleanEmail;
-      state.session.emailVerified = true;
-      state.session.role = verifiedUser ? verifiedUser.role : (isAdminEmail(cleanEmail) ? "admin" : "user");
-      state.session.loggedIn = true;
-      saveState();
-      await hydrateAccountFromBackend(cleanEmail);
-      showToast(`Sesión iniciada con Google (${cleanEmail})`);
-      navigate(state.session.role === "admin" ? "admin" : "panel");
-    };
-
-    document.querySelectorAll("[data-g-quick]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [name, mail] = btn.getAttribute("data-g-quick").split("|");
-        completeGoogleAuth(name, mail);
-      });
-    });
-
-    // Load real Google Identity Services button if Client ID is configured in Admin
-    const gClientId = (state.adminData?.integrations?.googleClientId || "").trim();
-    const gisWrap = document.getElementById("gis-btn-wrap");
-    if (gClientId && gisWrap) {
-      const initGis = () => {
-        if (window.google && window.google.accounts && window.google.accounts.id) {
-          window.google.accounts.id.initialize({
-            client_id: gClientId,
-            callback: (resp) => {
-              try {
-                const payload = JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-                completeGoogleAuth(payload.name || payload.given_name, payload.email, resp.credential);
-              } catch {
-                showToast("No se pudo leer la respuesta de Google");
-              }
-            }
-          });
-          window.google.accounts.id.renderButton(gisWrap, { theme: "outline", size: "large", text: isReg ? "signup_with" : "signin_with" });
-        }
-      };
-      if (!window.google) {
-        const s = document.createElement("script");
-        s.src = "https://accounts.google.com/gsi/client";
-        s.async = true;
-        s.onload = initGis;
-        document.head.appendChild(s);
-      } else {
-        initGis();
-      }
-    }
+    mountGoogleButton("gis-btn-wrap", isReg ? "signup_with" : "signin_with", isReg);
   }
 
   function bindVerificarCorreoEvents() {
@@ -3539,6 +3494,8 @@
   }
 
   function bindRegistroEvents() {
+    mountGoogleButton("gis-reg-wrap", "signup_with", true);
+
     const passInput = document.getElementById("reg-pass");
     const bar = document.getElementById("pass-bar");
     const hint = document.getElementById("pass-hint");
@@ -3593,8 +3550,8 @@
         showToast("Debes aceptar los términos de uso y la política de privacidad");
         return;
       }
-      if (!email || !/@(gmail\.com|googlemail\.com|[a-z0-9.-]+\.[a-z]{2,})$/i.test(email)) {
-        showToast("Ingresa tu correo de Google válido");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(email)) {
+        showToast("Ingresa un correo electrónico válido");
         return;
       }
       if (pass.length < 6) {
@@ -3616,12 +3573,6 @@
         } catch {}
       }
       startGoogleVerification(name, email, pass);
-    });
-
-    document.getElementById("btn-google-reg").addEventListener("click", () => {
-      state.session.googleOrigin = "registro";
-      saveState();
-      navigate("google-auth");
     });
   }
 
