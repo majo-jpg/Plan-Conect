@@ -382,7 +382,11 @@ if ($method === 'POST') {
       }
     }
 
-    // 7. Save user snapshot
+    // 7. Save user snapshot (without plaintext password)
+    $snapshotState = $state;
+    if (isset($snapshotState['session']) && is_array($snapshotState['session'])) {
+      unset($snapshotState['session']['password']);
+    }
     $snapSave = $pdo->prepare('
       INSERT INTO user_snapshots (email, state_json)
       VALUES (:email, :state_json)
@@ -390,7 +394,7 @@ if ($method === 'POST') {
     ');
     $snapSave->execute([
       ':email'      => $email,
-      ':state_json' => json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+      ':state_json' => json_encode($snapshotState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
     ]);
 
     // 8. Sync global admin tables & plan changes/payments

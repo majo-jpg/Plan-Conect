@@ -1,0 +1,249 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+  pc_json(['ok' => false, 'error' => 'Method not allowed'], 405);
+}
+
+$cfg = pc_load_config();
+$err = null;
+$pdo = pc_get_pdo($err);
+
+if (!$pdo) {
+  pc_json(['ok' => false, 'dbConnected' => false, 'error' => $err ?: 'Base de datos no configurada'], 200);
+}
+
+$data   = pc_read_body();
+$action = (string)($data['action'] ?? '');
+
+function pc_verify_google_id_token(string $idToken, ?string $expectedClientId = null): ?array {
+  $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($idToken);
+  $raw = null;
+
+  if (function_exists('curl_init')) {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_TIMEOUT        => 8,
+      CURLOPT_SSL_VERIFYPEER => true
+    ]);
+    $raw = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code !== 200) $raw = null;
+  }
+
+  if ($raw === null) {
+    $ctx = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]);
+    $raw = @file_get_contents($url, false, $ctx);
+  }
+
+  if (!$raw) return null;
+  $info = json_decode($raw, true);
+  if (!is_array($info) || empty($info['email'])) return null;
+
+  $verified = ($info['email_verified'] ?? '') === 'true' || ($info['email_verified'] ?? false) === true;
+  if (!$verified) return null;
+
+  if ($expectedClientId && !empty($info['aud']) && $info['aud'] !== $expectedClientId) {
+    return null;
+  }
+
+  return $info;
+}
+
+if ($action === 'register') {
+  $email = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $name  = mb_substr(trim((string)($data['name'] ?? '')), 0, 150) ?: 'Emprendedora';
+  $pass  = (string)($data['password'] ?? '');
+
+  if (!$email || strlen($pass) < 6) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Correo válido y contraseña mínima de 6 caracteres requeridos'], 400);
+  }
+
+  $cleanEmail = strtolower($email);
+  $check = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+  $check->execute([':email' => $cleanEmail]);
+  if ($check->fetch()) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.'], 409);
+  }
+
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : 'user';
+  $hash = password_hash($pass, PASSWORD_BCRYPT);
+
+  $stmt = $pdo->prepare('
+    INSERT INTO users (name, email, password_hash, role, auth_provider, email_verified, subscription_plan, status)
+    VALUES (:name, :email, :hash, :role, :provider, 0, :plan, :status)
+  ');
+  $stmt->execute([
+    ':name'     => $name,
+    ':email'    => $cleanEmail,
+    ':hash'     => $hash,
+    ':role'     => $role,
+    ':provider' => 'google',
+    ':plan'     => $role === 'admin' ? 'Premium' : 'Gratis',
+    ':status'   => 'Activo'
+  ]);
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'user'        => [
+      'name'         => $name,
+      'email'        => $cleanEmail,
+      'role'         => $role,
+      'emailVerified'=> false
+    ]
+  ]);
+}
+
+if ($action === 'login') {
+  $email = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $pass  = (string)($data['password'] ?? '');
+
+  if (!$email || $pass === '') {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Ingresa tu correo y contraseña'], 400);
+  }
+
+  $cleanEmail = strtolower($email);
+  $stmt = $pdo->prepare('SELECT id, name, email, password_hash, role, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
+  $stmt->execute([':email' => $cleanEmail]);
+  $user = $stmt->fetch();
+
+  if (!$user) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No existe una cuenta con ese correo. Crea tu cuenta primero.'], 401);
+  }
+
+  if (empty($user['password_hash'])) {
+    pc_json([
+      'ok'          => false,
+      'dbConnected' => true,
+      'needsSetup'  => true,
+      'error'       => 'Esta cuenta aún no tiene contraseña local. Inicia con Google o usa "¿Olvidaste tu contraseña?" para crear una.'
+    ], 401);
+  }
+
+  if (!password_verify($pass, $user['password_hash'])) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Contraseña incorrecta'], 401);
+  }
+
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : $user['role'];
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'user'        => [
+      'name'          => $user['name'],
+      'email'         => $user['email'],
+      'role'          => $role,
+      'emailVerified' => (bool)$user['email_verified'],
+      'subscription'  => $user['subscription_plan']
+    ]
+  ]);
+}
+
+if ($action === 'google') {
+  $credential = trim((string)($data['credential'] ?? ''));
+  if (!$credential) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Falta el token de autenticación de Google'], 400);
+  }
+
+  $clientId = null;
+  try {
+    $sStmt = $pdo->prepare("SELECT setting_value_json FROM app_settings WHERE setting_key = 'integrations' LIMIT 1");
+    $sStmt->execute();
+    $sRaw = $sStmt->fetchColumn();
+    if ($sRaw) {
+      $sArr = json_decode($sRaw, true);
+      if (!empty($sArr['googleClientId'])) {
+        $clientId = trim((string)$sArr['googleClientId']);
+      }
+    }
+  } catch (Throwable $e) {}
+
+  $info = pc_verify_google_id_token($credential, $clientId);
+  if (!$info) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Token de Google inválido o expirado'], 401);
+  }
+
+  $cleanEmail = strtolower(trim((string)$info['email']));
+  $name = mb_substr(trim((string)($info['name'] ?? $info['given_name'] ?? explode('@', $cleanEmail)[0])), 0, 150);
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : 'user';
+
+  $stmt = $pdo->prepare('
+    INSERT INTO users (name, email, role, auth_provider, email_verified, subscription_plan, status)
+    VALUES (:name, :email, :role, :provider, 1, :plan, :status)
+    ON DUPLICATE KEY UPDATE
+      name = IF(name = "", VALUES(name), name),
+      role = VALUES(role),
+      email_verified = 1
+  ');
+  $stmt->execute([
+    ':name'     => $name,
+    ':email'    => $cleanEmail,
+    ':role'     => $role,
+    ':provider' => 'google',
+    ':plan'     => $role === 'admin' ? 'Premium' : 'Gratis',
+    ':status'   => 'Activo'
+  ]);
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'user'        => [
+      'name'          => $name,
+      'email'         => $cleanEmail,
+      'role'          => $role,
+      'emailVerified' => true
+    ]
+  ]);
+}
+
+if ($action === 'set_password') {
+  $email = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $code  = preg_replace('/[^0-9]/', '', (string)($data['code'] ?? ''));
+  $pass  = (string)($data['password'] ?? '');
+
+  if (!$email || strlen($pass) < 6 || strlen($code) < 4) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Datos inválidos para restablecer contraseña'], 400);
+  }
+
+  $cleanEmail = strtolower($email);
+  $vStmt = $pdo->prepare('
+    SELECT id, code, expires_at
+    FROM email_verifications
+    WHERE email = :email
+    ORDER BY id DESC
+    LIMIT 1
+  ');
+  $vStmt->execute([':email' => $cleanEmail]);
+  $vRow = $vStmt->fetch();
+
+  if (!$vRow || $vRow['code'] !== $code || strtotime($vRow['expires_at']) < time()) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Código de verificación inválido o expirado'], 401);
+  }
+
+  $hash = password_hash($pass, PASSWORD_BCRYPT);
+  $upd = $pdo->prepare('UPDATE users SET password_hash = :hash, email_verified = 1 WHERE email = :email');
+  $upd->execute([':hash' => $hash, ':email' => $cleanEmail]);
+
+  if ($upd->rowCount() === 0) {
+    $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : 'user';
+    $ins = $pdo->prepare('INSERT INTO users (name, email, password_hash, role, auth_provider, email_verified, subscription_plan, status) VALUES (:name, :email, :hash, :role, :provider, 1, :plan, :status)');
+    $ins->execute([
+      ':name'     => ucfirst(explode('@', $cleanEmail)[0]),
+      ':email'    => $cleanEmail,
+      ':hash'     => $hash,
+      ':role'     => $role,
+      ':provider' => 'google',
+      ':plan'     => $role === 'admin' ? 'Premium' : 'Gratis',
+      ':status'   => 'Activo'
+    ]);
+  }
+
+  $pdo->prepare('UPDATE email_verifications SET verified_at = NOW() WHERE id = :id')->execute([':id' => $vRow['id']]);
+
+  pc_json(['ok' => true, 'dbConnected' => true]);
+}
+
+pc_json(['ok' => false, 'error' => 'Acción no soportada'], 400);

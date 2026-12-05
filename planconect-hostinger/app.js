@@ -886,13 +886,14 @@
   }
 
   async function hydrateAccountFromBackend(email) {
-    if (!isPhpBackendHost() || !email) return false;
+    if (!isPhpBackendHost()) return false;
     try {
-      const res = await fetch(`api/state.php?email=${encodeURIComponent(email)}`);
+      const q = email ? `?email=${encodeURIComponent(email)}` : "";
+      const res = await fetch(`api/state.php${q}`);
       if (!res.ok) return false;
       const data = await res.json();
       if (!data || !data.connected) return false;
-      if (data.found && data.state && data.state.business) {
+      if (data.found && data.state && data.state.business && email) {
         const currentLogged = state.session.loggedIn;
         const currentRole = state.session.role;
         const merged = deepMergeDefaults(defaultState(), data.state);
@@ -939,9 +940,7 @@
   async function hydrateFromServerIfEmpty() {
     if (isPhpBackendHost()) {
       await checkDbHealth();
-      if (state.session && state.session.loggedIn && state.session.email) {
-        await hydrateAccountFromBackend(state.session.email);
-      }
+      await hydrateAccountFromBackend(state.session && state.session.loggedIn ? state.session.email : "");
       return;
     }
     if (!isLocalApiHost()) return;
@@ -1431,10 +1430,10 @@
               <p class="lead" style="margin-top:8px">Ingresa para continuar con tu calendario.</p>
             </div>
             <label class="f">Correo electrónico
-              <input type="email" id="login-email" autocomplete="email" placeholder="tu@correo.com" value="${escapeHtml(state.session.email || "")}">
+              <input type="email" id="login-email" autocomplete="email" placeholder="tu@correo.com" value="${state.session.remember && state.session.email && state.session.email !== "camila@salonbrisa.ec" ? escapeHtml(state.session.email) : ""}">
             </label>
             <label class="f">Contraseña
-              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Tu contraseña" value="${escapeHtml(state.session.password || "12345678")}">
+              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Tu contraseña" value="" required>
             </label>
             <div class="row">
               <label class="chk"><input type="checkbox" id="login-remember" ${state.session.remember ? "checked" : ""}><span>Recordarme</span></label>
@@ -1502,7 +1501,7 @@
             </label>
             <div>
               <label class="f">Crea una contraseña para PlanConect
-                <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="12345678">
+                <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="" required>
               </label>
               <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:66%"></i></div>
               <p class="hint" id="pass-hint" style="margin:6px 0 0">Seguridad media · usa 8 caracteres o más</p>
@@ -1521,10 +1520,12 @@
 
   function renderGoogleAuth() {
     const isReg = state.session.googleOrigin === "registro";
+    const gClientId = (state.adminData?.integrations?.googleClientId || "").trim();
+    const allowLocalQuick = isLocalApiHost();
     return `
       ${renderThemeButton("theme-float")}
       <div class="auth" style="align-items:center;justify-content:center;padding:32px 16px">
-        <div class="card" style="max-width:460px;width:100%;display:flex;flex-direction:column;gap:20px;box-shadow:0 12px 32px rgba(57,50,59,0.08)">
+        <div class="card" style="max-width:480px;width:100%;display:flex;flex-direction:column;gap:20px;box-shadow:0 12px 32px rgba(57,50,59,0.08)">
           <div style="display:flex;align-items:center;gap:12px">
             <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
@@ -1534,34 +1535,41 @@
             </svg>
             <div>
               <h2 style="margin:0;font-size:22px">${isReg ? "Regístrate con Google" : "Inicia sesión con Google"}</h2>
-              <span class="hint">Para continuar en <b>PlanConect</b></span>
+              <span class="hint">Autenticación segura en <b>PlanConect</b></span>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <span class="lbl">Cuentas de Google</span>
-            <button type="button" class="opt on" data-g-quick="María José Barzola|mariaajosebarzola@gmail.com">
-              <span class="av" style="width:38px;height:38px;font-size:15px">MJ</span>
-              <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariaajosebarzola@gmail.com</span></span>
-            </button>
-            <button type="button" class="opt" data-g-quick="Camila Mendoza|camila.mendoza@gmail.com">
-              <span class="av" style="width:38px;height:38px;font-size:15px;background:#E8C9C3;color:#39323B">CM</span>
-              <span><b>Camila Mendoza</b><br><span class="hint">camila.mendoza@gmail.com</span></span>
-            </button>
-          </div>
-          ${state.adminData?.integrations?.googleClientId ? `<div id="gis-btn-wrap" style="display:flex;justify-content:center"></div>` : ""}
-          <div class="sep">o ingresa otra cuenta Google</div>
-          <form id="google-auth-form" style="display:flex;flex-direction:column;gap:14px">
-            <label class="f">Correo de Google
-              <input type="email" id="g-email" placeholder="tu.cuenta@gmail.com" required>
-            </label>
-            <label class="f">Nombre completo
-              <input type="text" id="g-name" placeholder="Tu nombre">
-            </label>
-            <button type="submit" class="cta">${isReg ? "Enviar código de verificación" : "Continuar con Google"}</button>
-          </form>
+          ${gClientId ? `
+            <p class="lead" style="font-size:15px">Pulsa el botón oficial de Google para entrar con tu correo y contraseña de Google.</p>
+            <div id="gis-btn-wrap" style="display:flex;justify-content:center;min-height:44px"></div>
+          ` : `
+            <div class="notice-box" style="margin:0">
+              <b>Falta conectar Google OAuth Client ID</b><br>
+              Para que Google pida correo y contraseña reales, crea un <b>ID de cliente OAuth 2.0 (Aplicación web)</b> en Google Cloud Console (no es Gemini API) y pégalo en <b>Administración → Precios y cobro</b>.
+              <div style="margin-top:8px">
+                <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Abrir Google Cloud Console ↗</a>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button type="button" class="cta" data-nav="${isReg ? "registro" : "login"}">${isReg ? "Crear cuenta con contraseña y verificación" : "Entrar con correo y contraseña"}</button>
+              ${!isReg ? `<button type="button" class="cta ghost" data-nav="recuperar">Crear o recuperar contraseña por correo</button>` : ""}
+            </div>
+          `}
+          ${allowLocalQuick ? `
+            <div class="sep">Modo prueba local</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button type="button" class="opt" data-g-quick="María José Barzola|mariaajosebarzola@gmail.com">
+                <span class="av" style="width:38px;height:38px;font-size:15px">MJ</span>
+                <span><b>María José Barzola</b> <span class="badge-admin">Admin</span><br><span class="hint">mariaajosebarzola@gmail.com</span></span>
+              </button>
+              <button type="button" class="opt" data-g-quick="Camila Mendoza|camila.mendoza@gmail.com">
+                <span class="av" style="width:38px;height:38px;font-size:15px;background:#E8C9C3;color:#39323B">CM</span>
+                <span><b>Camila Mendoza</b><br><span class="hint">camila.mendoza@gmail.com</span></span>
+              </button>
+            </div>
+          ` : ""}
           <div class="row" style="padding-top:6px;border-top:1px solid #E6DDE8">
             <a href="#${isReg ? "registro" : "login"}" data-nav="${isReg ? "registro" : "login"}">← Volver</a>
-            <a href="https://accounts.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google Accounts ↗</a>
+            <a href="https://accounts.google.com/" target="_blank" rel="noopener noreferrer">Google Accounts ↗</a>
           </div>
         </div>
       </div>
@@ -1648,19 +1656,22 @@
         </div>
       `;
     } else if (step === 2) {
+      const recSent = !!state.session.recoverySent;
       stepBody = `
         <div>
           <h1>Verifica tu correo</h1>
           <p class="lead" style="margin-top:8px">Enviamos un código de 6 dígitos a <b>${escapeHtml(mail)}</b>.</p>
         </div>
         <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px">
-          <span class="lbl">Vista previa de correo (entorno local)</span>
-          <span style="font-size:14px">Tu código de verificación PlanConect es: <b style="font-size:18px;letter-spacing:2px;color:#7D6689">${escapeHtml(code)}</b></span>
+          ${recSent
+            ? `<span class="lbl">Correo enviado</span><span style="font-size:14px">Revisa tu bandeja de entrada o spam en <b>${escapeHtml(mail)}</b>.</span>`
+            : `<span class="lbl">Vista previa (${escapeHtml(state.session.recoveryVia || "entorno local")})</span><span style="font-size:14px">Código de prueba: <b style="font-size:18px;letter-spacing:2px;color:#7D6689">${escapeHtml(code)}</b></span>`
+          }
           <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer" style="font-size:13px">Abrir Gmail ↗</a>
         </div>
         <form class="form" id="rec-step2-form">
           <label class="f">Código de verificación
-            <input type="text" id="rec-code" placeholder="Ingresa los 6 dígitos" value="${escapeHtml(code)}" required>
+            <input type="text" id="rec-code" placeholder="Ingresa los 6 dígitos" value="${recSent ? "" : escapeHtml(code)}" required>
           </label>
           <button class="cta" type="submit">Verificar código</button>
         </form>
@@ -3141,34 +3152,64 @@
 
   function bindLoginEvents() {
     const form = document.getElementById("login-form");
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("login-email").value.trim();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
       const pass = document.getElementById("login-pass").value;
+      if (!email) {
+        showToast("Ingresa tu correo electrónico");
+        return;
+      }
       if (!pass || pass.length < 4) {
         showToast("Ingresa una contraseña válida (mínimo 4 caracteres)");
         return;
       }
-      if (state.session.password && pass !== state.session.password) {
-        showToast("Contraseña incorrecta. Usa ¿Olvidaste tu contraseña? si necesitas cambiarla.");
-        return;
+
+      let serverAuthUser = null;
+      if (isPhpBackendHost()) {
+        try {
+          const res = await fetch("api/auth.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "login", email, password: pass })
+          });
+          const data = await res.json();
+          if (data && data.dbConnected) {
+            if (!data.ok) {
+              showToast(data.error || "Correo o contraseña incorrectos");
+              return;
+            }
+            serverAuthUser = data.user || null;
+          }
+        } catch {}
       }
-      if (email) {
-        state.session.email = email;
-        state.session.role = isAdminEmail(email) ? "admin" : "user";
-        if (state.session.role === "admin") {
-          state.session.userName = "María José";
-        } else if (!state.session.userName || state.session.userName === "Camila" || state.session.userName === "María José") {
-          const guess = email.split("@")[0].replace(/[._-]+/g, " ");
-          state.session.userName = email === "camila@salonbrisa.ec" ? "Camila" : (guess.charAt(0).toUpperCase() + guess.slice(1));
+
+      if (!serverAuthUser) {
+        if (state.session.password && pass !== state.session.password) {
+          showToast("Contraseña incorrecta. Usa ¿Olvidaste tu contraseña? si necesitas cambiarla.");
+          return;
         }
-      } else {
-        state.session.role = "user";
       }
+
+      state.session.email = serverAuthUser ? serverAuthUser.email : email;
+      state.session.role = serverAuthUser ? serverAuthUser.role : (isAdminEmail(email) ? "admin" : "user");
+      state.session.password = pass;
+      if (serverAuthUser && serverAuthUser.name) {
+        state.session.userName = serverAuthUser.name.split(/\s+/)[0];
+      } else if (state.session.role === "admin") {
+        state.session.userName = "María José";
+      } else if (!state.session.userName || state.session.userName === "Camila" || state.session.userName === "María José") {
+        const guess = email.split("@")[0].replace(/[._-]+/g, " ");
+        state.session.userName = email === "camila@salonbrisa.ec" ? "Camila" : (guess.charAt(0).toUpperCase() + guess.slice(1));
+      }
+      if (serverAuthUser && serverAuthUser.subscription) {
+        state.subscription = serverAuthUser.subscription;
+      }
+
       state.session.remember = document.getElementById("login-remember").checked;
       state.session.loggedIn = true;
       saveState();
-      if (email) hydrateAccountFromBackend(email);
+      await hydrateAccountFromBackend(state.session.email);
       if (state.session.role === "admin") {
         showToast("Bienvenida al panel de administración");
         navigate("admin");
@@ -3182,9 +3223,12 @@
     if (fillAdminBtn) {
       fillAdminBtn.addEventListener("click", (e) => {
         e.preventDefault();
-        document.getElementById("login-email").value = "mariaajosebarzola@gmail.com";
-        document.getElementById("login-pass").value = state.session.password || "12345678";
-        showToast("Correo de administradora cargado · o entra directo con Google");
+        const emailEl = document.getElementById("login-email");
+        const passEl = document.getElementById("login-pass");
+        emailEl.value = "mariaajosebarzola@gmail.com";
+        passEl.value = "";
+        passEl.focus();
+        showToast("Ingresa tu contraseña o entra con el botón oficial de Google");
       });
     }
 
@@ -3230,20 +3274,39 @@
 
   function bindGoogleAuthEvents() {
     const isReg = state.session.googleOrigin === "registro";
-    const completeGoogleAuth = (name, mail) => {
-      const cleanName = (name || "").trim() || mail.split("@")[0];
-      if (isReg) {
-        startGoogleVerification(cleanName, mail);
+    const completeGoogleAuth = async (name, mail, credential = "") => {
+      let verifiedUser = null;
+      if (credential && isPhpBackendHost()) {
+        try {
+          const res = await fetch("api/auth.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "google", credential })
+          });
+          const data = await res.json();
+          if (data && data.dbConnected) {
+            if (!data.ok) {
+              showToast(data.error || "No se pudo validar tu cuenta con Google");
+              return;
+            }
+            verifiedUser = data.user || null;
+          }
+        } catch {}
+      }
+      const cleanEmail = verifiedUser ? verifiedUser.email : mail;
+      const cleanName = (verifiedUser ? verifiedUser.name : name || "").trim() || cleanEmail.split("@")[0];
+      if (isReg && !credential) {
+        startGoogleVerification(cleanName, cleanEmail);
         return;
       }
       state.session.userName = cleanName.split(/\s+/)[0];
-      state.session.email = mail;
+      state.session.email = cleanEmail;
       state.session.emailVerified = true;
-      state.session.role = isAdminEmail(mail) ? "admin" : "user";
+      state.session.role = verifiedUser ? verifiedUser.role : (isAdminEmail(cleanEmail) ? "admin" : "user");
       state.session.loggedIn = true;
       saveState();
-      hydrateAccountFromBackend(mail);
-      showToast(`Sesión iniciada con Google (${mail})`);
+      await hydrateAccountFromBackend(cleanEmail);
+      showToast(`Sesión iniciada con Google (${cleanEmail})`);
       navigate(state.session.role === "admin" ? "admin" : "panel");
     };
 
@@ -3254,16 +3317,8 @@
       });
     });
 
-    document.getElementById("google-auth-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const mail = document.getElementById("g-email").value.trim();
-      const name = document.getElementById("g-name").value.trim();
-      if (!mail) return showToast("Ingresa tu correo de Google");
-      completeGoogleAuth(name, mail);
-    });
-
     // Load real Google Identity Services button if Client ID is configured in Admin
-    const gClientId = state.adminData?.integrations?.googleClientId;
+    const gClientId = (state.adminData?.integrations?.googleClientId || "").trim();
     const gisWrap = document.getElementById("gis-btn-wrap");
     if (gClientId && gisWrap) {
       const initGis = () => {
@@ -3273,7 +3328,7 @@
             callback: (resp) => {
               try {
                 const payload = JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-                completeGoogleAuth(payload.name || payload.given_name, payload.email);
+                completeGoogleAuth(payload.name || payload.given_name, payload.email, resp.credential);
               } catch {
                 showToast("No se pudo leer la respuesta de Google");
               }
@@ -3365,25 +3420,54 @@
   function bindRecuperarEvents() {
     const step = state.session.recoveryStep || 1;
     if (step === 1) {
-      document.getElementById("rec-step1-form").addEventListener("submit", (e) => {
+      document.getElementById("rec-step1-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const mail = document.getElementById("rec-email").value.trim();
+        const mail = document.getElementById("rec-email").value.trim().toLowerCase();
         if (!mail) return showToast("Ingresa un correo electrónico válido");
+        const code = String(Math.floor(100000 + Math.random() * 900000));
         state.session.recoveryEmail = mail;
-        state.session.recoveryCode = String(Math.floor(100000 + Math.random() * 900000));
+        state.session.recoveryCode = code;
+        state.session.recoverySent = false;
+        state.session.recoveryVia = "Vista previa local";
+        if (isPhpBackendHost()) {
+          const sentRes = await sendVerificationEmail(mail, mail.split("@")[0], code);
+          state.session.recoverySent = !!sentRes.sent;
+          state.session.recoveryVia = sentRes.via || "Hostinger";
+        }
         state.session.recoveryStep = 2;
         saveState();
-        showToast(`Código enviado a ${mail}`);
+        showToast(state.session.recoverySent ? `Código enviado a ${mail}` : `Código generado para ${mail}`);
         render();
       });
     } else if (step === 2) {
-      document.getElementById("rec-step2-form").addEventListener("submit", (e) => {
+      document.getElementById("rec-step2-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const entered = document.getElementById("rec-code").value.trim();
-        if (entered !== state.session.recoveryCode) {
+        let dbOk = false;
+        if (isPhpBackendHost() && state.session.recoveryEmail) {
+          try {
+            const res = await fetch("api/verify-code.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: state.session.recoveryEmail, code: entered })
+            });
+            if (res.ok) {
+              const v = await res.json();
+              if (v && v.dbConnected) {
+                if (!v.verified) {
+                  showToast(v.error || "El código ingresado no coincide");
+                  return;
+                }
+                dbOk = true;
+              }
+            }
+          } catch {}
+        }
+        if (!dbOk && entered !== state.session.recoveryCode) {
           showToast("El código ingresado no coincide");
           return;
         }
+        state.session.recoveryVerifiedCode = entered;
         state.session.recoveryStep = 3;
         saveState();
         render();
@@ -3393,22 +3477,48 @@
         saveState();
         render();
       });
-      document.getElementById("rec-resend").addEventListener("click", () => {
-        state.session.recoveryCode = String(Math.floor(100000 + Math.random() * 900000));
+      document.getElementById("rec-resend").addEventListener("click", async () => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        state.session.recoveryCode = code;
+        if (isPhpBackendHost() && state.session.recoveryEmail) {
+          const sentRes = await sendVerificationEmail(state.session.recoveryEmail, state.session.recoveryEmail.split("@")[0], code);
+          state.session.recoverySent = !!sentRes.sent;
+          state.session.recoveryVia = sentRes.via || "Hostinger";
+        }
         saveState();
         showToast("Nuevo código generado");
         render();
       });
     } else {
-      document.getElementById("rec-step3-form").addEventListener("submit", (e) => {
+      document.getElementById("rec-step3-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const p1 = document.getElementById("rec-new-pass").value;
         const p2 = document.getElementById("rec-confirm-pass").value;
         if (p1.length < 6) return showToast("La contraseña debe tener al menos 6 caracteres");
         if (p1 !== p2) return showToast("Las contraseñas no coinciden");
+        if (isPhpBackendHost() && state.session.recoveryEmail) {
+          try {
+            const res = await fetch("api/auth.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "set_password",
+                email: state.session.recoveryEmail,
+                code: state.session.recoveryVerifiedCode || state.session.recoveryCode,
+                password: p1
+              })
+            });
+            const data = await res.json();
+            if (data && data.dbConnected && !data.ok) {
+              showToast(data.error || "No se pudo guardar la contraseña en la base de datos");
+              return;
+            }
+          } catch {}
+        }
         state.session.password = p1;
         if (state.session.recoveryEmail) state.session.email = state.session.recoveryEmail;
         state.session.recoveryStep = 1;
+        state.session.recoveryVerifiedCode = "";
         saveState();
         showToast("Contraseña actualizada. Ya puedes iniciar sesión");
         navigate("login");
@@ -3461,10 +3571,10 @@
       `, () => { document.getElementById("priv-ok").onclick = closeModal; });
     });
 
-    document.getElementById("register-form").addEventListener("submit", (e) => {
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("reg-name").value.trim() || "Emprendedora";
-      const email = document.getElementById("reg-email").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
       const terms = document.getElementById("reg-terms").checked;
       if (!terms) {
@@ -3478,6 +3588,20 @@
       if (pass.length < 6) {
         showToast("La contraseña debe tener al menos 6 caracteres");
         return;
+      }
+      if (isPhpBackendHost()) {
+        try {
+          const res = await fetch("api/auth.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "register", name, email, password: pass })
+          });
+          const data = await res.json();
+          if (data && data.dbConnected && !data.ok) {
+            showToast(data.error || "No se pudo registrar esta cuenta");
+            return;
+          }
+        } catch {}
       }
       startGoogleVerification(name, email, pass);
     });
