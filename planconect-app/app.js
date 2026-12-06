@@ -736,6 +736,9 @@
         adminTicketFilter: "Todos",
         adminSearch: "",
         accountMenuOpen: false,
+        showFullMonthCal: false,
+        copilotAdvancedOpen: false,
+        expandedLineId: null,
         strategySubTab: "estrategia",
         toolsSubTab: "activos"
       },
@@ -2530,46 +2533,16 @@
         </div>
       </section>
 
-      <section class="bt-kpi-row">
-        <div class="bt-kpi-card">
-          <span class="bt-kpi-ico pk">📣</span>
-          <div class="bt-kpi-meta">
-            <span class="bt-kpi-lbl">Publicaciones del mes</span>
-            <div class="bt-kpi-bottom">
-              <span class="bt-kpi-num">${publishedCount}/${posts.length}</span>
-              <span class="bt-delta">↑ +2</span>
-            </div>
+      <section class="bt-goal-bar">
+        <div class="bt-goal-head">
+          <div>
+            <b style="font-size:15px;color:#362149">Tu meta de ${escapeHtml(plan.monthLabel.toLowerCase())}: ${bookingsCount} reservas de 15 estimadas</b>
+            <span class="hint" style="display:block;margin-top:2px">¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda.</span>
           </div>
+          <span class="chip reel">${Math.min(100, Math.round((bookingsCount / 15) * 100))}%</span>
         </div>
-        <div class="bt-kpi-card">
-          <span class="bt-kpi-ico lv">💡</span>
-          <div class="bt-kpi-meta">
-            <span class="bt-kpi-lbl">Ideas listas</span>
-            <div class="bt-kpi-bottom">
-              <span class="bt-kpi-num">${ideasCount}</span>
-              <span class="bt-delta">↑ +3</span>
-            </div>
-          </div>
-        </div>
-        <div class="bt-kpi-card">
-          <span class="bt-kpi-ico rs">💗</span>
-          <div class="bt-kpi-meta">
-            <span class="bt-kpi-lbl">Interacción</span>
-            <div class="bt-kpi-bottom">
-              <span class="bt-kpi-num">${engagementRate}</span>
-              <span class="bt-delta">↑ +0,3</span>
-            </div>
-          </div>
-        </div>
-        <div class="bt-kpi-card">
-          <span class="bt-kpi-ico bl">🗓️</span>
-          <div class="bt-kpi-meta">
-            <span class="bt-kpi-lbl">Reservas desde redes</span>
-            <div class="bt-kpi-bottom">
-              <span class="bt-kpi-num">${bookingsCount}</span>
-              <span class="bt-delta">↑ +2</span>
-            </div>
-          </div>
+        <div class="bt-goal-track">
+          <div class="bt-goal-fill" style="width:${Math.min(100, Math.round((bookingsCount / 15) * 100))}%"></div>
         </div>
       </section>
 
@@ -2841,143 +2814,150 @@
   }
 
   function renderEstrategia() {
-    const s = state.strategy;
     const b = state.business;
     const mix = computeStrategyMix(b);
     const trends = getTrendAlertsForBusiness(b);
-    const activeLines = state.thematicLines.filter((l) => l.active).map((l) => l.title).slice(0, 4);
+    const expandedId = state.ui.expandedLineId || null;
     const nicheLow = (b.type || "salón de belleza").toLowerCase();
     const smartRecs = nicheLow.includes("uña")
       ? [
-          { tag: "Transformaciones", what: "Antes y después en macro de acrílicas / gel", why: "Elimina dudas sobre acabado y limpieza de cutícula", outcome: "Aumenta mensajes preguntando precio y cita" },
-          { tag: "Educación", what: "3 cuidados para que tus uñas duren 21 días intactas", why: "Posiciona tu criterio profesional y evita reclamos", outcome: "Más guardados y clientas fieles" },
-          { tag: "Prueba social", what: "Retoque a las 3 semanas + testimonio en historia", why: "Demuestra durabilidad real del producto", outcome: "Cierre rápido de nuevas clientas" }
+          { tag: "Transformaciones", what: "Antes y después en macro de acrílicas / gel", why: "Elimina dudas de acabado", outcome: "Más consultas por WhatsApp" },
+          { tag: "Educación", what: "3 cuidados para que duren 21 días intactas", why: "Posiciona tu criterio experto", outcome: "Guardados y clientas fieles" }
         ]
       : [
-          { tag: "Transformaciones", what: "Antes y después de color / servicio estrella", why: "Es la prueba visual más rápida de tu calidad en belleza", outcome: "Atrae clientas listas para reservar" },
-          { tag: "Educación", what: "Cuidado capilar / rutina en casa en 3 pasos", why: "Ayuda sin vender directamente y genera autoridad", outcome: "Alcance orgánico y guardados altos" },
-          { tag: "Confianza y venta", what: "Testimonio real + cupos disponibles esta semana", why: "Convierte la confianza ganada en agenda llena", outcome: "Clics directos a WhatsApp / Link-in-Bio" }
+          { tag: "Transformaciones", what: "Antes y después de color / servicio estrella", why: "Prueba visual inmediata", outcome: "Atrae citas listas para agendar" },
+          { tag: "Educación", what: "Cuidado en casa en 3 pasos simples", why: "Genera autoridad sin vender directo", outcome: "Alcance orgánico y confianza" }
         ];
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">El cerebro estratégico · Por qué y qué publicar</p>
+          <p class="eyebrow">El cerebro estratégico · Bento Visual</p>
           <h1>Mi estrategia inteligente</h1>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="cta ghost" type="button" id="btn-regen-strategy">Recalcular mezcla IA</button>
           <button class="cta" type="button" id="btn-strat-gen-cal">Generar calendario</button>
         </div>
       </div>
 
-      <section class="card">
-        <div class="row">
+      <section class="bento-grid">
+        <div class="card bento-span-7">
+          <div class="row">
+            <div>
+              <p class="eyebrow" style="margin-bottom:4px">Mezcla recomendada</p>
+              <h3 style="margin:0">${escapeHtml(mix.label)}</h3>
+            </div>
+            <span class="chip reel">${escapeHtml(b.monthlyGoal)}</span>
+          </div>
+          <div class="mix-bar">
+            <div class="mix-seg-edu" style="width:${mix.education}%"></div>
+            <div class="mix-seg-soc" style="width:${mix.socialProof}%"></div>
+            <div class="mix-seg-ven" style="width:${mix.sales}%"></div>
+          </div>
+          <div class="bt-why-grid" style="margin-top:14px">
+            <div class="bt-why-box">
+              <span class="chip car" style="align-self:flex-start">${mix.education}% Educación</span>
+              <span class="hint">Construye autoridad con tips breves antes de vender.</span>
+            </div>
+            <div class="bt-why-box">
+              <span class="chip his" style="align-self:flex-start">${mix.socialProof}% Prueba social</span>
+              <span class="hint">Antes/después y testimonios que quitan dudas.</span>
+            </div>
+            <div class="bt-why-box">
+              <span class="chip reel" style="align-self:flex-start">${mix.sales}% Conversión</span>
+              <span class="hint">Cupos disponibles con llamado directo a WhatsApp.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card bento-span-5" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
           <div>
-            <p class="eyebrow" style="margin-bottom:4px">1. Diagnóstico resumido del negocio</p>
-            <h3 style="margin:0">${escapeHtml(b.name)} · ${escapeHtml(b.type)}</h3>
+            <div class="row">
+              <p class="eyebrow" style="margin:0">Perfil y diagnóstico</p>
+              <button type="button" class="small-link" data-strat-jump="diagnostico">Editar →</button>
+            </div>
+            <h3 style="margin:6px 0 8px">${escapeHtml(b.name)}</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="chip car">${escapeHtml(b.type)}</span>
+              <span class="chip his">${escapeHtml(b.priceTier || "Medio")}</span>
+              <span class="chip reel">${escapeHtml(b.bookingChannel || "WhatsApp")}</span>
+            </div>
+            <p class="hint" style="margin:10px 0 0">${escapeHtml((state.diagnosis?.competitorInsights || ["Pocas muestran proceso y educación"])[0])}</p>
           </div>
-          <button type="button" class="cta ghost sm" data-strat-jump="diagnostico">Editar diagnóstico</button>
-        </div>
-        <div class="bt-rec-meta" style="margin-top:12px">
-          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Servicios y nivel</b><br>${escapeHtml((state.diagnosis?.services || [b.type]).slice(0, 2).join(", "))} · ${escapeHtml(b.priceTier || "Medio")}</div>
-          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Público y canal</b><br>${escapeHtml(state.diagnosis?.audience || "Mujeres que buscan resultados reales")} · ${escapeHtml(b.bookingChannel || "WhatsApp")}</div>
-          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Oportunidad frente a competencia</b><br>${escapeHtml((state.diagnosis?.competitorInsights || ["Pocas muestran proceso y educación"])[0])}</div>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="row">
           <div>
-            <p class="eyebrow" style="margin-bottom:4px">2. Estrategia de contenido · Distribución inteligente</p>
-            <h3 style="margin:0 0 4px">Por qué recomendamos esta mezcla</h3>
-            <p class="hint" style="margin:0">${escapeHtml(mix.reason)} · Objetivo activo: <b>${escapeHtml(b.monthlyGoal)}</b></p>
-          </div>
-          <span class="chip reel">${escapeHtml(mix.label)}</span>
-        </div>
-        <div class="mix-bar">
-          <div class="mix-seg-edu" style="width:${mix.education}%"></div>
-          <div class="mix-seg-soc" style="width:${mix.socialProof}%"></div>
-          <div class="mix-seg-ven" style="width:${mix.sales}%"></div>
-        </div>
-        <div class="bt-why-grid">
-          <div class="bt-why-box">
-            <span class="chip car" style="align-self:flex-start">${mix.education}% Educación</span>
-            <b>Por qué este porcentaje</b>
-            <span class="hint">Educa sin presionar a vender: genera guardados y te posiciona como especialista de confianza.</span>
-            <span style="font-size:13px"><b>Qué hacer:</b> Tips de cuidado en casa, mitos y rutinas en Carrusel o Reel breve.</span>
-          </div>
-          <div class="bt-why-box">
-            <span class="chip his" style="align-self:flex-start">${mix.socialProof}% Prueba social</span>
-            <b>Por qué este porcentaje</b>
-            <span class="hint">En belleza la decisión es visual: ver resultados y clientas reales reduce la desconfianza.</span>
-            <span style="font-size:13px"><b>Qué hacer:</b> Antes y después, detrás de cámaras del proceso y testimonios.</span>
-          </div>
-          <div class="bt-why-box">
-            <span class="chip reel" style="align-self:flex-start">${mix.sales}% Conversión</span>
-            <b>Por qué este porcentaje</b>
-            <span class="hint">Mantiene flujo constante de citas sin saturar tu feed ni quemar a tu audiencia con ofertas diarias.</span>
-            <span style="font-size:13px"><b>Qué hacer:</b> Cupos disponibles, combos semanales y llamado directo a WhatsApp.</span>
+            <span class="lbl" style="font-size:11px">Tono activo</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              ${BRAND_TONES.map((t) => `
+                <button type="button" class="chip-btn strat-tone ${b.tones.includes(t) ? "on" : ""}" style="padding:5px 12px;font-size:12px" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
+              `).join("")}
+            </div>
           </div>
         </div>
-      </section>
 
-      <section class="cols">
-        <div class="card">
-          <p class="eyebrow" style="margin-bottom:4px">3. Análisis de tendencias y oportunidades</p>
-          <h3>Tendencias en belleza esta semana</h3>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            ${trends.map((tr, idx) => `
-              <div class="idea" style="background:#FAF7FD;border:1px solid #ECE3F5;display:flex;flex-direction:column;gap:6px">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span class="chip ${idx === 0 ? "reel" : idx === 1 ? "car" : "his"}">${escapeHtml(tr.tag)}</span>
-                  <button type="button" class="small-link" data-use-trend="${idx}">+ Usar en calendario</button>
+        <div class="card bento-span-7">
+          <div class="row" style="margin-bottom:12px">
+            <div>
+              <p class="eyebrow" style="margin-bottom:4px">Líneas temáticas</p>
+              <h3 style="margin:0">Temas activos (toca para ver ideas)</h3>
+            </div>
+            <button type="button" class="small-link" id="btn-add-line-bento">+ Agregar línea</button>
+          </div>
+          <div class="bento-lines-grid">
+            ${state.thematicLines.map((line) => {
+              const isOpen = expandedId === line.id;
+              return `
+                <div class="bento-line-chip ${line.active ? "sel" : ""}">
+                  <div class="bento-line-top">
+                    <span class="chip ${line.pilar === "Educativo" ? "car" : line.pilar === "Comercial" ? "his" : "reel"}">${escapeHtml(line.pilar)}</span>
+                    <button class="sw ${line.active ? "on" : ""}" type="button" data-toggle-line="${line.id}" aria-label="Usar esta línea"></button>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer" data-bento-expand="${line.id}">
+                    <div>
+                      <b style="font-size:15px">${escapeHtml(line.title)}</b>
+                      <span class="hint" style="display:block">Frecuencia: ${escapeHtml(line.frequency)}</span>
+                    </div>
+                    <span class="small-link">${isOpen ? "Ocultar ▲" : "Detalles ▼"}</span>
+                  </div>
+                  ${isOpen ? `
+                    <div class="bento-line-detail">
+                      <span><b>Ejemplo:</b> ${escapeHtml(line.example)}</span>
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+                        <button type="button" class="small-link" data-ideas-line="${line.id}">Ver ideas listas</button>
+                        <button type="button" class="small-link" data-edit-line="${line.id}">Editar</button>
+                      </div>
+                    </div>
+                  ` : ""}
                 </div>
-                <b>${escapeHtml(tr.title)}</b>
-                <span class="hint">${escapeHtml(tr.action)}</span>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         </div>
 
-        <div class="card">
-          <p class="eyebrow" style="margin-bottom:4px">4. Recomendaciones inteligentes</p>
-          <h3>Qué publicar, por qué y resultado</h3>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            ${smartRecs.map((rec, idx) => `
-              <div class="bt-rec-card">
-                <div class="row">
-                  <span class="chip reel">${escapeHtml(rec.tag)}</span>
-                  <button type="button" class="small-link" data-strat-to-copilot="${idx}">Crear en Copilot →</button>
-                </div>
-                <b>${escapeHtml(rec.what)}</b>
-                <span class="hint"><b>Por qué:</b> ${escapeHtml(rec.why)}</span>
-                <span style="font-size:13px;color:#5E3C86"><b>Resultado:</b> ${escapeHtml(rec.outcome)}</span>
+        <div class="card bento-span-5" style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">Tendencias y qué publicar</p>
+            <h3 style="margin:0">Oportunidades de esta semana</h3>
+          </div>
+          ${trends.slice(0, 2).map((tr, idx) => `
+            <div class="idea" style="background:#FAF7FD;border:1px solid #ECE3F5;display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span class="chip ${idx === 0 ? "reel" : "car"}">${escapeHtml(tr.tag)}</span>
+                <button type="button" class="small-link" data-use-trend="${idx}">+ Al calendario</button>
               </div>
-            `).join("")}
-          </div>
-        </div>
-      </section>
-
-      <section class="cols">
-        <div class="card">
-          <h3>Objetivos y tácticas activas</h3>
-          <div style="display:flex;flex-direction:column;gap:8px">
-            ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
-            ${s.estrategias.map((e, idx) => `<div class="idea interactive" data-strat-act="${idx}" title="Clic para editar">${escapeHtml(e)}</div>`).join("")}
-          </div>
-        </div>
-        <div class="card">
-          <h3>Tono y temáticas recomendadas</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-            ${BRAND_TONES.map((t) => `
-              <button type="button" class="chip-btn strat-tone ${b.tones.includes(t) ? "on" : ""}" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
-            `).join("")}
-          </div>
-          <p class="lead" style="font-size:14px">Líneas activas: ${escapeHtml(activeLines.join(", ") || "Antes y después, Cuidado en casa, Detrás de cámaras y Testimonios")}.</p>
-          <div style="margin-top:10px">
-            <button class="cta ghost sm" type="button" data-strat-jump="lineas">Configurar líneas temáticas</button>
-          </div>
+              <b style="font-size:13.5px">${escapeHtml(tr.title)}</b>
+            </div>
+          `).join("")}
+          ${smartRecs.map((rec, idx) => `
+            <div class="bt-rec-card" style="padding:12px">
+              <div class="row">
+                <span class="chip his">${escapeHtml(rec.tag)}</span>
+                <button type="button" class="small-link" data-strat-to-copilot="${idx}">Crear →</button>
+              </div>
+              <b style="font-size:13.5px">${escapeHtml(rec.what)}</b>
+              <span class="hint">${escapeHtml(rec.why)} · ${escapeHtml(rec.outcome)}</span>
+            </div>
+          `).join("")}
         </div>
       </section>
     `;
@@ -3053,7 +3033,7 @@
   function renderCalendario() {
     const plan = getActivePlan();
     const filter = state.ui.calendarFilter || "Todas";
-    const calView = state.ui.calendarView || "mes";
+    const showFullMonth = !!state.ui.showFullMonthCal;
     const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
     const selectedPost = plan.posts.find((p) => p.day === selectedDay);
     const streak = detectSalesStreak(plan);
@@ -3109,15 +3089,11 @@
           <h1>${escapeHtml(plan.monthLabel)}</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <div class="filters" style="margin:0">
-            <button type="button" class="f ${calView === "mes" ? "on" : ""}" data-cal-view="mes">Vista mensual</button>
-            <button type="button" class="f ${calView === "semana" ? "on" : ""}" data-cal-view="semana">Vista semanal</button>
-          </div>
-          <button class="cta ghost" type="button" id="btn-cal-regen">Regenerar calendario</button>
-          <button class="cta" type="button" id="btn-cal-export">Exportar</button>
+          <button type="button" class="cta ghost sm" id="btn-cal-toggle-month">${showFullMonth ? "← Vista con portadas" : "📅 Ver mes completo"}</button>
+          <button class="cta ghost sm" type="button" id="btn-cal-regen">Regenerar</button>
+          <button class="cta sm" type="button" id="btn-cal-export">Exportar</button>
         </div>
       </div>
-      <p class="lead" style="margin-top:-12px">Organiza por formato, estado editorial (Idea, En preparación, Programada, Publicada) o arrastra días para equilibrar tu mes.</p>
       ${streak ? `
         <div class="alert-sat">
           <span><b>Cuidado, corres el riesgo de saturar a tu audiencia.</b> Tienes 3 contenidos de venta seguidos (días ${streak.map((x) => x.day).join(", ")}). Te sugerimos un contenido educativo aquí.</span>
@@ -3130,7 +3106,7 @@
         `).join("")}
       </div>
 
-      ${calView === "semana" ? `
+      ${!showFullMonth ? `
         <section class="bt-week-cal-grid">
           ${weeklyFiltered.map((p) => {
             const wf = getPostWorkflowStatus(p);
@@ -3150,7 +3126,7 @@
                   <b>${escapeHtml(p.title)}</b>
                   <span class="hint">${escapeHtml(p.line)}</span>
                   <div class="acts" style="margin-top:6px">
-                    <button type="button" class="cta ghost sm" data-cal-cycle-wf="${escapeHtml(p.id)}">Cambiar estado</button>
+                    <button type="button" class="cta ghost sm" data-cal-cycle-wf="${escapeHtml(p.id)}">Estado</button>
                     <button type="button" class="cta sm" data-open-post-cal="${escapeHtml(p.id)}">✨ Editar / IA</button>
                   </div>
                 </div>
@@ -3167,56 +3143,51 @@
         </section>
       `}
 
-      <section class="card">
-        ${selectedPost ? (() => {
-          const wf = getPostWorkflowStatus(selectedPost);
-          const previewImg = getBeautyImageForPost(selectedPost, state.business);
-          return `
+      ${showFullMonth ? `
+        <section class="card">
+          ${selectedPost ? (() => {
+            const wf = getPostWorkflowStatus(selectedPost);
+            const previewImg = getBeautyImageForPost(selectedPost, state.business);
+            return `
+              <div class="top">
+                <div>
+                  <span class="lbl">Publicación seleccionada</span>
+                  <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <button class="cta ghost" type="button" id="btn-cal-toggle-status">Estado: ${escapeHtml(wf.label)} ↻</button>
+                  <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
+                  <button class="cta" type="button" id="btn-cal-open-gen">✨ Editar / Generar con IA</button>
+                </div>
+              </div>
+              <div class="cols" style="margin-top:16px;align-items:start">
+                <div>
+                  <div class="kv"><span>Publicación</span><span><b>${escapeHtml(selectedPost.title)}</b></span></div>
+                  <div class="kv"><span>Plataforma y formato</span><span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(selectedPost.network, 18)} ${escapeHtml(selectedPost.network)} · <span class="chip ${formatChipClass(selectedPost.format)}">${escapeHtml(selectedPost.format)}</span></span></div>
+                  <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
+                </div>
+                <div class="bt-post-card" style="cursor:default">
+                  <div class="bt-post-cover" style="height:125px">
+                    <img src="${previewImg}" alt="${escapeHtml(selectedPost.title)}">
+                    <span class="bt-net-badge">${renderSocialIcon(selectedPost.network, 14)} Vista previa</span>
+                  </div>
+                  <div class="bt-post-body">
+                    <b>${escapeHtml(selectedPost.content?.titulo || selectedPost.title)}</b>
+                  </div>
+                </div>
+              </div>
+            `;
+          })() : `
             <div class="top">
               <div>
-                <span class="lbl">Publicación seleccionada</span>
+                <span class="lbl">Día seleccionado</span>
                 <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
               </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap">
-                <button class="cta ghost" type="button" id="btn-cal-toggle-status">Estado: ${escapeHtml(wf.label)} ↻</button>
-                <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
-                <button class="cta" type="button" id="btn-cal-open-gen">✨ Editar / Generar con IA</button>
-              </div>
-            </div>
-            <div class="cols" style="margin-top:16px;align-items:start">
-              <div>
-                <div class="kv"><span>Publicación</span><span><b>${escapeHtml(selectedPost.title)}</b></span></div>
-                <div class="kv"><span>Plataforma y formato</span><span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(selectedPost.network, 18)} ${escapeHtml(selectedPost.network)} · <span class="chip ${formatChipClass(selectedPost.format)}">${escapeHtml(selectedPost.format)}</span></span></div>
-                <div class="kv"><span>Línea temática</span><span>${escapeHtml(selectedPost.line)}</span></div>
-                <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
-                <div class="kv"><span>Estado editorial</span><span><span class="bt-status-pill ${wf.cls}" style="position:static">${escapeHtml(wf.label)}</span></span></div>
-              </div>
-              <div class="bt-post-card" style="cursor:default">
-                <div class="bt-post-cover" style="height:135px">
-                  <img src="${previewImg}" alt="${escapeHtml(selectedPost.title)}">
-                  <span class="bt-net-badge">${renderSocialIcon(selectedPost.network, 14)} Vista previa · ${escapeHtml(selectedPost.network)}</span>
-                  <span class="bt-status-pill ${wf.cls}">${escapeHtml(selectedPost.format)}</span>
-                </div>
-                <div class="bt-post-body">
-                  <b>${escapeHtml(selectedPost.content?.titulo || selectedPost.title)}</b>
-                  <span class="hint">${escapeHtml((selectedPost.content?.copy || "").slice(0, 110))}...</span>
-                </div>
-              </div>
-            </div>
-          `;
-        })() : `
-          <div class="top">
-            <div>
-              <span class="lbl">Día seleccionado</span>
-              <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
-            </div>
-            <div style="display:flex;gap:12px;flex-wrap:wrap">
               <button class="cta" type="button" id="btn-cal-add-post">Programar publicación</button>
             </div>
-          </div>
-          <p class="lead">No hay publicación programada para este día. Puedes agregar una nueva o regenerar el calendario.</p>
-        `}
-      </section>
+          `}
+        </section>
+      ` : ""}
     `;
   }
 
@@ -3301,50 +3272,54 @@
       </div>
     `;
 
+    const advOpen = !!state.ui.copilotAdvancedOpen;
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Copilot estructurado · Asistente IA de belleza</p>
+          <p class="eyebrow">Copilot de Guiones · Listo para publicar</p>
           <h1>${escapeHtml(heading)}</h1>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-          <select id="gen-post-select" style="width:auto;min-width:230px;height:48px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <select id="gen-post-select" style="width:auto;min-width:220px;height:44px">
             ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
           </select>
-          <button class="cta ghost" type="button" id="btn-gen-preview">${state.ui.showGeneratorPreview ? "Ocultar vista previa" : "Vista previa"}</button>
-          <button class="cta ghost" type="button" id="btn-gen-regen-all">Regenerar todo</button>
-          <button class="cta" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
+          <button class="cta ghost sm" type="button" id="btn-cop-toggle-adv">${advOpen ? "Ocultar ajustes" : "⚙️ Ajustes avanzados"}</button>
+          <button class="cta ghost sm" type="button" id="btn-gen-regen-all">↻ Regenerar</button>
+          <button class="cta sm" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
         </div>
       </div>
 
-      <section class="bt-copilot-config">
-        <label style="font-size:12.5px">Tema del contenido
-          <input type="text" id="cop-topic" value="${escapeHtml(post.title)}" style="height:42px;margin-top:4px">
-        </label>
-        <label style="font-size:12.5px">Objetivo
-          <select id="cop-obj" style="height:42px;margin-top:4px">
-            ${["Mostrar resultados reales", "Educar y posicionar", "Generar confianza", "Reservar citas por WhatsApp"].map((o) => `<option value="${escapeHtml(o)}" ${post.objective === o ? "selected" : ""}>${escapeHtml(o)}</option>`).join("")}
-          </select>
-        </label>
-        <label style="font-size:12.5px">Plataforma
-          <select id="cop-net" style="height:42px;margin-top:4px">
-            ${["Instagram", "TikTok", "Facebook"].map((n) => `<option value="${n}" ${post.network === n ? "selected" : ""}>${n}</option>`).join("")}
-          </select>
-        </label>
-        <label style="font-size:12.5px">Formato y tono
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
-            <select id="cop-fmt" style="height:42px">
-              ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
+      ${advOpen ? `
+        <section class="bt-copilot-config">
+          <label style="font-size:12.5px">Tema del contenido
+            <input type="text" id="cop-topic" value="${escapeHtml(post.title)}" style="height:42px;margin-top:4px">
+          </label>
+          <label style="font-size:12.5px">Objetivo
+            <select id="cop-obj" style="height:42px;margin-top:4px">
+              ${["Mostrar resultados reales", "Educar y posicionar", "Generar confianza", "Reservar citas por WhatsApp"].map((o) => `<option value="${escapeHtml(o)}" ${post.objective === o ? "selected" : ""}>${escapeHtml(o)}</option>`).join("")}
             </select>
-            <select id="cop-tone" style="height:42px">
-              ${BRAND_TONES.map((t) => `<option value="${escapeHtml(t)}" ${currentTone === t ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+          </label>
+          <label style="font-size:12.5px">Plataforma
+            <select id="cop-net" style="height:42px;margin-top:4px">
+              ${["Instagram", "TikTok", "Facebook"].map((n) => `<option value="${n}" ${post.network === n ? "selected" : ""}>${n}</option>`).join("")}
             </select>
-          </div>
-        </label>
-        <button type="button" class="cta sm bt-btn-plum" id="btn-cop-apply" style="height:42px !important">✨ Generar estructura</button>
-      </section>
+          </label>
+          <label style="font-size:12.5px">Formato y tono
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+              <select id="cop-fmt" style="height:42px">
+                ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
+              </select>
+              <select id="cop-tone" style="height:42px">
+                ${BRAND_TONES.map((t) => `<option value="${escapeHtml(t)}" ${currentTone === t ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+              </select>
+            </div>
+          </label>
+          <button type="button" class="cta sm bt-btn-plum" id="btn-cop-apply" style="height:42px !important">✨ Aplicar y generar</button>
+        </section>
+      ` : ""}
 
-      <div class="filters" style="display:none">
+      <div style="display:none">
+        <button type="button" id="btn-gen-preview"></button>
         <button type="button" id="btn-gen-cycle-format">${escapeHtml(post.format)}</button>
         <button type="button" id="btn-gen-cycle-net">${escapeHtml(post.network)}</button>
       </div>
@@ -3354,50 +3329,41 @@
           <span><b>🛡️ IA en pausa de seguridad:</b> La administración detuvo temporalmente las generaciones automáticas para controlar el consumo de API. Puedes editar todos los bloques manualmente.</span>
         </div>
       ` : ""}
-      ${state.ui.showGeneratorPreview ? `
-        <section class="cols" style="align-items:start">
-          <section class="lgrid" style="grid-template-columns:1fr 1fr">
-            ${renderFieldCard("titulo", "Gancho (captar atención)", c.titulo)}
-            ${renderFieldCard("idea", "Enfoque estratégico", c.idea)}
-            ${guionHtml}
-            ${renderFieldCard("copy", "Copy (texto persuasivo)", c.copy)}
-            ${renderFieldCard("hashtags", "Hashtags locales y de nicho", c.hashtags)}
-            ${renderFieldCard("cta", "CTA (llamado a la acción)", c.cta)}
-            ${recCardHtml}
-          </section>
-          <div class="card">
-            <h3>Vista previa móvil</h3>
-            <div class="phone">
-              <div class="ph-h">
-                <span style="display:inline-flex;align-items:center;gap:8px">
-                  <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
-                  <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + state.business.name.toLowerCase().replace(/\s+/g, "")))}</span>
-                </span>
-                <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
-              </div>
-              <div class="ph-img">
-                <b>${escapeHtml(c.titulo)}</b>
-                <span style="font-size:12px">${escapeHtml(c.idea)}</span>
-              </div>
-              <div class="ph-b">
-                <div><b>${escapeHtml(state.business.name.toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
-                <div><b>${escapeHtml(c.cta)}</b></div>
-                <i>${escapeHtml(c.hashtags)}</i>
-              </div>
-            </div>
-          </div>
-        </section>
-      ` : `
-        <section class="lgrid">
-          ${renderFieldCard("titulo", "Gancho (captar atención)", c.titulo)}
-          ${renderFieldCard("idea", "Enfoque estratégico", c.idea)}
+
+      <section class="cols" style="align-items:start">
+        <section class="lgrid" style="grid-template-columns:1fr 1fr">
           ${guionHtml}
-          ${renderFieldCard("copy", "Copy (texto persuasivo)", c.copy)}
-          ${renderFieldCard("hashtags", "Hashtags locales y de nicho", c.hashtags)}
-          ${renderFieldCard("cta", "CTA (llamado a la acción)", c.cta)}
+          ${renderFieldCard("titulo", "Gancho (0–3 s)", c.titulo)}
+          ${renderFieldCard("copy", "Copy + publicación", c.copy)}
+          ${renderFieldCard("cta", "CTA (WhatsApp)", c.cta)}
+          ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
           ${recCardHtml}
         </section>
-      `}
+        <div class="card">
+          <div class="row" style="margin-bottom:12px">
+            <h3 style="margin:0">Vista previa móvil</h3>
+            <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.network)} · ${escapeHtml(post.format)}</span>
+          </div>
+          <div class="phone">
+            <div class="ph-h">
+              <span style="display:inline-flex;align-items:center;gap:8px">
+                <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
+                <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + state.business.name.toLowerCase().replace(/\s+/g, "")))}</span>
+              </span>
+              <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
+            </div>
+            <div class="ph-img">
+              <b>${escapeHtml(c.titulo)}</b>
+              <span style="font-size:12px">${escapeHtml(c.idea)}</span>
+            </div>
+            <div class="ph-b">
+              <div><b>${escapeHtml(state.business.name.toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
+              <div><b>${escapeHtml(c.cta)}</b></div>
+              <i>${escapeHtml(c.hashtags)}</i>
+            </div>
+          </div>
+        </div>
+      </section>
     `;
   }
 
@@ -3412,86 +3378,59 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Módulo 3 · Gestión de activos digitales</p>
-          <h1>Almacén visual y plantillas</h1>
+          <p class="eyebrow">Herramientas visuales · Antes y Después</p>
+          <h1>Almacén visual</h1>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <label class="cta" style="cursor:pointer">
-            + Subir Antes / Después
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <select id="act-new-service" style="width:auto;height:42px">
+            <option value="Uñas acrílicas">Uñas acrílicas</option>
+            <option value="Salón / Balayage">Salón / Balayage</option>
+            <option value="Pestañas efecto rímel">Pestañas efecto rímel</option>
+            <option value="Skincare y faciales">Skincare y faciales</option>
+          </select>
+          <input type="hidden" id="act-new-stage" value="Antes y Después">
+          <label class="cta sm" style="cursor:pointer">
+            + Subir foto
             <input type="file" id="act-upload-input" accept="image/*" style="display:none">
           </label>
         </div>
       </div>
 
-      <section class="cols">
-        <div class="card" style="display:flex;flex-direction:column;gap:14px">
-          <div class="row">
-            <h3 style="margin:0">Banco de "Antes y Después"</h3>
-            <span class="chip car">${bank.length} archivos</span>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <label>Servicio para nueva foto
-              <select id="act-new-service">
-                <option value="Uñas acrílicas">Uñas acrílicas</option>
-                <option value="Salón / Balayage">Salón / Balayage</option>
-                <option value="Pestañas efecto rímel">Pestañas efecto rímel</option>
-                <option value="Microblading">Microblading</option>
-                <option value="Skincare y faciales">Skincare y faciales</option>
-              </select>
-            </label>
-            <label>Etiqueta
-              <select id="act-new-stage">
-                <option value="Antes y Después">Antes y Después</option>
-                <option value="Resultado final">Resultado final</option>
-                <option value="Testimonio">Testimonio</option>
-                <option value="Proceso">Proceso</option>
-              </select>
-            </label>
-          </div>
-          <div class="filters">
-            ${services.map((srv) => `
-              <button type="button" class="f ${assetsFilter === srv ? "on" : ""}" data-act-filter="${escapeHtml(srv)}">${escapeHtml(srv)}</button>
-            `).join("")}
-          </div>
-          <div class="grid3" style="margin-top:4px;grid-template-columns:repeat(2,1fr)">
-            ${items.map((a) => `
-              <article class="inspo-card">
-                <div class="inspo-img" style="height:140px">
-                  <img src="${escapeHtml(a.img)}" alt="${escapeHtml(a.title)}">
-                  <span class="inspo-tag">${escapeHtml(a.stage)}</span>
-                </div>
-                <div class="inspo-body" style="padding:12px">
-                  <span class="lbl" style="font-size:11px;color:#6F4CE0">${escapeHtml(a.service)}</span>
-                  <h3 style="font-size:14px">${escapeHtml(a.title)}</h3>
-                  <div class="acts" style="margin-top:4px">
-                    <button type="button" class="cta ghost sm" data-act-schedule="${escapeHtml(a.id)}">Programar</button>
-                    <button type="button" class="small-link" data-act-del="${escapeHtml(a.id)}">Quitar</button>
-                  </div>
-                </div>
-              </article>
-            `).join("")}
-          </div>
-        </div>
+      <div class="filters">
+        ${services.map((srv) => `
+          <button type="button" class="f ${assetsFilter === srv ? "on" : ""}" data-act-filter="${escapeHtml(srv)}">${escapeHtml(srv)}</button>
+        `).join("")}
+      </div>
 
-        <div class="card" style="display:flex;flex-direction:column;gap:14px">
-          <h3>Plantillas de hashtags SEO locales</h3>
-          <p class="hint" style="margin:0">Generados automáticamente según tu nicho (<b>${escapeHtml(state.business.type)}</b>) y ciudad.</p>
-          <label>Ciudad para posicionamiento local
-            <input type="text" id="act-city" value="${escapeHtml(state.business.location || "Guayaquil")}" placeholder="Ej. Guayaquil, Quito, Cuenca">
-          </label>
-          <div class="idea" style="background:#F8F6FE;border:1px solid #EAE4FA;word-break:break-word" id="act-hashtags-box">${escapeHtml(hashtags)}</div>
-          <div class="acts">
-            <button type="button" class="cta sm" id="btn-act-copy-tags">Copiar hashtags</button>
-          </div>
-          <hr style="border:0;border-top:1px solid #EAE4FA;width:100%;margin:4px 0">
-          <h3 style="font-size:18px;margin:0">Plantillas rápidas de copy</h3>
-          <div class="idea interactive" data-copy-tpl="✨ Antes y después real en ${escapeHtml(state.business.name)}. Agenda tu cita hoy por WhatsApp.">
-            <b>Antes y Después:</b> ✨ Antes y después real en ${escapeHtml(state.business.name)}. Agenda tu cita hoy por WhatsApp.
-          </div>
-          <div class="idea interactive" data-copy-tpl="💜 3 cuidados clave después de tu cita para que dure el doble. Guarda este tip y consúltanos por WhatsApp.">
-            <b>Educativo:</b> 💜 3 cuidados clave después de tu cita para que dure el doble. Guarda este tip.
+      <section class="bt-gallery-grid">
+        ${items.map((a) => `
+          <article class="bt-gallery-card">
+            <div class="bt-gallery-img">
+              <img src="${escapeHtml(a.img)}" alt="${escapeHtml(a.title)}">
+              <span class="inspo-tag">${escapeHtml(a.stage)} · ${escapeHtml(a.service)}</span>
+            </div>
+            <div class="bt-gallery-body">
+              <div>
+                <b style="font-size:15px">${escapeHtml(a.title)}</b>
+              </div>
+              <div class="acts">
+                <button type="button" class="cta ghost sm" data-act-schedule="${escapeHtml(a.id)}">Usar</button>
+                <button type="button" class="small-link" data-act-del="${escapeHtml(a.id)}" title="Quitar">×</button>
+              </div>
+            </div>
+          </article>
+        `).join("")}
+      </section>
+
+      <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <h3 style="margin:0 0 6px;font-size:18px">Hashtags locales listos para copiar</h3>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <input type="text" id="act-city" value="${escapeHtml(state.business.location || "Guayaquil")}" placeholder="Tu ciudad" style="width:180px;height:38px">
+            <span class="hint" id="act-hashtags-box">${escapeHtml(hashtags)}</span>
           </div>
         </div>
+        <button type="button" class="cta sm" id="btn-act-copy-tags">Copiar hashtags</button>
       </section>
     `;
   }
@@ -3558,122 +3497,64 @@
   function renderSeguimiento() {
     const plan = getActivePlan();
     const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
-    const totalDue = posts.filter((p) => p.day <= (plan.todayDay || 31)).length || posts.length;
-    const publishedCount = posts.filter((p) => p.status === "Publicada").length;
-    const pct = totalDue ? Math.min(100, Math.round((publishedCount / Math.max(totalDue, publishedCount)) * 100)) : 0;
-
-    let selectedPost = posts.find((p) => p.id === state.ui.selectedTrackingPostId) || posts.find((p) => !p.metricsRegistered) || posts[0];
-    if (selectedPost) state.ui.selectedTrackingPostId = selectedPost.id;
-
-    const totalReach = posts.reduce((acc, p) => acc + (Number(p.metrics?.reach) || 0), 0);
-    const totalViews = posts.reduce((acc, p) => acc + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0) || totalReach;
-    const totalInteractions = posts.reduce((acc, p) => acc + (Number(p.metrics?.interactions) || 0), 0);
+    const totalViews = posts.reduce((acc, p) => acc + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0);
     const funnel = state.funnel || { linkClicks: 64, whatsappBookings: 19 };
-    const convRate = totalViews > 0 ? ((Number(funnel.whatsappBookings || 0) / totalViews) * 100).toFixed(2) : "0.00";
+    const bookingsGot = Number(funnel.whatsappBookings || state.business.bookingCount || 8);
     const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Módulo 4 · Conversión y retorno de inversión</p>
-          <h1>Embudo de vistas a citas</h1>
+          <p class="eyebrow">Resultados reales de tu contenido</p>
+          <h1>Vistas y citas conseguidas</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" data-nav="bio">Ver mi Link-in-Bio ↗</button>
-          <button class="cta" type="button" id="btn-seg-save-top">Guardar métricas</button>
         </div>
       </div>
 
-      <section class="funnel-grid">
-        <div class="funnel-step">
-          <span class="lbl">1 · Vistas en redes</span>
-          <span class="funnel-num">${totalViews.toLocaleString("es-EC")}</span>
-          <span class="hint">Personas alcanzadas</span>
+      <section class="bt-simple-metrics">
+        <div class="bt-metric-big">
+          <span class="bt-kpi-ico lv" style="width:56px;height:56px;font-size:24px">👀</span>
+          <div>
+            <span class="lbl" style="font-size:12px">Vistas totales este mes</span>
+            <div class="bt-metric-big-val">${totalViews.toLocaleString("es-EC")}</div>
+            <span class="hint">Personas que vieron tus publicaciones</span>
+          </div>
         </div>
-        <div class="funnel-step blue">
-          <span class="lbl">2 · Clics Link-in-Bio</span>
-          <span class="funnel-num">${Number(funnel.linkClicks || 0)}</span>
-          <span class="hint">Entraron a tu perfil</span>
-        </div>
-        <div class="funnel-step lav">
-          <span class="lbl">3 · Citas WhatsApp</span>
-          <span class="funnel-num">${Number(funnel.whatsappBookings || 0)}</span>
-          <span class="hint">Clics para agendar</span>
-        </div>
-        <div class="funnel-step pink">
-          <span class="lbl">4 · Conversión real</span>
-          <span class="funnel-num">${convRate}%</span>
-          <span class="hint">De vistas a citas</span>
+        <div class="bt-metric-big rose">
+          <span class="bt-kpi-ico pk" style="width:56px;height:56px;font-size:24px">🗓️</span>
+          <div>
+            <span class="lbl" style="font-size:12px">Citas conseguidas</span>
+            <div class="bt-metric-big-val">${bookingsGot}</div>
+            <span class="hint">Reservas iniciadas desde redes y Link-in-Bio</span>
+          </div>
         </div>
       </section>
 
       <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
         <div>
           <h3 style="margin:0 0 4px">Tu enlace Link-in-Bio para Instagram y TikTok</h3>
-          <p class="hint" style="margin:0">Pégalo en tu biografía para convertir seguidores en citas por WhatsApp: <code>${escapeHtml(bioUrl)}</code></p>
+          <p class="hint" style="margin:0">Pégalo en tu biografía para recibir citas por WhatsApp: <code>${escapeHtml(bioUrl)}</code></p>
         </div>
         <div class="acts">
-          <button type="button" class="cta ghost sm" id="btn-seg-copy-bio">Copiar Link-in-Bio</button>
+          <button type="button" class="cta ghost sm" id="btn-seg-copy-bio">Copiar enlace</button>
           <button type="button" class="cta sm" data-nav="bio">Abrir vista previa</button>
         </div>
       </section>
 
-      <section class="cols">
-        <div class="card" style="display:flex;flex-direction:column;gap:16px">
-          <div class="row">
-            <h3 style="margin:0">Métricas y conversiones</h3>
-            ${selectedPost ? `
-              <select id="seg-post-select" style="width:auto;max-width:260px;height:40px">
-                ${posts.map((p) => `<option value="${p.id}" ${p.id === selectedPost.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
-              </select>
-            ` : ""}
-          </div>
-          <div class="grid3" style="margin-top:0">
-            <label>Alcance<input type="number" id="seg-reach" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.reach ?? "")}"></label>
-            <label>Interacciones<input type="number" id="seg-interactions" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.interactions ?? "")}"></label>
-            <label>Visualizaciones<input type="number" id="seg-views" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.views ?? "")}"></label>
-            <label>Nuevos seguidores<input type="number" id="seg-followers" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.newFollowers ?? "")}"></label>
-            <label>Clics Link-in-Bio (mes)<input type="number" id="seg-funnel-clicks" value="${Number(funnel.linkClicks || 0)}"></label>
-            <label>Citas WhatsApp (mes)<input type="number" id="seg-funnel-bookings" value="${Number(funnel.whatsappBookings || 0)}"></label>
-          </div>
-          <div class="acts">
-            <button class="cta" type="button" id="btn-seg-save">Guardar métricas</button>
-            <button class="cta ghost" type="button" id="btn-seg-export">Exportar CSV</button>
-          </div>
+      <section class="card" style="display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap">
+        <label style="flex:1;min-width:180px">Actualizar vistas totales
+          <input type="number" id="seg-views-total" value="${totalViews}" min="0" style="margin-top:6px">
+        </label>
+        <label style="flex:1;min-width:180px">Actualizar citas conseguidas
+          <input type="number" id="seg-bookings-total" value="${bookingsGot}" min="0" style="margin-top:6px">
+        </label>
+        <div class="acts">
+          <button class="cta sm" type="button" id="btn-seg-save">Guardar</button>
+          <button class="cta ghost sm" type="button" id="btn-seg-save-top" style="display:none"></button>
+          <button class="cta ghost sm" type="button" id="btn-seg-export" style="display:none"></button>
         </div>
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <h3>Cumplimiento del calendario</h3>
-          <p class="lead">${publishedCount} de ${Math.max(totalDue, publishedCount)} publicaciones realizadas</p>
-          <div class="pb"><i style="width:${pct}%"></i></div>
-          <div class="kv"><span>Alcance acumulado</span><span>${totalReach.toLocaleString("es-EC")}</span></div>
-          <div class="kv"><span>Interacciones totales</span><span>${totalInteractions.toLocaleString("es-EC")}</span></div>
-          <div class="kv"><span>Publicaciones con métricas</span><span>${posts.filter((p) => p.metricsRegistered).length} de ${posts.length}</span></div>
-        </div>
-      </section>
-      <section class="card">
-        <h3>Publicaciones del mes</h3>
-        <table class="tbl">
-          <thead>
-            <tr><th>Fecha</th><th>Publicación</th><th>Estado</th><th>Métricas</th><th>Acciones</th></tr>
-          </thead>
-          <tbody>
-            ${posts.map((p) => `
-              <tr class="row-click ${selectedPost && p.id === selectedPost.id ? "row-sel" : ""}" data-seg-row="${p.id}">
-                <td>${p.day} ${escapeHtml(plan.shortMonth)}</td>
-                <td>${escapeHtml(p.title)}</td>
-                <td>
-                  <button type="button" class="chip ${p.status === "Publicada" ? "ok" : "pend"}" data-seg-toggle="${p.id}" style="cursor:pointer" title="Clic para cambiar estado">
-                    ${escapeHtml(p.status)}
-                  </button>
-                </td>
-                <td>${p.metricsRegistered ? `Registrada (${Number(p.metrics.reach || 0)} alc.)` : p.status === "Publicada" ? "Pendiente" : "—"}</td>
-                <td>
-                  <button type="button" class="small-link" data-seg-open-gen="${p.id}">Abrir en generador</button>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
       </section>
     `;
   }
@@ -4444,28 +4325,33 @@
 
   function renderMiEstrategia() {
     const sub = state.ui.strategySubTab || "estrategia";
-    const tabs = [
-      { id: "estrategia", label: "Estrategia y tendencias" },
-      { id: "diagnostico", label: "Diagnóstico y competencia" },
-      { id: "lineas", label: "Líneas temáticas" }
-    ];
-    const subBody = sub === "diagnostico" ? renderDiagnostico() : sub === "lineas" ? renderLineas() : renderEstrategia();
-    return `
-      <div class="subtabs">
-        ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-strat-subtab="${t.id}">${t.label}</button>`).join("")}
-      </div>
-      ${subBody}
-    `;
+    if (sub === "diagnostico") {
+      return `
+        <div style="margin-bottom:-12px">
+          <button type="button" class="cta ghost sm" data-strat-subtab="estrategia">← Volver a Mi Estrategia</button>
+        </div>
+        ${renderDiagnostico()}
+      `;
+    }
+    if (sub === "lineas") {
+      return `
+        <div style="margin-bottom:-12px">
+          <button type="button" class="cta ghost sm" data-strat-subtab="estrategia">← Volver a Mi Estrategia</button>
+        </div>
+        ${renderLineas()}
+      `;
+    }
+    return renderEstrategia();
   }
 
   function renderHerramientas() {
     const sub = state.ui.toolsSubTab || "activos";
+    if (sub === "historial") return renderHistorial();
     const tabs = [
-      { id: "activos", label: "Almacén y plantillas" },
-      { id: "seguimiento", label: "Conversión y citas" },
-      { id: "historial", label: "Historial de planes" }
+      { id: "activos", label: "Almacén visual" },
+      { id: "seguimiento", label: "Vistas y citas" }
     ];
-    const subBody = sub === "seguimiento" ? renderSeguimiento() : sub === "historial" ? renderHistorial() : renderActivos();
+    const subBody = sub === "seguimiento" ? renderSeguimiento() : renderActivos();
     return `
       <div class="subtabs">
         ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-tools-subtab="${t.id}">${t.label}</button>`).join("")}
@@ -5612,6 +5498,18 @@
       });
     });
 
+    document.querySelectorAll("[data-bento-expand]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const id = row.getAttribute("data-bento-expand");
+        state.ui.expandedLineId = state.ui.expandedLineId === id ? null : id;
+        render();
+      });
+    });
+
+    const addBentoBtn = document.getElementById("btn-add-line-bento");
+    if (addBentoBtn) addBentoBtn.addEventListener("click", openNewLineModal);
+    bindLineCardActions();
+
     document.querySelectorAll("[data-use-trend]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-use-trend"));
@@ -5722,9 +5620,55 @@
     });
   }
 
-  function bindLineasEvents() {
+  function openNewLineModal() {
+    openModal("Nueva línea temática", `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <label class="f">Nombre de la línea<input type="text" id="nl-title" placeholder="Ej. Preguntas frecuentes"></label>
+        <label class="f">Pilar
+          <select id="nl-pilar">
+            <option value="Educativo">Educativo</option>
+            <option value="Confianza">Confianza</option>
+            <option value="Entretenimiento">Entretenimiento</option>
+            <option value="Comercial">Comercial</option>
+          </select>
+        </label>
+        <label class="f">Ejemplo de idea<input type="text" id="nl-example" placeholder="Ej. ¿Cada cuánto conviene hidratar el cabello?"></label>
+        <label class="f">Frecuencia sugerida<input type="text" id="nl-freq" value="Cada 2 semanas"></label>
+        <div class="foot" style="margin-top:8px">
+          <button type="button" class="cta ghost sm" id="nl-cancel">Cancelar</button>
+          <button type="button" class="cta sm" id="nl-save">Agregar línea</button>
+        </div>
+      </div>
+    `, () => {
+      document.getElementById("nl-cancel").onclick = closeModal;
+      document.getElementById("nl-save").onclick = () => {
+        const title = document.getElementById("nl-title").value.trim();
+        if (!title) return showToast("Escribe un nombre para la línea");
+        const pilar = document.getElementById("nl-pilar").value;
+        const example = document.getElementById("nl-example").value.trim() || `Idea destacada sobre ${title}`;
+        const frequency = document.getElementById("nl-freq").value.trim() || "Cada 2 semanas";
+        state.thematicLines.push({
+          id: "l" + Date.now(),
+          title,
+          active: true,
+          pilar,
+          formats: ["Reel", "Carrusel"],
+          example,
+          frequency,
+          ideas: [example, `${title}: versión rápida en 15 segundos`, `${title}: errores frecuentes`]
+        });
+        saveState();
+        closeModal();
+        showToast(`Línea "${title}" agregada`);
+        render();
+      };
+    });
+  }
+
+  function bindLineCardActions() {
     document.querySelectorAll("[data-toggle-line]").forEach((sw) => {
-      sw.addEventListener("click", () => {
+      sw.addEventListener("click", (e) => {
+        e.stopPropagation();
         const id = sw.getAttribute("data-toggle-line");
         const line = state.thematicLines.find((l) => l.id === id);
         if (line) {
@@ -5736,59 +5680,9 @@
       });
     });
 
-    document.getElementById("btn-lines-gen-cal").addEventListener("click", () => {
-      buildCalendarFromLines(getActivePlan());
-      showToast("Calendario editorial actualizado con tus líneas activas");
-      navigate("calendario");
-    });
-
-    document.getElementById("btn-add-line").addEventListener("click", () => {
-      openModal("Nueva línea temática", `
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <label class="f">Nombre de la línea<input type="text" id="nl-title" placeholder="Ej. Preguntas frecuentes"></label>
-          <label class="f">Pilar
-            <select id="nl-pilar">
-              <option value="Educativo">Educativo</option>
-              <option value="Confianza">Confianza</option>
-              <option value="Entretenimiento">Entretenimiento</option>
-              <option value="Comercial">Comercial</option>
-            </select>
-          </label>
-          <label class="f">Ejemplo de idea<input type="text" id="nl-example" placeholder="Ej. ¿Cada cuánto conviene hidratar el cabello?"></label>
-          <label class="f">Frecuencia sugerida<input type="text" id="nl-freq" value="Cada 2 semanas"></label>
-          <div class="foot" style="margin-top:8px">
-            <button type="button" class="cta ghost sm" id="nl-cancel">Cancelar</button>
-            <button type="button" class="cta sm" id="nl-save">Agregar línea</button>
-          </div>
-        </div>
-      `, () => {
-        document.getElementById("nl-cancel").onclick = closeModal;
-        document.getElementById("nl-save").onclick = () => {
-          const title = document.getElementById("nl-title").value.trim();
-          if (!title) return showToast("Escribe un nombre para la línea");
-          const pilar = document.getElementById("nl-pilar").value;
-          const example = document.getElementById("nl-example").value.trim() || `Idea destacada sobre ${title}`;
-          const frequency = document.getElementById("nl-freq").value.trim() || "Cada 2 semanas";
-          state.thematicLines.push({
-            id: "l" + Date.now(),
-            title,
-            active: true,
-            pilar,
-            formats: ["Reel", "Carrusel"],
-            example,
-            frequency,
-            ideas: [example, `${title}: versión rápida en 15 segundos`, `${title}: errores frecuentes`]
-          });
-          saveState();
-          closeModal();
-          showToast(`Línea "${title}" agregada`);
-          render();
-        };
-      });
-    });
-
     document.querySelectorAll("[data-edit-line]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const line = state.thematicLines.find((l) => l.id === btn.getAttribute("data-edit-line"));
         if (!line) return;
         openModal(`Editar · ${line.title}`, `
@@ -5845,7 +5739,8 @@
     });
 
     document.querySelectorAll("[data-ideas-line]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const line = state.thematicLines.find((l) => l.id === btn.getAttribute("data-ideas-line"));
         if (!line) return;
         const ideas = line.ideas && line.ideas.length ? line.ideas : [line.example];
@@ -5884,6 +5779,18 @@
         });
       });
     });
+  }
+
+  function bindLineasEvents() {
+    bindLineCardActions();
+
+    document.getElementById("btn-lines-gen-cal").addEventListener("click", () => {
+      buildCalendarFromLines(getActivePlan());
+      showToast("Calendario editorial actualizado con tus líneas activas");
+      navigate("calendario");
+    });
+
+    document.getElementById("btn-add-line").addEventListener("click", openNewLineModal);
 
     document.querySelectorAll(".line-fmt").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -5925,13 +5832,14 @@
   function bindCalendarioEvents() {
     const plan = getActivePlan();
 
-    document.querySelectorAll("[data-cal-view]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.ui.calendarView = btn.getAttribute("data-cal-view") || "mes";
+    const toggleMonthBtn = document.getElementById("btn-cal-toggle-month");
+    if (toggleMonthBtn) {
+      toggleMonthBtn.addEventListener("click", () => {
+        state.ui.showFullMonthCal = !state.ui.showFullMonthCal;
         saveState();
         render();
       });
-    });
+    }
 
     document.querySelectorAll("[data-cal-cycle-wf]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -6309,6 +6217,15 @@
       });
     }
 
+    const copAdvBtn = document.getElementById("btn-cop-toggle-adv");
+    if (copAdvBtn) {
+      copAdvBtn.addEventListener("click", () => {
+        state.ui.copilotAdvancedOpen = !state.ui.copilotAdvancedOpen;
+        saveState();
+        render();
+      });
+    }
+
     document.getElementById("btn-gen-preview").addEventListener("click", () => {
       state.ui.showGeneratorPreview = !state.ui.showGeneratorPreview;
       saveState();
@@ -6585,22 +6502,19 @@
     }
 
     function saveMetrics() {
-      const post = plan.posts.find((p) => p.id === state.ui.selectedTrackingPostId);
-      if (post) {
-        const reach = Number(document.getElementById("seg-reach").value || 0);
-        const interactions = Number(document.getElementById("seg-interactions").value || 0);
-        const views = Number(document.getElementById("seg-views").value || 0);
-        const newFollowers = Number(document.getElementById("seg-followers").value || 0);
-        post.metrics = { reach, interactions, views, newFollowers };
-        post.metricsRegistered = true;
-        post.status = "Publicada";
+      const viewsVal = Number(document.getElementById("seg-views-total")?.value || 0);
+      const bookingsVal = Number(document.getElementById("seg-bookings-total")?.value || 0);
+      if (plan.posts[0]) {
+        plan.posts[0].metrics = plan.posts[0].metrics || {};
+        plan.posts[0].metrics.views = Math.max(0, viewsVal - plan.posts.slice(1).reduce((s, p) => s + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0));
       }
       state.funnel = {
-        linkClicks: Number(document.getElementById("seg-funnel-clicks")?.value ?? state.funnel?.linkClicks ?? 0),
-        whatsappBookings: Number(document.getElementById("seg-funnel-bookings")?.value ?? state.funnel?.whatsappBookings ?? 0)
+        linkClicks: Math.max(bookingsVal * 2, Number(state.funnel?.linkClicks || 64)),
+        whatsappBookings: bookingsVal
       };
+      state.business.bookingCount = bookingsVal;
       saveState();
-      showToast("Métricas y embudo guardados");
+      showToast("Vistas y citas actualizadas");
       render();
     }
 

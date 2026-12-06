@@ -2966,6 +2966,135 @@ body.dark .coupon-pill {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+.bt-goal-bar {
+  background: #FFFFFF;
+  border: 1.5px solid #EFE8F3;
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(96, 62, 128, 0.04);
+}
+.bt-goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bt-goal-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #F2ECF9;
+  overflow: hidden;
+}
+.bt-goal-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6F4CE0 0%, #DA62A5 100%);
+  transition: width 0.3s ease;
+}
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 18px;
+}
+.bento-span-7 { grid-column: span 7; }
+.bento-span-5 { grid-column: span 5; }
+.bento-span-6 { grid-column: span 6; }
+.bento-span-12 { grid-column: span 12; }
+.bento-lines-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bento-line-chip {
+  background: #FCF9FD;
+  border: 1.5px solid #EAE0F3;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.bento-line-chip.sel {
+  background: #FFFFFF;
+  border-color: #C4AFE6;
+}
+.bento-line-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bento-line-detail {
+  padding-top: 8px;
+  border-top: 1px dashed #E4D9F2;
+  font-size: 13px;
+  color: #554866;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bt-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.bt-gallery-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EFE8F3;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 22px rgba(96, 62, 128, 0.05);
+}
+.bt-gallery-img {
+  position: relative;
+  height: 220px;
+  background: #F4EEF8;
+}
+.bt-gallery-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bt-gallery-body {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.bt-simple-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.bt-metric-big {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FAF5FD 100%);
+  border: 1.5px solid #EAE0F3;
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 10px 26px rgba(96, 62, 128, 0.05);
+}
+.bt-metric-big.rose {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FDF2F7 100%);
+}
+.bt-metric-big-val {
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  color: #362149;
+  line-height: 1;
+}
 body.dark .shell {
   background: #17131E;
 }
@@ -3005,12 +3134,31 @@ body.dark .bt-post-foot,
 body.dark .bt-donut-hole span {
   color: #C3B5CE;
 }
+body.dark .bt-goal-bar,
+body.dark .bento-line-chip,
+body.dark .bento-line-chip.sel,
+body.dark .bt-gallery-card,
+body.dark .bt-metric-big,
+body.dark .bt-metric-big.rose {
+  background: #221B2B;
+  border-color: #3A304A;
+  color: #F3EEF6;
+}
+body.dark .bt-metric-big-val {
+  color: #F6F1FC;
+}
+body.dark .bt-goal-track {
+  background: #332844;
+}
 
 @media (max-width: 900px) {
-  .kpi-grid, .funnel-grid, .bt-kpi-row, .bt-week-cards, .bt-why-grid, .bt-week-cal-grid, .bt-copilot-config {
+  .kpi-grid, .funnel-grid, .bt-kpi-row, .bt-week-cards, .bt-why-grid, .bt-week-cal-grid, .bt-copilot-config, .bento-lines-grid, .bt-gallery-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .bt-opp-banner, .bt-home-grid, .bt-rec-meta {
+  .bento-span-7, .bento-span-5, .bento-span-6 {
+    grid-column: span 12;
+  }
+  .bt-opp-banner, .bt-home-grid, .bt-rec-meta, .bt-simple-metrics {
     grid-template-columns: 1fr;
   }
   .w-hero, .w-mockup-grid {
