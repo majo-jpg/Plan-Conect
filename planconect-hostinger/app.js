@@ -167,6 +167,286 @@
   const BRAND_TONES = ["Cercano", "Elegante", "Divertido", "Profesional"];
   const VISUAL_FORMATS = ["Reel", "Carrusel", "Historia", "Foto", "Video largo"];
 
+  const NICHE_PROFILES = {
+    salon: {
+      key: "salon",
+      label: "Salón de belleza",
+      servicesText: "Corte, balayage, colorimetría, hidratación profunda y peinados",
+      audienceText: "Mujeres que buscan un cabello sano, luminoso y asesoría personalizada",
+      servicesCatalog: [
+        { name: "Balayage + Hidratación profunda", price: "$65" },
+        { name: "Corte con diseño y styling", price: "$22" },
+        { name: "Botox / Recuperación capilar", price: "$38" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra transformaciones de color!",
+        desc: "Publica un antes y después de tus trabajos del salón. Este tipo de contenido genera gran interacción y reservas.",
+        img: "assets/salon.jpg",
+        title: "Transformación de color y brillo",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Mostrar resultados reales"
+      },
+      recommendations: [
+        { tag: "Transformaciones", what: "Antes y después de color / servicio estrella", why: "Prueba visual inmediata", outcome: "Atrae citas listas para agendar" },
+        { tag: "Educación", what: "Cuidado capilar en casa en 3 pasos simples", why: "Genera autoridad sin vender directo", outcome: "Alcance orgánico y confianza" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Transformación de color en 15 segundos.", frequency: "Cada 2 semanas", ideas: ["Antes y después de un corte con movimiento natural", "Transformación de color y balayage en 15 segundos", "Recuperación de hidratación profunda en cabello seco", "Cambio de look con luz natural sin filtro"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "3 cuidados del cabello después de teñirlo.", frequency: "Cada 2 semanas", ideas: ["3 cuidados del cabello después de teñirlo", "Cómo lavar tu cabello sin maltratar puntas", "Errores comunes al usar plancha o secadora", "Rutina semanal según tu tipo de fibra capilar"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Así preparamos tu diagnóstico capilar.", frequency: "Cada 2 semanas", ideas: ["Detrás de cámaras abriendo el salón", "Así preparamos el color exacto para tu tono de piel", "Cómo esterilizamos y preparamos cada estación", "Un día atendiendo cambios de look reales"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Opinión real de clienta feliz con su cabello.", frequency: "Cada 2 semanas", ideas: ["Reacción frente al espejo al ver su nuevo corte", "Por qué nuestras clientas vuelven cada mes", "Historia real: de cabello dañado a brillo espejo", "Pregunta rápida a clienta después del servicio"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Cupos limitados esta semana para hidratación.", frequency: "Al final del mes", ideas: ["Combo corte + hidratación esta semana", "Cupos disponibles para viernes y sábado", "Beneficio especial por reservar con anticipación", "Últimos espacios de la agenda del mes"] }
+      ],
+      hooks: ["¿Tu cabello pierde brillo rápido? Mira esto", "Así transformamos este look en el salón", "3 errores que resecan tus puntas sin darte cuenta"],
+      scripts: [
+        ["Escena 1 (0–3 s): Toma inicial del cabello antes del servicio bajo luz natural", "Escena 2 (3–10 s): Proceso de aplicación y cepillado en estación", "Escena 3 (10–15 s): Movimiento final y llamado a agendar por WhatsApp"],
+        ["Escena 1 (0–3 s): Primer plano haciendo una pregunta directa de cuidado capilar", "Escena 2 (3–9 s): Demostración práctica con 2 consejos simples", "Escena 3 (9–15 s): Invitación cercana a reservar valoración"]
+      ],
+      hashtags: ["#SalonDeBelleza", "#CabelloSano", "#Balayage", "#ColorCapilar"]
+    },
+    barberia: {
+      key: "barberia",
+      label: "Barbería",
+      servicesText: "Fade degradado, corte clásico, perfilado de barba y ritual de toalla caliente",
+      audienceText: "Hombres jóvenes y profesionales que cuidan su imagen y buscan precisión cada 15 días",
+      servicesCatalog: [
+        { name: "Corte Fade + Perfilado de barba", price: "$15" },
+        { name: "Corte clásico con tijera", price: "$10" },
+        { name: "Ritual toalla caliente + barba", price: "$12" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra un cambio con Fade limpio y barba!",
+        desc: "Los videos cortos de transición antes → después frente al espejo generan reservas rápidas entre hombres.",
+        img: "assets/salon.jpg",
+        title: "Transformación Fade + perfilado de barba",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Mostrar resultados reales"
+      },
+      recommendations: [
+        { tag: "Transformaciones", what: "Degradado Fade paso a paso con transición al beat", why: "Demuestra pulso y limpieza de navaja", outcome: "Atrae clientes nuevos a tu silla" },
+        { tag: "Cuidado masculino", what: "3 pasos para mantener la barba suave sin picazón", why: "Educa al cliente y vende tu servicio", outcome: "Más citas recurrentes cada 15 días" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Cambio completo de fade y barba en 15 segundos.", frequency: "Cada 2 semanas", ideas: ["Transformación mid-fade + perfilado con navaja", "Corte clásico adaptado al tipo de rostro", "Cambio total de imagen antes de una entrevista", "Detalle limpio en nuca y patillas con luz natural"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "Cómo peinar tu textura sin apelmazar el cabello.", frequency: "Cada 2 semanas", ideas: ["3 errores al rebajar tu barba en casa", "Cera vs pomada mate: cuál te conviene según tu pelo", "Cómo evitar irritación después del afeitado", "Cada cuántos días retocar un fade limpio"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Ritual de toalla caliente e higiene de navajas.", frequency: "Cada 2 semanas", ideas: ["Sonido ASMR de máquina, tijera y toalla caliente", "Desinfección de cuchillas antes de cada cliente", "El ambiente de nuestra barbería un viernes", "Cómo asesoramos tu corte según tu remolino"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Reacción real del cliente frente al espejo.", frequency: "Cada 2 semanas", ideas: ["La cara del cliente al ver el cambio en el espejo", "Por qué nos eligen cada 2 semanas", "Cliente fiel desde hace más de un año", "Resultado real sin filtros ni edición"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Combo Corte + Barba entre semana.", frequency: "Al final del mes", ideas: ["Promo Corte + Barba martes y miércoles", "Turnos disponibles para hoy por la tarde", "Paquete padre e hijo de fin de semana", "Agenda tu silla para lucir impecable"] }
+      ],
+      hooks: ["¿Tu fade pierde forma a los 4 días? Mira esto", "De corte crecido a degradado limpio en 15 s", "No cometas este error al perfilar tu barba"],
+      scripts: [
+        ["Escena 1 (0–3 s): Toma inicial del cabello y barba crecida en la silla", "Escena 2 (3–10 s): Detalle del degradado con máquina, navaja y toalla caliente", "Escena 3 (10–15 s): Giro al espejo mostrando el fade pulido + CTA WhatsApp"],
+        ["Escena 1 (0–3 s): Barbero frente a cámara dando tip directo de cuidado masculino", "Escena 2 (3–9 s): Demostración rápida aplicando pomada o aceite de barba", "Escena 3 (9–15 s): Invitación directa a reservar turno por WhatsApp"]
+      ],
+      hashtags: ["#Barberia", "#FadeLimpio", "#BarbaPerfecta", "#CorteMasculino"]
+    },
+    unas: {
+      key: "unas",
+      label: "Uñas acrílicas",
+      servicesText: "Uñas acrílicas, soft gel, semipermanente, nivelación y nail art personalizado",
+      audienceText: "Mujeres que buscan diseños elegantes, buena adhesión y durabilidad de 21 días",
+      servicesCatalog: [
+        { name: "Set Uñas Acrílicas / Soft Gel", price: "$28" },
+        { name: "Esmaltado semipermanente + spa", price: "$16" },
+        { name: "Retoque y nivelación", price: "$18" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra diseños reales y durabilidad!",
+        desc: "Las clientas comparan acabado de cutícula antes de agendar: un antes y después en macro acelera consultas.",
+        img: "assets/nails.jpg",
+        title: "Transformación de uñas antes y después",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Mostrar resultados reales"
+      },
+      recommendations: [
+        { tag: "Transformaciones", what: "Antes y después en macro de acrílicas / soft gel", why: "Elimina dudas de acabado y cutícula", outcome: "Más consultas por WhatsApp" },
+        { tag: "Educación", what: "3 cuidados para que duren 21 días intactas", why: "Posiciona tu criterio profesional", outcome: "Guardados y clientas fieles" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Set almendra paso a paso con acabado limpio.", frequency: "Cada 2 semanas", ideas: ["Antes (después de 25 días) → después con set nuevo", "Transformación de uña mordida con acrílico", "¿Cuál set elegirías? 3 diseños tendencia en mano", "Plano macro mostrando sellado perfecto de cutícula"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "3 hábitos para que tus uñas duren más de 3 semanas.", frequency: "Cada 2 semanas", ideas: ["Por qué NO debes arrancarte el semipermanente", "Cómo hidratar tu cutícula en 30 segundos al día", "Guía de largos ideales según tu trabajo diario", "Cada cuánto hacer tu retoque para cuidar tu uña natural"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Esterilización de herramientas y pinceles.", frequency: "Cada 2 semanas", ideas: ["Así desinfectamos cada fresa y herramienta", "El proceso relajante del limado y brillo final", "Preparando la mesa para la primera cita del día", "Mezclando tonos pastel personalizados"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Mira cómo regresaron sus uñas intactas a los 22 días.", frequency: "Cada 2 semanas", ideas: ["Retorno intacto a los 21 días sin levantamientos", "Mensaje real de clienta estrenando su set", "Clienta eligiendo tono en el muestrario", "Resultado final bajo luz natural"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Cupos libres para manicure esta semana.", frequency: "Al final del mes", ideas: ["Agenda abierta para sets de temporada", "Combo manicure + pedicure relajante", "Espacios disponibles para mañana", "Reserva tu diseño favorito por WhatsApp"] }
+      ],
+      hooks: ["¿Se te levantan las uñas antes de los 15 días?", "Mira este set después de 24 días intacto", "3 tonos que combinan con todo este mes"],
+      scripts: [
+        ["Escena 1 (0–3 s): Plano macro de las uñas naturales o retoque inicial", "Escena 2 (3–10 s): Preparación de cutícula, aplicación y detalle del brillo", "Escena 3 (10–15 s): Mano terminada bajo luz natural + llamado a agendar cita"],
+        ["Escena 1 (0–3 s): Pregunta directa mostrando un error común al usar uñas acrílicas", "Escena 2 (3–9 s): Explicación breve de cómo cuidarlas en casa", "Escena 3 (9–15 s): Invitación a consultar diseños y cupos por WhatsApp"]
+      ],
+      hashtags: ["#UnasAcrilicas", "#NailArt", "#ManicurePro", "#SoftGel"]
+    },
+    pestanas: {
+      key: "pestanas",
+      label: "Pestañas y cejas",
+      servicesText: "Lifting de pestañas, extensiones pelo a pelo, diseño y laminado de cejas",
+      audienceText: "Mujeres que quieren despertar listas con una mirada natural y expresiva",
+      servicesCatalog: [
+        { name: "Extensiones pelo a pelo efecto natural", price: "$35" },
+        { name: "Lifting + tinte de pestañas", price: "$25" },
+        { name: "Diseño y laminado de cejas", price: "$20" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra el efecto natural paso a paso!",
+        desc: "Un video corto de lifting o extensiones genera alta confianza en clientas que reservan por primera vez.",
+        img: "assets/lashes.jpg",
+        title: "Resultado real de lifting de pestañas",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Generar confianza"
+      },
+      recommendations: [
+        { tag: "Transformaciones", what: "Antes y después de mirada con efecto rímel natural", why: "Muestra simetría y suavidad sin exagerar", outcome: "Genera confianza en primerizas" },
+        { tag: "Educación", what: "3 cosas que arruinan tu lifting en las primeras 24 h", why: "Evita errores post-cita y educa", outcome: "Más guardados y retención" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Mirada renovada con efecto rímel sin pesadez.", frequency: "Cada 2 semanas", ideas: ["Antes y después de lifting con queratina", "Efecto rímel vs volumen tecnológico: cuál elegir", "Diseño de cejas según la forma de tu rostro", "Apertura de ojo al terminar la sesión"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "Cómo lavar tus extensiones sin que se caigan.", frequency: "Cada 2 semanas", ideas: ["3 cosas que debes evitar las primeras 24 horas", "Cómo usar lash shampoo paso a paso", "Por qué NO debes rizar tus extensiones", "Cuándo hacer tu retoque de pestañas"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Mapeo personalizado según tu ojo.", frequency: "Cada 2 semanas", ideas: ["Cómo diseñamos el mapping antes de empezar", "Ambiente tranquilo y camilla cómoda en el estudio", "Desinfección de pinzas entre cada cita", "Cepillado final ASMR de pestañas"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Clienta feliz ahorrando 20 minutos cada mañana.", frequency: "Cada 2 semanas", ideas: ["Reacción al abrir los ojos y verse al espejo", "Audio real de clienta después de 3 semanas", "Cómo luce el laminado de cejas al despertar", "Testimonio de primera experiencia sin ardor"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Combo Cejas + Lifting esta semana.", frequency: "Al final del mes", ideas: ["Combo mirada perfecta (cejas + lifting)", "Últimos cupos disponibles de la semana", "Precio especial en tu primer retoque", "Reserva tu hora por WhatsApp"] }
+      ],
+      hooks: ["3 cosas que arruinan tu lifting en las primeras 24 h", "¿Efecto natural o volumen? Mira la diferencia", "Ahorra 20 minutos cada mañana con esta mirada"],
+      scripts: [
+        ["Escena 1 (0–3 s): Toma cercana del ojo antes de iniciar el diseño", "Escena 2 (3–10 s): Proceso cuidadoso de mapeo, cepillado y detalle", "Escena 3 (10–15 s): Resultado abriendo los ojos + llamado a reservar"],
+        ["Escena 1 (0–3 s): Tip directo cepillando unas pestañas frente a cámara", "Escena 2 (3–9 s): 2 reglas de cuidado diario en casa", "Escena 3 (9–15 s): Invitación a agendar valoración por WhatsApp"]
+      ],
+      hashtags: ["#Pestanas", "#LiftingDePestanas", "#LaminadoDeCejas", "#MiradaNatural"]
+    },
+    skincare: {
+      key: "skincare",
+      label: "Skincare y faciales",
+      servicesText: "Limpieza facial profunda, hidratación glow, peeling suave y dermaplaning",
+      audienceText: "Personas que buscan una piel luminosa, limpia y sin irritaciones",
+      servicesCatalog: [
+        { name: "Limpieza facial profunda + alta frecuencia", price: "$32" },
+        { name: "Facial Hidratación Glow", price: "$40" },
+        { name: "Evaluación de piel + rutina", price: "$18" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Comparte 3 cuidados que prolongan el glow!",
+        desc: "Los carruseles educativos logran más guardados y te posicionan como especialista de piel.",
+        img: "assets/skincare.jpg",
+        title: "3 pasos para cuidar tu piel en casa",
+        format: "Carrusel",
+        line: "Cuidado en casa",
+        objective: "Educar y posicionar"
+      },
+      recommendations: [
+        { tag: "Educación", what: "Rutina de 3 pasos esenciales según tu tipo de piel", why: "Resuelve confusiones sobre activos", outcome: "Más guardados y consultas" },
+        { tag: "Resultados", what: "Piel antes y después de una limpieza profunda sin rojez", why: "Da seguridad sobre tu técnica", outcome: "Reservas de primer facial" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Brillo saludable al terminar una limpieza facial.", frequency: "Cada 2 semanas", ideas: ["Piel luminosa después de limpieza profunda", "Textura de poros antes y después de hidratación", "Resultado real sin filtros de piel glow", "Cómo cambia tu maquillaje tras un facial"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "3 pasos mínimos para cuidar tu rostro cada mañana.", frequency: "Cada 2 semanas", ideas: ["Orden correcto: limpiador, sérum y protector solar", "Mitos sobre piel grasa y la hidratación", "Por qué no debes mezclar demasiados ácidos", "Cada cuánto hacerte limpieza profunda en cabina"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Texturas y mascarilla calmante en cabina.", frequency: "Cada 2 semanas", ideas: ["ASMR aplicando mascarilla hidroplástica", "Diagnóstico de piel con lámpara en cabina", "Preparando la camilla para una sesión relajante", "Qué incluye nuestra limpieza profunda paso a paso"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Opinión de paciente sintiendo la piel fresca.", frequency: "Cada 2 semanas", ideas: ["Cómo sintió su piel al salir de cabina", "Progreso real de rutina constante en 30 días", "Reseña de primera limpieza sin dolor", "Por qué recomienda nuestra cabina"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Agenda de limpiezas faciales abierta.", frequency: "Al final del mes", ideas: ["Pack limpieza + hidratación de temporada", "Cupos de cabina disponibles esta semana", "Diagnóstico incluido al reservar tu facial", "Separa tu sesión por WhatsApp"] }
+      ],
+      hooks: ["El orden correcto de tu rutina de día en 15 s", "¿Piel tirante después de lavarla? Cambia esto", "Mira este brillo natural tras un facial calmante"],
+      scripts: [
+        ["Escena 1 (0–3 s): Plano detalle de textura del rostro o suero calmante", "Escena 2 (3–10 s): Aplicación en cabina con vapor suave o mascarilla", "Escena 3 (10–15 s): Piel hidratada bajo luz natural + CTA WhatsApp"],
+        ["Escena 1 (0–3 s): Pregunta directa sobre un error de skincare diario", "Escena 2 (3–9 s): Solución en 3 pasos fáciles de aplicar", "Escena 3 (9–15 s): Invitación a agendar evaluación de piel"]
+      ],
+      hashtags: ["#Skincare", "#LimpiezaFacial", "#PielGlow", "#CuidadoFacial"]
+    },
+    maquillaje: {
+      key: "maquillaje",
+      label: "Maquillaje",
+      servicesText: "Maquillaje social, novias, piel blindada, asesoría y automaquillaje",
+      audienceText: "Mujeres con eventos, graduaciones o bodas que buscan duración y acabado natural",
+      servicesCatalog: [
+        { name: "Maquillaje social + pestañas", price: "$45" },
+        { name: "Prueba + Maquillaje de novia", price: "$110" },
+        { name: "Clase de automaquillaje 1 a 1", price: "$55" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra piel luminosa y larga duración!",
+        desc: "Las clientas con eventos buscan maquillaje que resista calor y fotos sin verse pesado.",
+        img: "assets/skincare.jpg",
+        title: "Piel blindada y luminosa paso a paso",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Mostrar resultados reales"
+      },
+      recommendations: [
+        { tag: "Transformaciones", what: "Transición glam para evento sin filtro", why: "Demuestra técnica en piel real", outcome: "Reservas para fines de semana" },
+        { tag: "Educación", what: "Cómo preparar tu piel antes de maquillarte", why: "Evita que la base se cuartee", outcome: "Autoridad y clases de automaquillaje" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "Maquillaje social elegante de larga duración.", frequency: "Cada 2 semanas", ideas: ["Transición natural → glam para invitada de boda", "Piel blindada prueba de agua y calor", "Delineado suave que levanta la mirada", "Acabado real frente a cámara sin filtro"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "3 pasos antes de la base para evitar grietas.", frequency: "Cada 2 semanas", ideas: ["Cómo preparar el rostro antes del maquillaje", "Errores comunes al sellar el corrector", "Qué brochas necesitas realmente en tu cosmetiquera", "Cómo elegir el tono de rubor que ilumina"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Higiene total en brochas y maletín pro.", frequency: "Cada 2 semanas", ideas: ["Desinfección de brochas entre cada clienta", "Preparando el maletín para una novia", "Escogiendo labiales según el vestido del evento", "Un sábado maquillando desde temprano"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Foto de clienta tras 10 horas de fiesta intacta.", frequency: "Cada 2 semanas", ideas: ["Cómo lucía el maquillaje después de 10 horas", "Reacción de novia al verse lista", "Mensaje de clienta agradeciendo la duración", "Opinión sobre clase de automaquillaje"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Fechas abiertas para eventos y graduaciones.", frequency: "Al final del mes", ideas: ["Agenda abierta para eventos del próximo mes", "Paquetes especiales para graduaciones", "Cupos de fin de semana disponibles", "Reserva tu fecha por WhatsApp"] }
+      ],
+      hooks: ["¿Tu base se cuartea a las 2 horas? Mira esto", "Así preparamos una piel blindada para evento", "Transformación glam sin perder naturalidad"],
+      scripts: [
+        ["Escena 1 (0–3 s): Piel preparada antes del maquillaje con gancho en pantalla", "Escena 2 (3–10 s): Aplicación de base ligera, ojos y toque de iluminador", "Escena 3 (10–15 s): Transición al look terminado + CTA fechas disponibles"],
+        ["Escena 1 (0–3 s): Brocha o producto en mano resolviendo duda rápida", "Escena 2 (3–9 s): Truco práctico aplicable en casa", "Escena 3 (9–15 s): Invitación a agendar maquillaje o clase personalizada"]
+      ],
+      hashtags: ["#MaquillajeProfesional", "#PielBlindada", "#MaquillajeEventos", "#BeautyMakeup"]
+    },
+    spa: {
+      key: "spa",
+      label: "Spa",
+      servicesText: "Masajes relajantes, rituales corporales, aromaterapia y circuito bienestar",
+      audienceText: "Personas que buscan desconectarse del estrés, aliviar tensión y regalar bienestar",
+      servicesCatalog: [
+        { name: "Masaje relajante + aromaterapia 60 min", price: "$40" },
+        { name: "Ritual Spa en pareja o amigas", price: "$75" },
+        { name: "Exfoliación e hidratación corporal", price: "$38" }
+      ],
+      opportunity: {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra la experiencia sensorial del spa!",
+        desc: "Videos calmos con iluminación cálida y aceites transmiten paz e impulsan tarjetas de regalo y citas.",
+        img: "assets/skincare.jpg",
+        title: "Recorrido sensorial por tu sesión de spa",
+        format: "Reel",
+        line: "Detrás de cámaras",
+        objective: "Generar confianza"
+      },
+      recommendations: [
+        { tag: "Experiencia", what: "Video ASMR preparando la cabina con aceites y toallas", why: "Hace sentir la calma antes de ir", outcome: "Reservas de descanso y regalos" },
+        { tag: "Bienestar", what: "Señales de que tu espalda pide un masaje descontracturante", why: "Conecta con dolores cotidianos reales", outcome: "Consultas inmediatas por WhatsApp" }
+      ],
+      lines: [
+        { id: "l1", title: "Antes y después", active: true, pilar: "Confianza", formats: ["Reel", "Foto"], example: "De estrés acumulado a calma total en 60 minutos.", frequency: "Cada 2 semanas", ideas: ["Antes y después de tensión cervical y postura", "Luminosidad tras exfoliación corporal", "El ritual completo de pies a cabeza", "Qué incluye una tarde de desconexión"] },
+        { id: "l2", title: "Cuidado en casa", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: "3 estiramientos breves tras jornada en computadora.", frequency: "Cada 2 semanas", ideas: ["3 señales de que necesitas un masaje ya", "Beneficios de la aromaterapia antes de dormir", "Diferencia entre masaje relajante y descontracturante", "Cómo prolongar el descanso después de tu sesión"] },
+        { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Entretenimiento", formats: ["Reel", "Historia"], example: "Preparando velas, música y aceites esenciales.", frequency: "Cada 2 semanas", ideas: ["ASMR sirviendo aceites tibios y té herbal", "Cómo preparamos la cabina para tu llegada", "Conoce al equipo terapéutico de nuestro spa", "Un vistazo al ambiente tranquilo del lugar"] },
+        { id: "l4", title: "Testimonios", active: true, pilar: "Confianza", formats: ["Historia", "Foto"], example: "Reseña real después de un ritual en pareja.", frequency: "Cada 2 semanas", ideas: ["Qué dicen quienes reciben una gift card", "Opinión tras primera sesión descontracturante", "Por qué las amigas eligen venir juntas", "Testimonio breve saliendo renovada"] },
+        { id: "l5", title: "Promociones", active: false, pilar: "Comercial", formats: ["Historia", "Foto"], example: "Gift cards y rituales de descanso disponibles.", frequency: "Al final del mes", ideas: ["Tarjetas de regalo listas para sorprender", "Espacios disponibles esta semana", "Ritual especial de fin de semana", "Reserva tu hora de descanso por WhatsApp"] }
+      ],
+      hooks: ["3 señales de que tu cuerpo pide desconexión", "Tómate 15 segundos para respirar viendo esto", "El regalo perfecto para alguien que no descansa"],
+      scripts: [
+        ["Escena 1 (0–3 s): Toma cálida preparando velas y aceites en cabina", "Escena 2 (3–10 s): Secuencia relajante del ritual terapéutico", "Escena 3 (10–15 s): Infusión final e invitación a reservar por WhatsApp"],
+        ["Escena 1 (0–3 s): Pregunta directa sobre tensión en cuello o espalda", "Escena 2 (3–9 s): Recomendación breve de bienestar", "Escena 3 (9–15 s): Llamado calmo a consultar horarios disponibles"]
+      ],
+      hashtags: ["#SpaBienestar", "#MasajeRelajante", "#Aromaterapia", "#TiempoParaTi"]
+    }
+  };
+
+  function getNicheProfile(bizType) {
+    const t = (bizType || "").toLowerCase();
+    if (t.includes("barber")) return NICHE_PROFILES.barberia;
+    if (t.includes("uña") || t.includes("manic")) return NICHE_PROFILES.unas;
+    if (t.includes("pestaña") || t.includes("ceja") || t.includes("lash")) return NICHE_PROFILES.pestanas;
+    if (t.includes("skin") || t.includes("facial")) return NICHE_PROFILES.skincare;
+    if (t.includes("maquill")) return NICHE_PROFILES.maquillaje;
+    if (t.includes("spa")) return NICHE_PROFILES.spa;
+    return NICHE_PROFILES.salon;
+  }
+
   function computeStrategyMix(biz) {
     const goal = (biz?.monthlyGoal || "").toLowerCase();
     const tier = (biz?.priceTier || "Medio").toLowerCase();
@@ -241,8 +521,10 @@
     const type = (biz?.type || "Belleza").toLowerCase();
     const base = type.includes("uña") ? ["Uñas", "Manicure", "NailArt"]
       : type.includes("barber") ? ["Barberia", "Fade", "CorteMasculino"]
-      : type.includes("pestaña") ? ["Pestañas", "LiftingDePestañas", "CejasPerfectas"]
-      : type.includes("skin") ? ["Skincare", "LimpiezaFacial", "PielGlow"]
+      : type.includes("pestaña") || type.includes("ceja") ? ["Pestañas", "LiftingDePestañas", "CejasPerfectas"]
+      : type.includes("skin") || type.includes("facial") ? ["Skincare", "LimpiezaFacial", "PielGlow"]
+      : type.includes("maquill") ? ["MaquillajePro", "PielBlindada", "MaquillajeEventos"]
+      : type.includes("spa") ? ["SpaBienestar", "MasajeRelajante", "Aromaterapia"]
       : ["Peluqueria", "CabelloSano", "SalonDeBelleza"];
     const cityTag = cleanCity || "Ecuador";
     return [
@@ -311,53 +593,7 @@
   }
 
   function getWeeklyOpportunity(biz) {
-    const type = (biz?.type || "Salón de belleza").toLowerCase();
-    if (type.includes("uña")) {
-      return {
-        tag: "Una oportunidad para esta semana",
-        headline: "¡Muestra diseños reales y durabilidad!",
-        desc: "Las clientas comparan antes de agendar: un antes y después de tus uñas acelera consultas por WhatsApp.",
-        img: "assets/nails.jpg",
-        title: "Transformación de uñas antes y después",
-        format: "Reel",
-        line: "Antes y después",
-        objective: "Mostrar resultados reales"
-      };
-    }
-    if (type.includes("pestaña")) {
-      return {
-        tag: "Una oportunidad para esta semana",
-        headline: "¡Muestra el efecto natural paso a paso!",
-        desc: "Un video corto de lifting o extensiones genera alta confianza en clientas que reservan por primera vez.",
-        img: "assets/lashes.jpg",
-        title: "Resultado real de lifting de pestañas",
-        format: "Reel",
-        line: "Antes y después",
-        objective: "Generar confianza"
-      };
-    }
-    if (type.includes("skin")) {
-      return {
-        tag: "Una oportunidad para esta semana",
-        headline: "¡Comparte 3 cuidados que prolongan el glow!",
-        desc: "Los carruseles educativos logran más guardados y te posicionan como especialista de confianza.",
-        img: "assets/skincare.jpg",
-        title: "3 pasos para cuidar tu piel en casa",
-        format: "Carrusel",
-        line: "Cuidado en casa",
-        objective: "Educar y posicionar"
-      };
-    }
-    return {
-      tag: "Una oportunidad para esta semana",
-      headline: "¡Muestra transformaciones de color!",
-      desc: "Publica un antes y después de tus trabajos del salón. Este tipo de contenido genera gran interacción y reservas.",
-      img: "assets/salon.jpg",
-      title: "Transformación de color y brillo",
-      format: "Reel",
-      line: "Antes y después",
-      objective: "Mostrar resultados reales"
-    };
+    return getNicheProfile(biz?.type).opportunity;
   }
 
   function getRecommendedPostingWindow(post) {
@@ -1542,7 +1778,8 @@
 
   function regenerateDiagnosisFromBusiness() {
     const b = state.business;
-    const servicesList = b.services ? b.services : "servicios principales del negocio";
+    const np = getNicheProfile(b.type);
+    const servicesList = b.services ? b.services : np.servicesText;
     const netText = b.networks.length ? b.networks.join(", ") : "Instagram y WhatsApp";
     state.diagnosis.caracteristicas = [
       `${b.type} con atención cercana`,
@@ -1550,7 +1787,7 @@
       `Ubicado en ${b.location || "Tu ciudad"}`
     ];
     state.diagnosis.publico = [
-      b.audience || "Mujeres y familias de la zona",
+      b.audience || np.audienceText,
       `Interesados en ${b.type.toLowerCase()}`,
       `Buscan reservar por ${b.bookingChannel || "WhatsApp"}`
     ];
@@ -1561,18 +1798,44 @@
     ];
     state.diagnosis.diferenciadores = [
       `Tono ${b.tones.join(" y ").toLowerCase() || "cercano"} en cada interacción`,
-      "Experiencia y calidez del equipo",
+      `Especialidad en ${np.label.toLowerCase()}`,
       `Ubicación conveniente en ${b.location || "la zona"}`
     ];
     state.diagnosis.oportunidades = [
-      "Transformaciones antes y después",
-      "Consejos prácticos de cuidado en casa",
+      np.recommendations[0]?.what || "Transformaciones antes y después",
+      np.recommendations[1]?.what || "Consejos prácticos de cuidado en casa",
       "Testimonios de clientes satisfechos"
     ];
   }
 
+  function applyNicheToWorkspace(overwriteDefaults = true) {
+    const b = state.business;
+    const np = getNicheProfile(b.type);
+    if (overwriteDefaults || !b.services) b.services = np.servicesText;
+    if (overwriteDefaults || !b.audience) b.audience = np.audienceText;
+    b.servicesCatalog = np.servicesCatalog.map((s) => ({ ...s }));
+    state.thematicLines = np.lines.map((l) => ({
+      ...l,
+      formats: [...l.formats],
+      ideas: [...l.ideas]
+    }));
+    state.strategy.objetivos = [
+      b.monthlyGoal || "Aumentar reservas cada semana",
+      `Convertir vistas de ${np.label.toLowerCase()} en citas por ${b.bookingChannel || "WhatsApp"}`,
+      `Posicionar a ${b.name} en ${b.location || "Tu ciudad"}`
+    ];
+    state.strategy.estrategias = [
+      np.recommendations[0]?.what || `Publicar transformaciones de ${np.label.toLowerCase()}`,
+      `Invitar a reservar por ${b.bookingChannel || "WhatsApp"} en cada publicación`,
+      np.recommendations[1]?.what || "Alternar consejos en casa con testimonios reales"
+    ];
+    regenerateDiagnosisFromBusiness();
+    buildCalendarFromLines(getActivePlan());
+  }
+
   function buildCalendarFromLines(targetPlan) {
     const plan = targetPlan || getActivePlan();
+    const np = getNicheProfile(state.business.type);
     const activeLines = state.thematicLines.filter((l) => l.active);
     const linesPool = activeLines.length ? activeLines : state.thematicLines;
     const selectedFormats = state.business.preferredFormats.length ? state.business.preferredFormats : ["Reel", "Carrusel", "Historia", "Foto"];
@@ -1604,6 +1867,8 @@
         const ideaTitle = (line.ideas && line.ideas[idx % line.ideas.length]) || line.example || line.title;
         const old = prevByDay[day];
         const weekday = getWeekdayName(plan, day);
+        const scriptSample = np.scripts[idx % np.scripts.length] || np.scripts[0];
+        const cleanTags = [...np.hashtags.slice(0, 3), `#${(state.business.location || "TuCiudad").replace(/\s+/g, "")}`].join(" ");
         return {
           id: old ? old.id : `p_${plan.id}_${day}`,
           day,
@@ -1613,21 +1878,21 @@
           network,
           line: line.title,
           objective: line.pilar === "Comercial" ? "Aumentar reservas" : line.pilar === "Educativo" ? "Educar a la audiencia" : "Generar confianza",
-          status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old ? old.status : "Pendiente"),
+          status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old ? old.status : "Programada"),
           isToday: day === plan.todayDay,
           metricsRegistered: old ? old.metricsRegistered : false,
           metrics: old ? old.metrics : { reach: "", interactions: "", views: "", newFollowers: "" },
           content: {
             idea: ideaTitle,
-            titulo: `${line.title}: ${ideaTitle}`,
-            copy: `En ${state.business.name} (${state.business.location}) queremos compartirte esto: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para más detalles.`,
+            titulo: np.hooks[idx % np.hooks.length] || `${line.title}: ${ideaTitle}`,
+            copy: `En ${state.business.name} (${np.label} en ${state.business.location}) te mostramos: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
             cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cita.`,
             guion: [
-              `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
-              `Escena 2 (3–10 s): Desarrollo práctico desde ${state.business.name}`,
-              `Escena 3 (10–15 s): Cierre cercano e invitación a reservar`
+              scriptSample[0] || `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
+              scriptSample[1] || `Escena 2 (3–10 s): Proceso real de ${np.label.toLowerCase()} en ${state.business.name}`,
+              scriptSample[2] || `Escena 3 (10–15 s): Resultado final e invitación a reservar`
             ],
-            hashtags: `#${state.business.name.replace(/\s+/g, "")} #${(state.business.location || "TuCiudad").replace(/\s+/g, "")} #${line.title.replace(/\s+/g, "")}`
+            hashtags: cleanTags
           }
         };
       });
@@ -2621,6 +2886,7 @@
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" id="btn-open-wizard">Asistente inicial</button>
+          <button class="cta ghost" type="button" id="btn-adapt-niche">✨ Adaptar generadores a mi rubro</button>
           <button class="cta" type="button" id="btn-save-business">Guardar cambios</button>
         </div>
       </div>
@@ -2818,16 +3084,7 @@
     const mix = computeStrategyMix(b);
     const trends = getTrendAlertsForBusiness(b);
     const expandedId = state.ui.expandedLineId || null;
-    const nicheLow = (b.type || "salón de belleza").toLowerCase();
-    const smartRecs = nicheLow.includes("uña")
-      ? [
-          { tag: "Transformaciones", what: "Antes y después en macro de acrílicas / gel", why: "Elimina dudas de acabado", outcome: "Más consultas por WhatsApp" },
-          { tag: "Educación", what: "3 cuidados para que duren 21 días intactas", why: "Posiciona tu criterio experto", outcome: "Guardados y clientas fieles" }
-        ]
-      : [
-          { tag: "Transformaciones", what: "Antes y después de color / servicio estrella", why: "Prueba visual inmediata", outcome: "Atrae citas listas para agendar" },
-          { tag: "Educación", what: "Cuidado en casa en 3 pasos simples", why: "Genera autoridad sin vender directo", outcome: "Alcance orgánico y confianza" }
-        ];
+    const smartRecs = getNicheProfile(b.type).recommendations;
 
     return `
       <div class="top">
@@ -5149,12 +5406,11 @@
         render();
       });
       document.getElementById("ob-finish").addEventListener("click", () => {
-        regenerateDiagnosisFromBusiness();
-        buildCalendarFromLines(getActivePlan());
+        applyNicheToWorkspace(false);
         state.session.onboardingDone = true;
         state.session.loggedIn = true;
         saveState();
-        showToast("¡Perfil configurado y calendario editorial listo!");
+        showToast(`¡Perfil y generadores adaptados a ${state.business.type}!`);
         navigate("panel");
       });
     }
@@ -5289,8 +5545,9 @@
       btn.addEventListener("click", () => btn.classList.toggle("on"));
     });
 
-    document.getElementById("btn-save-business").addEventListener("click", () => {
-      state.business.name = document.getElementById("mn-name").value.trim() || "Salón Brisa";
+    const saveBusinessForm = (forceAdapt = false) => {
+      const prevType = state.business.type;
+      state.business.name = document.getElementById("mn-name").value.trim() || "Mi Estudio";
       const checkedType = document.querySelector('input[name="mn-type"]:checked');
       if (checkedType) state.business.type = checkedType.value;
       state.business.description = document.getElementById("mn-desc").value.trim();
@@ -5310,10 +5567,22 @@
         facebook: document.getElementById("mn-fb")?.value.trim() || "",
         whatsapp: document.getElementById("mn-wa")?.value.trim() || ""
       };
-      saveState();
-      showToast("Cambios de tu negocio guardados");
+      const changedNiche = state.business.type !== prevType;
+      if (changedNiche || forceAdapt) {
+        applyNicheToWorkspace(true);
+        saveState();
+        showToast(`Generadores adaptados automáticamente a ${state.business.type}`);
+      } else {
+        regenerateDiagnosisFromBusiness();
+        saveState();
+        showToast("Cambios de tu negocio guardados");
+      }
       render();
-    });
+    };
+
+    document.getElementById("btn-save-business").addEventListener("click", () => saveBusinessForm(false));
+    const adaptBtn = document.getElementById("btn-adapt-niche");
+    if (adaptBtn) adaptBtn.addEventListener("click", () => saveBusinessForm(true));
 
     document.getElementById("btn-open-wizard").addEventListener("click", () => {
       state.session.onboardingStep = 2;
@@ -6141,57 +6410,50 @@
   }
 
   function generateVariation(post, field) {
-    const biz = state.business.name || "Salón Brisa";
+    const biz = state.business.name || "Mi Estudio";
     const loc = state.business.location || "Tu ciudad";
     const ch = state.business.bookingChannel || "WhatsApp";
+    const np = getNicheProfile(state.business.type);
+    const cleanLoc = loc.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "TuCiudad";
+    const cleanBiz = biz.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "PlanConect";
     const variations = {
       idea: [
-        `Un día en ${biz}, en 15 segundos.`,
-        `Antes, durante y resultado real de "${post.title}" en ${loc}.`,
-        `Consejo práctico de ${post.line.toLowerCase()} contado de forma cercana.`
+        `Resultado real de ${np.label.toLowerCase()} en ${biz}, en 15 segundos.`,
+        `Antes, proceso y acabado real de "${post.title}" en ${loc}.`,
+        `Consejo práctico de ${post.line.toLowerCase()} especializado en ${np.label.toLowerCase()}.`
       ],
       titulo: [
-        "Así nos preparamos para recibirte",
-        `${post.title}: lo que debes saber hoy`,
-        `Resultados reales en ${biz} · ${loc}`
+        ...np.hooks,
+        `${post.title} · ${np.label} en ${loc}`
       ],
       copy: [
-        `Detrás de cada cambio de look hay un equipo que te escucha. Reserva tu cita por ${ch}.`,
-        `Queremos que te sientas segura antes de tu cita en ${biz}. Mira cómo cuidamos cada detalle en ${loc}.`,
-        `¿Buscas renovar tu estilo sin complicaciones? Guarda esta idea y escríbenos por ${ch}.`
+        `En ${biz} (${np.label}) cuidamos cada detalle para lograr resultados reales. Reserva tu cita por ${ch}.`,
+        `¿Buscas asesoría en ${np.label.toLowerCase()} en ${loc}? Mira cómo trabajamos este servicio y escríbenos por ${ch}.`,
+        `Guarda esta guía rápida de ${np.label.toLowerCase()} y separa tu horario por ${ch}.`
       ],
       cta: [
-        `Escríbenos por ${ch} y reserva tu cita.`,
+        `Escríbenos por ${ch} y reserva tu cita de ${np.label.toLowerCase()}.`,
         `Envíanos un mensaje por ${ch} y consulta horarios disponibles esta semana.`,
         `Guarda este post y agenda tu valoración en ${loc}.`
       ],
       hashtags: [
-        `#SalonDeBelleza #TuCiudad #${post.line.replace(/\s+/g, "")}`,
-        `#${biz.replace(/\s+/g, "")} #BellezaGuayaquil #${post.format}`,
-        `#CuidadoCapilar #${loc.replace(/\s+/g, "")} #TendenciasBelleza`
+        `${np.hashtags.slice(0, 3).join(" ")} #${cleanLoc}`,
+        `#${cleanBiz} ${np.hashtags[0]} #${post.format} #CitasDisponibles`,
+        `${np.hashtags[1] || np.hashtags[0]} ${np.hashtags[2] || ""} #Belleza${cleanLoc}`
       ]
     };
 
     if (field === "guion") {
       const altScripts = [
+        ...np.scripts,
         [
-          "Escena 1 (0–3 s): apertura del salón por la mañana, texto en pantalla",
-          "Escena 2 (3–10 s): el equipo prepara las estaciones y atiende a una clienta",
-          "Escena 3 (10–15 s): sonrisa final y llamado a reservar"
-        ],
-        [
-          `Escena 1 (0–3 s): Primer plano con pregunta directa sobre "${post.title}"`,
-          `Escena 2 (3–9 s): Paso a paso real en ${biz} con subtítulos claros`,
-          `Escena 3 (9–15 s): Resultado final + invitación a escribir por ${ch}`
-        ],
-        [
-          "Escena 1 (0–2 s): Toma rápida del antes o preparación inicial",
-          "Escena 2 (2–11 s): Explicación breve en 2 consejos fáciles de recordar",
-          `Escena 3 (11–15 s): Cierre cercano del equipo en ${loc}`
+          `Escena 1 (0–3 s): Gancho visual sobre "${post.title}" (${np.label})`,
+          `Escena 2 (3–10 s): Paso a paso real en ${biz} con detalle del acabado`,
+          `Escena 3 (10–15 s): Resultado final e invitación a reservar por ${ch}`
         ]
       ];
       const currentStr = (post.content.guion || []).join("|");
-      const next = altScripts.find((arr) => arr.join("|") !== currentStr) || altScripts[1];
+      const next = altScripts.find((arr) => arr.join("|") !== currentStr) || altScripts[0];
       post.content.guion = next;
       return;
     }
