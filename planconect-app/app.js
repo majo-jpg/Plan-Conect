@@ -282,6 +282,99 @@
     return "fot";
   }
 
+  function getBeautyImageForPost(post, biz) {
+    const text = `${post?.title || ""} ${post?.line || ""}`.toLowerCase();
+    if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails.jpg";
+    if (text.includes("pestaña") || text.includes("ceja") || text.includes("lifting")) return "assets/lashes.jpg";
+    if (text.includes("skin") || text.includes("facial") || text.includes("cuidado") || text.includes("hidrat") || text.includes("lavar")) return "assets/skincare.jpg";
+    const fmt = (post?.format || "").toLowerCase();
+    if (fmt.includes("historia")) return "assets/nails.jpg";
+    if (fmt.includes("carrusel")) return "assets/skincare.jpg";
+    if (text.includes("detrás") || text.includes("equipo") || text.includes("testimonio")) return "assets/lashes.jpg";
+    const bizType = (biz?.type || "").toLowerCase();
+    if (bizType.includes("uña")) return "assets/nails.jpg";
+    if (bizType.includes("pestaña")) return "assets/lashes.jpg";
+    if (bizType.includes("skin")) return "assets/skincare.jpg";
+    return "assets/salon.jpg";
+  }
+
+  function getPostWorkflowStatus(post) {
+    const st = (post?.status || "Pendiente").toLowerCase();
+    if (st === "publicada") return { label: "Publicada", cls: "pub" };
+    if (st === "programada") return { label: "Programada", cls: "prog" };
+    if (st === "en preparación" || st === "en preparacion") return { label: "En preparación", cls: "prep" };
+    if (st === "idea") return { label: "Idea", cls: "idea" };
+    const f = (post?.format || "").toLowerCase();
+    if (f.includes("reel")) return { label: "Programada", cls: "prog" };
+    if (f.includes("carrusel")) return { label: "En preparación", cls: "prep" };
+    return { label: "Idea", cls: "idea" };
+  }
+
+  function getWeeklyOpportunity(biz) {
+    const type = (biz?.type || "Salón de belleza").toLowerCase();
+    if (type.includes("uña")) {
+      return {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra diseños reales y durabilidad!",
+        desc: "Las clientas comparan antes de agendar: un antes y después de tus uñas acelera consultas por WhatsApp.",
+        img: "assets/nails.jpg",
+        title: "Transformación de uñas antes y después",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Mostrar resultados reales"
+      };
+    }
+    if (type.includes("pestaña")) {
+      return {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Muestra el efecto natural paso a paso!",
+        desc: "Un video corto de lifting o extensiones genera alta confianza en clientas que reservan por primera vez.",
+        img: "assets/lashes.jpg",
+        title: "Resultado real de lifting de pestañas",
+        format: "Reel",
+        line: "Antes y después",
+        objective: "Generar confianza"
+      };
+    }
+    if (type.includes("skin")) {
+      return {
+        tag: "Una oportunidad para esta semana",
+        headline: "¡Comparte 3 cuidados que prolongan el glow!",
+        desc: "Los carruseles educativos logran más guardados y te posicionan como especialista de confianza.",
+        img: "assets/skincare.jpg",
+        title: "3 pasos para cuidar tu piel en casa",
+        format: "Carrusel",
+        line: "Cuidado en casa",
+        objective: "Educar y posicionar"
+      };
+    }
+    return {
+      tag: "Una oportunidad para esta semana",
+      headline: "¡Muestra transformaciones de color!",
+      desc: "Publica un antes y después de tus trabajos del salón. Este tipo de contenido genera gran interacción y reservas.",
+      img: "assets/salon.jpg",
+      title: "Transformación de color y brillo",
+      format: "Reel",
+      line: "Antes y después",
+      objective: "Mostrar resultados reales"
+    };
+  }
+
+  function getRecommendedPostingWindow(post) {
+    const net = (post?.network || "Instagram").toLowerCase();
+    const fmt = (post?.format || "Reel").toLowerCase();
+    if (net.includes("tiktok")) {
+      return "Video vertical 15–20 s · Publicar Mar o Vie entre 18:30 y 20:30 hs (pico de descubrimiento local).";
+    }
+    if (fmt.includes("carrusel")) {
+      return "Carrusel 4–5 láminas · Publicar Lun o Mié a las 12:30 hs (alto ratio de guardados y compartidos).";
+    }
+    if (fmt.includes("historia")) {
+      return "Secuencia 3 historias con sticker de encuesta · Publicar entre 10:00 y 11:30 hs con link directo a WhatsApp.";
+    }
+    return "Reel vertical 15 s con luz natural · Publicar Jue o Sáb a las 19:00 hs cuando tus clientas planifican su cita.";
+  }
+
   let socialSvgUid = 0;
 
   function renderSocialIcon(network, size = 20) {
@@ -633,6 +726,7 @@
         selectedDay: 3,
         activePostId: "p3",
         selectedTrackingPostId: "p2",
+        calendarView: "mes",
         showGeneratorPreview: false,
         editingField: null,
         editingDiagnosisKey: null,
@@ -1556,19 +1650,30 @@
       ["estrategia", "diagnostico", "lineas"].includes(currentRoute) ? "estrategia" :
       ["herramientas", "activos", "seguimiento", "historial"].includes(currentRoute) ? "herramientas" :
       currentRoute;
+    const navIcons = {
+      panel: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>`,
+      estrategia: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M21 12h-3"/></svg>`,
+      calendario: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+      generador: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>`,
+      herramientas: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>`
+    };
+    const lotusSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20c4.5 0 7.5-3 7.5-7-2.5 0-4.8 1-7.5 3.5C9.3 14 7 13 4.5 13c0 4 3 7 7.5 7z"/><path d="M12 16.5c2.2-2.8 3-6.5 0-11-3 4.5-2.2 8.2 0 11z"/></svg>`;
     const gearSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
     return `
       <aside class="side">
         <div>
-          <div class="brand" data-nav="panel">PlanConect</div>
-          <div class="sub">&nbsp;${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
+          <div class="brand-row" data-nav="panel">
+            <span class="brand-emblem">${lotusSvg}</span>
+            <span class="brand">PlanConect</span>
+          </div>
+          <div class="sub">${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
         </div>
         <nav>
           ${NAV_ITEMS.map((item) => `
-            <a href="#${item.id}" class="${activeParent === item.id ? "on" : ""}" data-nav="${item.id}">${escapeHtml(item.label)}</a>
+            <a href="#${item.id}" class="${activeParent === item.id ? "on" : ""}" data-nav="${item.id}">${navIcons[item.id] || ""}<span>${escapeHtml(item.label)}</span></a>
           `).join("")}
           ${isAdmin ? `
-            <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">Administración <span class="badge-admin">Admin</span></a>
+            <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">🛡️ <span>Administración</span> <span class="badge-admin">Admin</span></a>
           ` : ""}
         </nav>
         <div class="biz-account-wrap">
@@ -2350,94 +2455,152 @@
   function renderPanel() {
     const plan = getActivePlan();
     const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
-    const totalDue = posts.filter((p) => p.day <= (plan.todayDay || 31)).length || posts.length;
     const publishedCount = posts.filter((p) => p.status === "Publicada").length;
-    const metricsCount = posts.filter((p) => p.metricsRegistered).length;
     const pendingToday = posts.filter((p) => p.isToday && p.status !== "Publicada");
     const todayOrNext = pendingToday[0] || posts.find((p) => p.status !== "Publicada") || posts[0];
-    const progressPct = totalDue ? Math.min(100, Math.round((publishedCount / Math.max(totalDue, publishedCount)) * 100)) : 0;
-    const upcoming = posts.filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 4);
+    const weekPosts = posts.filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 3);
+    const ideasCount = (state.thematicLines || []).reduce((sum, l) => sum + (l.ideas ? l.ideas.length : 3), 0);
+    const bookingsCount = Number(state.business.bookingCount || 8);
+    const engagementRate = "4,8%";
+    const mix = computeStrategyMix(state.business);
+    const opp = getWeeklyOpportunity(state.business);
+    const userFirst = escapeHtml(state.session.userName || "Camila");
+    const donutStyle = `background:conic-gradient(#6F4CE0 0% ${mix.education}%, #E5A6C5 ${mix.education}% ${mix.education + mix.socialProof}%, #F2D8CA ${mix.education + mix.socialProof}% 100%)`;
 
     return `
-      <div class="top">
+      <header class="bt-topbar">
         <div>
-          <p class="eyebrow">Inicio</p>
-          <h1>Hola, ${escapeHtml(state.session.userName || "Camila")}</h1>
+          <h1 class="bt-greeting">Buenos días, <span>${userFirst}</span> ✨</h1>
+          <p class="lead" style="margin:6px 0 0">Tu estrategia de contenido y nuevas oportunidades, en un solo lugar.</p>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" data-nav="calendario">Ver calendario</button>
-        </div>
-      </div>
-      <p class="lead" style="margin-top:-16px">
-        ${todayOrNext
-          ? `Tu plan de ${escapeHtml(plan.monthLabel.toLowerCase())} va al día. Hoy toca publicar un ${escapeHtml(todayOrNext.format.toLowerCase())} en ${renderSocialIcon(todayOrNext.network, 18)}.`
-          : `Tu ${escapeHtml(plan.name.toLowerCase())} está listo para empezar.`}
-      </p>
-      <section class="hero">
-        <div class="hero-top-row">
-          <h2 style="margin:0">${escapeHtml(plan.name)}</h2>
-          <div class="hero-meta-bar">
-            ${renderSocialIcons(plan.networks, 18)}
-            <span>Tono ${escapeHtml(state.business.tones.join(" y ").toLowerCase() || "cercano")} · <b>${posts.length} publicaciones</b> en el mes (${totalDue} hasta hoy y ${Math.max(0, posts.length - totalDue)} por delante)</span>
-          </div>
-        </div>
-        <div class="steps">
-          <button type="button" class="step done" data-nav="diagnostico"><b>✓ Hecho</b>Diagnóstico del negocio</button>
-          <button type="button" class="step done" data-nav="estrategia"><b>✓ Hecho</b>Estrategia</button>
-          <button type="button" class="step done" data-nav="lineas"><b>✓ Hecho</b>Líneas temáticas</button>
-          <button type="button" class="step done" data-nav="calendario"><b>✓ Hecho</b>Calendario de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</button>
-          <button type="button" class="step todo hero-focus-cta" id="btn-step-today">
-            <span class="hero-focus-copy">
-              <span class="hero-focus-pill">${todayOrNext && todayOrNext.status === "Publicada" ? "✓ Completado hoy" : "● Pendiente hoy"}</span>
-              <span class="hero-focus-title">Publicar: ${escapeHtml(todayOrNext ? todayOrNext.title : "Nueva publicación")}</span>
-            </span>
-            <span class="hero-focus-btn">${todayOrNext && todayOrNext.status === "Publicada" ? "Editar publicación →" : "✨ Crear publicación de hoy →"}</span>
+        <div class="bt-topbar-tools">
+          <button type="button" class="bt-pill-date" data-nav="calendario" title="Ver calendario editorial">📅 ${escapeHtml(plan.monthLabel)} ⌄</button>
+          <button type="button" class="bt-icon-btn" id="btn-panel-alerts" title="Ver alertas de tendencias">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="bt-icon-dot"></span>
+          </button>
+          <button type="button" class="bt-icon-btn" data-nav="mi-negocio" title="Perfil de ${escapeHtml(state.business.name)}">
+            <b>${escapeHtml((state.session.userName || "C").charAt(0).toUpperCase())}</b>
           </button>
         </div>
-      </section>
-      <section class="cols">
-        <div class="card">
-          <h3>Próximas publicaciones</h3>
-          <p class="lead" style="margin-bottom:12px;font-size:14px">Toca una tarjeta para generar o editar tu publicación.</p>
-          <div style="display:flex;flex-direction:column;gap:8px">
-            ${upcoming.map((p) => `
-              <div class="idea interactive" data-open-post="${p.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F9F7FE">
-                <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(p.network, 18)} <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span></span>
-                <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
-              </div>
-            `).join("")}
-          </div>
+      </header>
+
+      <section class="bt-opp-banner">
+        <div class="bt-opp-sparkle">✦</div>
+        <div class="bt-opp-copy">
+          <span class="bt-opp-tag">${escapeHtml(opp.tag)}</span>
+          <h2>${escapeHtml(opp.headline)}</h2>
+          <p>${escapeHtml(opp.desc)}</p>
+          <button type="button" class="cta sm bt-btn-plum" id="btn-add-opp">📅 Añadir al calendario →</button>
         </div>
-        <div class="card">
-          <h3>Avance del mes</h3>
-          <div class="pb" style="margin:8px 0"><i style="width:${progressPct}%"></i></div>
-          <p class="lead" style="margin:6px 0 14px;font-size:14px">${publishedCount} de ${Math.max(totalDue, publishedCount)} realizadas</p>
-          <div class="kv"><span>Publicadas</span><span><b>${publishedCount}</b></span></div>
-          <div class="kv"><span>Con métricas</span><span><b>${metricsCount}</b></span></div>
-          <div class="kv"><span>Pendientes hoy</span><span><b>${pendingToday.length}</b></span></div>
-          <div style="margin-top:14px">
-            <button class="cta ghost sm" type="button" data-nav="seguimiento">Ver seguimiento</button>
-          </div>
+        <div class="bt-opp-photo">
+          <img src="${opp.img}" alt="${escapeHtml(state.business.type)}">
         </div>
       </section>
-      <section>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
-          <h3 style="margin:0">Inspiración visual rápida</h3>
-          <button class="cta ghost sm" type="button" data-nav="generador">Ir al generador</button>
+
+      <section class="bt-kpi-row">
+        <div class="bt-kpi-card">
+          <span class="bt-kpi-ico pk">📣</span>
+          <div class="bt-kpi-meta">
+            <span class="bt-kpi-lbl">Publicaciones del mes</span>
+            <div class="bt-kpi-bottom">
+              <span class="bt-kpi-num">${publishedCount}/${posts.length}</span>
+              <span class="bt-delta">↑ +2</span>
+            </div>
+          </div>
         </div>
-        <div class="grid4" style="margin-top:0">
-          ${BEAUTY_INSPIRATION.map((item) => `
-            <article class="inspo-card">
-              <div class="inspo-img" style="height:125px">
-                <img src="${item.img}" alt="${escapeHtml(item.niche)}">
-                <span class="inspo-tag">${renderSocialIcon(item.network, 14)} ${escapeHtml(item.format)}</span>
+        <div class="bt-kpi-card">
+          <span class="bt-kpi-ico lv">💡</span>
+          <div class="bt-kpi-meta">
+            <span class="bt-kpi-lbl">Ideas listas</span>
+            <div class="bt-kpi-bottom">
+              <span class="bt-kpi-num">${ideasCount}</span>
+              <span class="bt-delta">↑ +3</span>
+            </div>
+          </div>
+        </div>
+        <div class="bt-kpi-card">
+          <span class="bt-kpi-ico rs">💗</span>
+          <div class="bt-kpi-meta">
+            <span class="bt-kpi-lbl">Interacción</span>
+            <div class="bt-kpi-bottom">
+              <span class="bt-kpi-num">${engagementRate}</span>
+              <span class="bt-delta">↑ +0,3</span>
+            </div>
+          </div>
+        </div>
+        <div class="bt-kpi-card">
+          <span class="bt-kpi-ico bl">🗓️</span>
+          <div class="bt-kpi-meta">
+            <span class="bt-kpi-lbl">Reservas desde redes</span>
+            <div class="bt-kpi-bottom">
+              <span class="bt-kpi-num">${bookingsCount}</span>
+              <span class="bt-delta">↑ +2</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bt-home-grid">
+        <div class="card">
+          <div class="row" style="margin-bottom:14px">
+            <h3 style="margin:0">✦ Tu semana de contenido</h3>
+            <button type="button" class="small-link" data-nav="calendario">Ver calendario →</button>
+          </div>
+          <div class="bt-week-cards">
+            ${weekPosts.map((p) => {
+              const img = getBeautyImageForPost(p, state.business);
+              const wf = getPostWorkflowStatus(p);
+              return `
+                <article class="bt-post-card" data-open-post="${p.id}">
+                  <div class="bt-post-cover">
+                    <img src="${img}" alt="${escapeHtml(p.title)}">
+                    <span class="bt-net-badge">${renderSocialIcon(p.network, 14)} ${escapeHtml(p.network)}</span>
+                    <span class="bt-status-pill ${wf.cls}">${escapeHtml(wf.label)}</span>
+                  </div>
+                  <div class="bt-post-body">
+                    <b>${escapeHtml(p.title)}</b>
+                    <div class="bt-post-foot">
+                      <span>📅 ${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))}, ${p.day} ${escapeHtml(plan.shortMonth)}</span>
+                      <span>· ${escapeHtml(p.format)}</span>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="card">
+            <div class="row" style="margin-bottom:12px">
+              <h3 style="margin:0">Tu mezcla de contenido</h3>
+              <button type="button" class="small-link" data-nav="estrategia">Por qué →</button>
+            </div>
+            <div class="bt-donut-wrap">
+              <div class="bt-donut" style="${donutStyle}">
+                <div class="bt-donut-hole">
+                  <b>${mix.education}%</b>
+                  <span>Educación</span>
+                </div>
               </div>
-              <div class="inspo-body" style="padding:12px">
-                <h3 style="font-size:14px">${escapeHtml(item.title)}</h3>
-                <p style="font-size:12px">${escapeHtml(item.caption)}</p>
+              <div class="mix-legend" style="flex-direction:column;gap:8px;margin-top:0">
+                <span><i class="mix-dot" style="background:#6F4CE0"></i><b>${mix.education}%</b> Educación y cuidado</span>
+                <span><i class="mix-dot" style="background:#E5A6C5"></i><b>${mix.socialProof}%</b> Prueba social</span>
+                <span><i class="mix-dot" style="background:#F2D8CA"></i><b>${mix.sales}%</b> Conversión</span>
               </div>
-            </article>
-          `).join("")}
+            </div>
+            <p class="hint" style="margin:12px 0 0">${escapeHtml(mix.reason)}</p>
+          </div>
+
+          <div class="bt-next-card">
+            <span class="bt-opp-tag" style="align-self:flex-start;margin:0;background:#FFFFFF;color:#8A2C64">✦ Tu próximo paso</span>
+            <h3>${escapeHtml(todayOrNext ? todayOrNext.title : "Crear publicación de hoy")}</h3>
+            <p class="lead" style="font-size:13.5px;margin:0">Abre el Copilot estructurado para generar gancho, guion y copy optimizados para reservar citas.</p>
+            <div style="margin-top:4px">
+              <button type="button" class="cta sm bt-btn-plum" id="btn-step-today">Crear publicación →</button>
+            </div>
+          </div>
         </div>
       </section>
     `;
@@ -2647,25 +2810,56 @@
 
   function renderEstrategia() {
     const s = state.strategy;
-    const mix = computeStrategyMix(state.business);
-    const trends = getTrendAlertsForBusiness(state.business);
+    const b = state.business;
+    const mix = computeStrategyMix(b);
+    const trends = getTrendAlertsForBusiness(b);
     const activeLines = state.thematicLines.filter((l) => l.active).map((l) => l.title).slice(0, 4);
+    const nicheLow = (b.type || "salón de belleza").toLowerCase();
+    const smartRecs = nicheLow.includes("uña")
+      ? [
+          { tag: "Transformaciones", what: "Antes y después en macro de acrílicas / gel", why: "Elimina dudas sobre acabado y limpieza de cutícula", outcome: "Aumenta mensajes preguntando precio y cita" },
+          { tag: "Educación", what: "3 cuidados para que tus uñas duren 21 días intactas", why: "Posiciona tu criterio profesional y evita reclamos", outcome: "Más guardados y clientas fieles" },
+          { tag: "Prueba social", what: "Retoque a las 3 semanas + testimonio en historia", why: "Demuestra durabilidad real del producto", outcome: "Cierre rápido de nuevas clientas" }
+        ]
+      : [
+          { tag: "Transformaciones", what: "Antes y después de color / servicio estrella", why: "Es la prueba visual más rápida de tu calidad en belleza", outcome: "Atrae clientas listas para reservar" },
+          { tag: "Educación", what: "Cuidado capilar / rutina en casa en 3 pasos", why: "Ayuda sin vender directamente y genera autoridad", outcome: "Alcance orgánico y guardados altos" },
+          { tag: "Confianza y venta", what: "Testimonio real + cupos disponibles esta semana", why: "Convierte la confianza ganada en agenda llena", outcome: "Clics directos a WhatsApp / Link-in-Bio" }
+        ];
+
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Módulo 1 · Inteligencia y estrategia</p>
-          <h1>Tu cerebro estratégico</h1>
+          <p class="eyebrow">El cerebro estratégico · Por qué y qué publicar</p>
+          <h1>Mi estrategia inteligente</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" id="btn-regen-strategy">Recalcular mezcla IA</button>
           <button class="cta" type="button" id="btn-strat-gen-cal">Generar calendario</button>
         </div>
       </div>
+
       <section class="card">
         <div class="row">
           <div>
-            <h3 style="margin:0 0 4px">Mezcla algorítmica recomendada</h3>
-            <p class="hint" style="margin:0">Calculada automáticamente para <b>${escapeHtml(state.business.type)}</b> · Nivel <b>${escapeHtml(state.business.priceTier || "Medio")}</b> · Objetivo <b>${escapeHtml(state.business.monthlyGoal)}</b></p>
+            <p class="eyebrow" style="margin-bottom:4px">1. Diagnóstico resumido del negocio</p>
+            <h3 style="margin:0">${escapeHtml(b.name)} · ${escapeHtml(b.type)}</h3>
+          </div>
+          <button type="button" class="cta ghost sm" data-strat-jump="diagnostico">Editar diagnóstico</button>
+        </div>
+        <div class="bt-rec-meta" style="margin-top:12px">
+          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Servicios y nivel</b><br>${escapeHtml((state.diagnosis?.services || [b.type]).slice(0, 2).join(", "))} · ${escapeHtml(b.priceTier || "Medio")}</div>
+          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Público y canal</b><br>${escapeHtml(state.diagnosis?.audience || "Mujeres que buscan resultados reales")} · ${escapeHtml(b.bookingChannel || "WhatsApp")}</div>
+          <div class="tip" style="background:#FAF7FD;border:1px solid #ECE3F5"><b>Oportunidad frente a competencia</b><br>${escapeHtml((state.diagnosis?.competitorInsights || ["Pocas muestran proceso y educación"])[0])}</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">2. Estrategia de contenido · Distribución inteligente</p>
+            <h3 style="margin:0 0 4px">Por qué recomendamos esta mezcla</h3>
+            <p class="hint" style="margin:0">${escapeHtml(mix.reason)} · Objetivo activo: <b>${escapeHtml(b.monthlyGoal)}</b></p>
           </div>
           <span class="chip reel">${escapeHtml(mix.label)}</span>
         </div>
@@ -2674,69 +2868,83 @@
           <div class="mix-seg-soc" style="width:${mix.socialProof}%"></div>
           <div class="mix-seg-ven" style="width:${mix.sales}%"></div>
         </div>
-        <div class="mix-legend">
-          <span><i class="mix-dot" style="background:#6F4CE0"></i><b>${mix.education}%</b> Educación y cuidado</span>
-          <span><i class="mix-dot" style="background:#9CB4F8"></i><b>${mix.socialProof}%</b> Prueba social (Antes y Después)</span>
-          <span><i class="mix-dot" style="background:#EC8AC2"></i><b>${mix.sales}%</b> Venta y citas directas</span>
+        <div class="bt-why-grid">
+          <div class="bt-why-box">
+            <span class="chip car" style="align-self:flex-start">${mix.education}% Educación</span>
+            <b>Por qué este porcentaje</b>
+            <span class="hint">Educa sin presionar a vender: genera guardados y te posiciona como especialista de confianza.</span>
+            <span style="font-size:13px"><b>Qué hacer:</b> Tips de cuidado en casa, mitos y rutinas en Carrusel o Reel breve.</span>
+          </div>
+          <div class="bt-why-box">
+            <span class="chip his" style="align-self:flex-start">${mix.socialProof}% Prueba social</span>
+            <b>Por qué este porcentaje</b>
+            <span class="hint">En belleza la decisión es visual: ver resultados y clientas reales reduce la desconfianza.</span>
+            <span style="font-size:13px"><b>Qué hacer:</b> Antes y después, detrás de cámaras del proceso y testimonios.</span>
+          </div>
+          <div class="bt-why-box">
+            <span class="chip reel" style="align-self:flex-start">${mix.sales}% Conversión</span>
+            <b>Por qué este porcentaje</b>
+            <span class="hint">Mantiene flujo constante de citas sin saturar tu feed ni quemar a tu audiencia con ofertas diarias.</span>
+            <span style="font-size:13px"><b>Qué hacer:</b> Cupos disponibles, combos semanales y llamado directo a WhatsApp.</span>
+          </div>
         </div>
       </section>
+
       <section class="cols">
-        <div style="display:flex;flex-direction:column;gap:24px">
-          <div class="card">
-            <h3>Alertas de tendencias esta semana</h3>
-            <div style="display:flex;flex-direction:column;gap:10px">
-              ${trends.map((tr, idx) => `
-                <div class="idea" style="background:#F8F6FE;border:1px solid #EAE4FA;display:flex;flex-direction:column;gap:6px">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <span class="chip ${idx === 0 ? "reel" : idx === 1 ? "car" : "his"}">${escapeHtml(tr.tag)}</span>
-                    <button type="button" class="small-link" data-use-trend="${idx}">+ Usar en calendario</button>
-                  </div>
-                  <b>${escapeHtml(tr.title)}</b>
-                  <span class="hint">${escapeHtml(tr.action)}</span>
+        <div class="card">
+          <p class="eyebrow" style="margin-bottom:4px">3. Análisis de tendencias y oportunidades</p>
+          <h3>Tendencias en belleza esta semana</h3>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${trends.map((tr, idx) => `
+              <div class="idea" style="background:#FAF7FD;border:1px solid #ECE3F5;display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span class="chip ${idx === 0 ? "reel" : idx === 1 ? "car" : "his"}">${escapeHtml(tr.tag)}</span>
+                  <button type="button" class="small-link" data-use-trend="${idx}">+ Usar en calendario</button>
                 </div>
-              `).join("")}
-            </div>
-          </div>
-          <div class="card">
-            <h3>Pilares de contenido</h3>
-            <div class="lgrid">
-              ${s.pilares.map((p) => `
-                <div class="lc clickable" data-nav="lineas">
-                  <span class="chip ${p.chipClass}">${escapeHtml(p.tag)}</span>
-                  <h3>${escapeHtml(p.title)}</h3>
-                  <p>${escapeHtml(p.desc)}</p>
-                </div>
-              `).join("")}
-            </div>
+                <b>${escapeHtml(tr.title)}</b>
+                <span class="hint">${escapeHtml(tr.action)}</span>
+              </div>
+            `).join("")}
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:24px">
-          <div class="card">
-            <h3>Objetivos comerciales</h3>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
-            </div>
+
+        <div class="card">
+          <p class="eyebrow" style="margin-bottom:4px">4. Recomendaciones inteligentes</p>
+          <h3>Qué publicar, por qué y resultado</h3>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${smartRecs.map((rec, idx) => `
+              <div class="bt-rec-card">
+                <div class="row">
+                  <span class="chip reel">${escapeHtml(rec.tag)}</span>
+                  <button type="button" class="small-link" data-strat-to-copilot="${idx}">Crear en Copilot →</button>
+                </div>
+                <b>${escapeHtml(rec.what)}</b>
+                <span class="hint"><b>Por qué:</b> ${escapeHtml(rec.why)}</span>
+                <span style="font-size:13px;color:#5E3C86"><b>Resultado:</b> ${escapeHtml(rec.outcome)}</span>
+              </div>
+            `).join("")}
           </div>
-          <div class="card">
-            <h3>Tácticas de conversión</h3>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              ${s.estrategias.map((e, idx) => `<div class="idea interactive" data-strat-act="${idx}" title="Clic para editar">${escapeHtml(e)}</div>`).join("")}
-            </div>
+        </div>
+      </section>
+
+      <section class="cols">
+        <div class="card">
+          <h3>Objetivos y tácticas activas</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
+            ${s.estrategias.map((e, idx) => `<div class="idea interactive" data-strat-act="${idx}" title="Clic para editar">${escapeHtml(e)}</div>`).join("")}
           </div>
-          <div class="card">
-            <h3>Tono y estilo</h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${BRAND_TONES.map((t) => `
-                <button type="button" class="chip-btn strat-tone ${state.business.tones.includes(t) ? "on" : ""}" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
-              `).join("")}
-            </div>
+        </div>
+        <div class="card">
+          <h3>Tono y temáticas recomendadas</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+            ${BRAND_TONES.map((t) => `
+              <button type="button" class="chip-btn strat-tone ${b.tones.includes(t) ? "on" : ""}" data-tone="${escapeHtml(t)}">${escapeHtml(t)}</button>
+            `).join("")}
           </div>
-          <div class="card">
-            <h3>Temáticas activas</h3>
-            <p class="lead">${escapeHtml(activeLines.join(", ") || "Antes y después, Cuidado en casa, Detrás de cámaras y Testimonios")}.</p>
-            <div style="margin-top:14px">
-              <button class="cta ghost sm" type="button" data-nav="lineas">Editar líneas</button>
-            </div>
+          <p class="lead" style="font-size:14px">Líneas activas: ${escapeHtml(activeLines.join(", ") || "Antes y después, Cuidado en casa, Detrás de cámaras y Testimonios")}.</p>
+          <div style="margin-top:10px">
+            <button class="cta ghost sm" type="button" data-strat-jump="lineas">Configurar líneas temáticas</button>
           </div>
         </div>
       </section>
@@ -2813,6 +3021,7 @@
   function renderCalendario() {
     const plan = getActivePlan();
     const filter = state.ui.calendarFilter || "Todas";
+    const calView = state.ui.calendarView || "mes";
     const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
     const selectedPost = plan.posts.find((p) => p.day === selectedDay);
     const streak = detectSalesStreak(plan);
@@ -2834,15 +3043,16 @@
       if (post && !matchesFilter) cls.push("dimmed");
 
       if (post) {
+        const wf = getPostWorkflowStatus(post);
         cells.push(`
           <button type="button" class="${cls.join(" ")}" data-cal-day="${day}" draggable="true" data-cal-post-id="${escapeHtml(post.id)}" title="Arrastra a otro día para reorganizar">
             <b>${day}</b>
             <span>${escapeHtml(post.title)}</span>
             <div class="cal-meta">
               <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
-              ${renderSocialIcon(post.network, 16)}
+              ${renderSocialIcon(post.network, 15)}
             </div>
-            ${post.status === "Publicada" ? `<span style="font-size:11px;color:#6B6070">Publicada</span>` : isToday ? `<span style="font-size:11px;color:#6B6070">Hoy</span>` : ""}
+            <span style="font-size:10.5px;color:#6B5E78;font-weight:600">${escapeHtml(wf.label)}${isToday ? " · Hoy" : ""}</span>
           </button>
         `);
       } else {
@@ -2854,20 +3064,28 @@
       }
     }
 
+    const weeklyFiltered = plan.posts
+      .slice()
+      .sort((a, b) => a.day - b.day)
+      .filter((p) => filter === "Todas" || p.format === filter);
     const selWeekday = getWeekdayName(plan, selectedDay);
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Módulo 2 · Operación y planificación</p>
+          <p class="eyebrow">Planificación visual · Instagram y TikTok</p>
           <h1>${escapeHtml(plan.monthLabel)}</h1>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="filters" style="margin:0">
+            <button type="button" class="f ${calView === "mes" ? "on" : ""}" data-cal-view="mes">Vista mensual</button>
+            <button type="button" class="f ${calView === "semana" ? "on" : ""}" data-cal-view="semana">Vista semanal</button>
+          </div>
           <button class="cta ghost" type="button" id="btn-cal-regen">Regenerar calendario</button>
           <button class="cta" type="button" id="btn-cal-export">Exportar</button>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Arrastra y suelta tus publicaciones entre días para reorganizar tu mes al instante.</p>
+      <p class="lead" style="margin-top:-12px">Organiza por formato, estado editorial (Idea, En preparación, Programada, Publicada) o arrastra días para equilibrar tu mes.</p>
       ${streak ? `
         <div class="alert-sat">
           <span><b>Cuidado, corres el riesgo de saturar a tu audiencia.</b> Tienes 3 contenidos de venta seguidos (días ${streak.map((x) => x.day).join(", ")}). Te sugerimos un contenido educativo aquí.</span>
@@ -2879,31 +3097,82 @@
           <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
         `).join("")}
       </div>
-      <section>
-        <div class="cal" style="margin-top:0">
-          ${weekdays.map((d) => `<div class="dh">${d}</div>`).join("")}
-          ${cells.join("")}
-        </div>
-      </section>
-      <section class="card">
-        ${selectedPost ? `
-          <div class="top">
-            <div>
-              <span class="lbl">Día seleccionado</span>
-              <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
-            </div>
-            <div style="display:flex;gap:12px;flex-wrap:wrap">
-              <button class="cta ghost" type="button" id="btn-cal-toggle-status">${selectedPost.status === "Publicada" ? "Marcar como pendiente" : "Marcar como publicada"}</button>
-              <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
-              <button class="cta" type="button" id="btn-cal-open-gen">Abrir en el generador</button>
-            </div>
+
+      ${calView === "semana" ? `
+        <section class="bt-week-cal-grid">
+          ${weeklyFiltered.map((p) => {
+            const wf = getPostWorkflowStatus(p);
+            const img = getBeautyImageForPost(p, state.business);
+            return `
+              <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
+                <div class="bt-post-cover">
+                  <img src="${img}" alt="${escapeHtml(p.title)}">
+                  <span class="bt-net-badge">${renderSocialIcon(p.network, 14)} ${escapeHtml(p.network)}</span>
+                  <span class="bt-status-pill ${wf.cls}">${escapeHtml(wf.label)}</span>
+                </div>
+                <div class="bt-post-body">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</span>
+                    <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+                  </div>
+                  <b>${escapeHtml(p.title)}</b>
+                  <span class="hint">${escapeHtml(p.line)}</span>
+                  <div class="acts" style="margin-top:6px">
+                    <button type="button" class="cta ghost sm" data-cal-cycle-wf="${escapeHtml(p.id)}">Cambiar estado</button>
+                    <button type="button" class="cta sm" data-open-post-cal="${escapeHtml(p.id)}">✨ Editar / IA</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </section>
+      ` : `
+        <section>
+          <div class="cal" style="margin-top:0">
+            ${weekdays.map((d) => `<div class="dh">${d}</div>`).join("")}
+            ${cells.join("")}
           </div>
-          <div class="kv"><span>Publicación</span><span>${escapeHtml(selectedPost.title)}</span></div>
-          <div class="kv"><span>Formato y red</span><span style="display:inline-flex;align-items:center;gap:8px">${escapeHtml(selectedPost.format)} · ${renderSocialIcon(selectedPost.network, 18)}</span></div>
-          <div class="kv"><span>Línea temática</span><span>${escapeHtml(selectedPost.line)}</span></div>
-          <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
-          <div class="kv"><span>Estado</span><span>${escapeHtml(selectedPost.status)}</span></div>
-        ` : `
+        </section>
+      `}
+
+      <section class="card">
+        ${selectedPost ? (() => {
+          const wf = getPostWorkflowStatus(selectedPost);
+          const previewImg = getBeautyImageForPost(selectedPost, state.business);
+          return `
+            <div class="top">
+              <div>
+                <span class="lbl">Publicación seleccionada</span>
+                <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="cta ghost" type="button" id="btn-cal-toggle-status">Estado: ${escapeHtml(wf.label)} ↻</button>
+                <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
+                <button class="cta" type="button" id="btn-cal-open-gen">✨ Editar / Generar con IA</button>
+              </div>
+            </div>
+            <div class="cols" style="margin-top:16px;align-items:start">
+              <div>
+                <div class="kv"><span>Publicación</span><span><b>${escapeHtml(selectedPost.title)}</b></span></div>
+                <div class="kv"><span>Plataforma y formato</span><span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(selectedPost.network, 18)} ${escapeHtml(selectedPost.network)} · <span class="chip ${formatChipClass(selectedPost.format)}">${escapeHtml(selectedPost.format)}</span></span></div>
+                <div class="kv"><span>Línea temática</span><span>${escapeHtml(selectedPost.line)}</span></div>
+                <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
+                <div class="kv"><span>Estado editorial</span><span><span class="bt-status-pill ${wf.cls}" style="position:static">${escapeHtml(wf.label)}</span></span></div>
+              </div>
+              <div class="bt-post-card" style="cursor:default">
+                <div class="bt-post-cover" style="height:135px">
+                  <img src="${previewImg}" alt="${escapeHtml(selectedPost.title)}">
+                  <span class="bt-net-badge">${renderSocialIcon(selectedPost.network, 14)} Vista previa · ${escapeHtml(selectedPost.network)}</span>
+                  <span class="bt-status-pill ${wf.cls}">${escapeHtml(selectedPost.format)}</span>
+                </div>
+                <div class="bt-post-body">
+                  <b>${escapeHtml(selectedPost.content?.titulo || selectedPost.title)}</b>
+                  <span class="hint">${escapeHtml((selectedPost.content?.copy || "").slice(0, 110))}...</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })() : `
           <div class="top">
             <div>
               <span class="lbl">Día seleccionado</span>
@@ -2915,20 +3184,6 @@
           </div>
           <p class="lead">No hay publicación programada para este día. Puedes agregar una nueva o regenerar el calendario.</p>
         `}
-      </section>
-      <section class="card">
-        <div class="row" style="margin-bottom:12px">
-          <h3 style="margin:0">Próximas publicaciones</h3>
-          <span class="hint">${plan.posts.length} programadas en ${escapeHtml(plan.monthLabel)}</span>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${plan.posts.slice().sort((a, b) => a.day - b.day).filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 5).map((p) => `
-            <div class="idea interactive" data-cal-day="${p.day}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F9F7FE">
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(p.network, 18)} <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span></span>
-              <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
-            </div>
-          `).join("")}
-        </div>
       </section>
     `;
   }
@@ -3002,14 +3257,26 @@
         </div>
       `;
 
+    const currentTone = post.tone || (state.business.tones && state.business.tones[0]) || "Cercano";
+    const scheduleAdvice = getRecommendedPostingWindow(post);
+    const recCardHtml = `
+      <div class="card out">
+        <span class="lbl">Recomendación · Formato y horario sugerido</span>
+        <p>${escapeHtml(scheduleAdvice)}</p>
+        <div class="acts">
+          <span class="chip reel">${escapeHtml(post.network)} · ${escapeHtml(post.format)}</span>
+        </div>
+      </div>
+    `;
+
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Generador de contenido</p>
+          <p class="eyebrow">Copilot estructurado · Asistente IA de belleza</p>
           <h1>${escapeHtml(heading)}</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-          <select id="gen-post-select" style="width:auto;min-width:240px;height:48px">
+          <select id="gen-post-select" style="width:auto;min-width:230px;height:48px">
             ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
           </select>
           <button class="cta ghost" type="button" id="btn-gen-preview">${state.ui.showGeneratorPreview ? "Ocultar vista previa" : "Vista previa"}</button>
@@ -3017,12 +3284,39 @@
           <button class="cta" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
         </div>
       </div>
-      <div class="filters">
-        <button type="button" class="chip on" id="btn-gen-cycle-format" style="background:#7D6689;color:#fff;cursor:pointer" title="Clic para cambiar formato">${escapeHtml(post.format)}</button>
-        <button type="button" class="social-chip on" id="btn-gen-cycle-net" title="Clic para cambiar red (${escapeHtml(post.network)})">${renderSocialIcon(post.network, 20)}</button>
-        <span class="chip">Línea: ${escapeHtml(post.line)}</span>
-        <span class="chip">Objetivo: ${escapeHtml(post.objective.toLowerCase())}</span>
+
+      <section class="bt-copilot-config">
+        <label style="font-size:12.5px">Tema del contenido
+          <input type="text" id="cop-topic" value="${escapeHtml(post.title)}" style="height:42px;margin-top:4px">
+        </label>
+        <label style="font-size:12.5px">Objetivo
+          <select id="cop-obj" style="height:42px;margin-top:4px">
+            ${["Mostrar resultados reales", "Educar y posicionar", "Generar confianza", "Reservar citas por WhatsApp"].map((o) => `<option value="${escapeHtml(o)}" ${post.objective === o ? "selected" : ""}>${escapeHtml(o)}</option>`).join("")}
+          </select>
+        </label>
+        <label style="font-size:12.5px">Plataforma
+          <select id="cop-net" style="height:42px;margin-top:4px">
+            ${["Instagram", "TikTok", "Facebook"].map((n) => `<option value="${n}" ${post.network === n ? "selected" : ""}>${n}</option>`).join("")}
+          </select>
+        </label>
+        <label style="font-size:12.5px">Formato y tono
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+            <select id="cop-fmt" style="height:42px">
+              ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
+            </select>
+            <select id="cop-tone" style="height:42px">
+              ${BRAND_TONES.map((t) => `<option value="${escapeHtml(t)}" ${currentTone === t ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+            </select>
+          </div>
+        </label>
+        <button type="button" class="cta sm bt-btn-plum" id="btn-cop-apply" style="height:42px !important">✨ Generar estructura</button>
+      </section>
+
+      <div class="filters" style="display:none">
+        <button type="button" id="btn-gen-cycle-format">${escapeHtml(post.format)}</button>
+        <button type="button" id="btn-gen-cycle-net">${escapeHtml(post.network)}</button>
       </div>
+
       ${state.adminData?.aiControl?.killSwitch ? `
         <div class="adm-alert-banner warn">
           <span><b>🛡️ IA en pausa de seguridad:</b> La administración detuvo temporalmente las generaciones automáticas para controlar el consumo de API. Puedes editar todos los bloques manualmente.</span>
@@ -3031,12 +3325,13 @@
       ${state.ui.showGeneratorPreview ? `
         <section class="cols" style="align-items:start">
           <section class="lgrid" style="grid-template-columns:1fr 1fr">
-            ${renderFieldCard("idea", "Idea", c.idea)}
-            ${renderFieldCard("titulo", "Título", c.titulo)}
-            ${renderFieldCard("copy", "Copy", c.copy)}
-            ${renderFieldCard("cta", "Llamado a la acción", c.cta)}
+            ${renderFieldCard("titulo", "Gancho (captar atención)", c.titulo)}
+            ${renderFieldCard("idea", "Enfoque estratégico", c.idea)}
             ${guionHtml}
-            ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
+            ${renderFieldCard("copy", "Copy (texto persuasivo)", c.copy)}
+            ${renderFieldCard("hashtags", "Hashtags locales y de nicho", c.hashtags)}
+            ${renderFieldCard("cta", "CTA (llamado a la acción)", c.cta)}
+            ${recCardHtml}
           </section>
           <div class="card">
             <h3>Vista previa móvil</h3>
@@ -3062,12 +3357,13 @@
         </section>
       ` : `
         <section class="lgrid">
-          ${renderFieldCard("idea", "Idea", c.idea)}
-          ${renderFieldCard("titulo", "Título", c.titulo)}
-          ${renderFieldCard("copy", "Copy", c.copy)}
-          ${renderFieldCard("cta", "Llamado a la acción", c.cta)}
+          ${renderFieldCard("titulo", "Gancho (captar atención)", c.titulo)}
+          ${renderFieldCard("idea", "Enfoque estratégico", c.idea)}
           ${guionHtml}
-          ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
+          ${renderFieldCard("copy", "Copy (texto persuasivo)", c.copy)}
+          ${renderFieldCard("hashtags", "Hashtags locales y de nicho", c.hashtags)}
+          ${renderFieldCard("cta", "CTA (llamado a la acción)", c.cta)}
+          ${recCardHtml}
         </section>
       `}
     `;
@@ -4872,7 +5168,58 @@
 
     const panelTodayBtn = document.getElementById("btn-panel-today");
     if (panelTodayBtn) panelTodayBtn.addEventListener("click", openTodayInGenerator);
-    document.getElementById("btn-step-today").addEventListener("click", openTodayInGenerator);
+    const stepTodayBtn = document.getElementById("btn-step-today");
+    if (stepTodayBtn) stepTodayBtn.addEventListener("click", openTodayInGenerator);
+
+    const alertsBtn = document.getElementById("btn-panel-alerts");
+    if (alertsBtn) {
+      alertsBtn.addEventListener("click", () => {
+        state.ui.strategySubTab = "estrategia";
+        navigate("estrategia");
+      });
+    }
+
+    const addOppBtn = document.getElementById("btn-add-opp");
+    if (addOppBtn) {
+      addOppBtn.addEventListener("click", () => {
+        const opp = getWeeklyOpportunity(state.business);
+        const usedDays = new Set(plan.posts.map((p) => p.day));
+        let targetDay = (plan.todayDay || 3) + 1;
+        while (usedDays.has(targetDay) && targetDay < plan.daysInMonth) targetDay++;
+        const newPost = {
+          id: `opp_${Date.now()}`,
+          day: targetDay,
+          weekday: getWeekdayName(plan, targetDay),
+          title: opp.title,
+          format: opp.format,
+          network: state.business.networks[0] || "Instagram",
+          line: opp.line,
+          objective: opp.objective,
+          status: "Programada",
+          metricsRegistered: false,
+          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+          content: {
+            idea: opp.desc,
+            titulo: opp.headline,
+            copy: `${opp.desc} Agenda tu cita con nosotros.`,
+            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
+            guion: [
+              `Gancho visual: "${opp.headline}"`,
+              `Plano detalle mostrando el proceso en ${state.business.name}`,
+              `Cierre con llamado directo a WhatsApp`
+            ],
+            hashtags: localHashtagPack(state.business)
+          }
+        };
+        plan.posts = plan.posts.filter((p) => p.day !== targetDay);
+        plan.posts.push(newPost);
+        state.ui.selectedDay = targetDay;
+        state.ui.activePostId = newPost.id;
+        saveState();
+        showToast(`Oportunidad agregada al ${targetDay} ${plan.shortMonth}`);
+        navigate("calendario");
+      });
+    }
 
     document.querySelectorAll("[data-open-post]").forEach((row) => {
       row.addEventListener("click", () => {
@@ -5126,6 +5473,24 @@
       buildCalendarFromLines(getActivePlan());
       showToast("Calendario generado según tu estrategia");
       navigate("calendario");
+    });
+
+    document.querySelectorAll("[data-strat-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.strategySubTab = btn.getAttribute("data-strat-jump") || "estrategia";
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-strat-to-copilot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const plan = getActivePlan();
+        const post = plan.posts.find((p) => p.status !== "Publicada") || plan.posts[0];
+        if (post) state.ui.activePostId = post.id;
+        saveState();
+        navigate("generador");
+      });
     });
 
     document.querySelectorAll("[data-use-trend]").forEach((btn) => {
@@ -5441,6 +5806,40 @@
   function bindCalendarioEvents() {
     const plan = getActivePlan();
 
+    document.querySelectorAll("[data-cal-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.calendarView = btn.getAttribute("data-cal-view") || "mes";
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-cal-cycle-wf]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-cal-cycle-wf"));
+        if (!post) return;
+        const states = ["Idea", "En preparación", "Programada", "Publicada"];
+        const cur = getPostWorkflowStatus(post).label;
+        post.status = states[(states.indexOf(cur) + 1) % states.length];
+        saveState();
+        showToast(`Estado: ${post.status}`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-open-post-cal]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-open-post-cal"));
+        if (!post) return;
+        state.ui.selectedDay = post.day;
+        state.ui.activePostId = post.id;
+        saveState();
+        navigate("generador");
+      });
+    });
+
     document.querySelectorAll("[data-cal-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.ui.calendarFilter = btn.getAttribute("data-cal-filter");
@@ -5544,9 +5943,11 @@
       toggleBtn.addEventListener("click", () => {
         const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
         if (post) {
-          post.status = post.status === "Publicada" ? "Pendiente" : "Publicada";
+          const states = ["Idea", "En preparación", "Programada", "Publicada"];
+          const cur = getPostWorkflowStatus(post).label;
+          post.status = states[(states.indexOf(cur) + 1) % states.length];
           saveState();
-          showToast(`Publicación marcada como ${post.status.toLowerCase()}`);
+          showToast(`Publicación marcada como ${post.status}`);
           render();
         }
       });
@@ -5794,6 +6195,34 @@
       saveState();
       render();
     });
+
+    const copApplyBtn = document.getElementById("btn-cop-apply");
+    if (copApplyBtn) {
+      copApplyBtn.addEventListener("click", () => {
+        if (state.adminData?.aiControl?.killSwitch) {
+          showToast("IA pausada temporalmente por administración (Kill Switch activo)");
+          return;
+        }
+        const topic = (document.getElementById("cop-topic")?.value || "").trim();
+        const obj = document.getElementById("cop-obj")?.value || post.objective;
+        const net = document.getElementById("cop-net")?.value || post.network;
+        const fmt = document.getElementById("cop-fmt")?.value || post.format;
+        const tone = document.getElementById("cop-tone")?.value || "Cercano";
+        if (topic) post.title = topic;
+        post.objective = obj;
+        post.network = net;
+        post.format = fmt;
+        post.tone = tone;
+        ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
+        if (topic) {
+          post.content.titulo = `${topic} — lo que nadie te cuenta`;
+          post.content.idea = `${topic} (${tone.toLowerCase()}) orientado a ${obj.toLowerCase()} en ${net}.`;
+        }
+        saveState();
+        showToast(`Estructura generada para ${net} (${fmt})`);
+        render();
+      });
+    }
 
     document.getElementById("btn-gen-regen-all").addEventListener("click", () => {
       if (state.adminData?.aiControl?.killSwitch) {
