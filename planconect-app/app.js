@@ -730,7 +730,7 @@
         showGeneratorPreview: false,
         editingField: null,
         editingDiagnosisKey: null,
-        adminTab: "financiero",
+        adminTab: "general",
         adminPayFilter: "Todos",
         adminUserStatusFilter: "Todos",
         adminTicketFilter: "Todos",
@@ -1657,32 +1657,64 @@
       generador: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>`,
       herramientas: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>`
     };
+    const inAdminMode = isAdmin && currentRoute === "admin";
+    let admTab = state.ui.adminTab || "general";
+    if (admTab === "pagos") admTab = "financiero";
+    if (admTab === "negocios" || admTab === "cambios" || admTab === "config") admTab = "usuarios";
+
+    const adminNavItems = [
+      { id: "general", icon: "📊", label: "Dashboard General" },
+      { id: "financiero", icon: "💳", label: "Finanzas y Pasarela" },
+      { id: "ia", icon: "🤖", label: "Costos IA y Tokens" },
+      { id: "usuarios", icon: "👥", label: "Usuarios y Nichos" },
+      { id: "soporte", icon: "💬", label: "Soporte y Cancelaciones" }
+    ];
+
     const lotusSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20c4.5 0 7.5-3 7.5-7-2.5 0-4.8 1-7.5 3.5C9.3 14 7 13 4.5 13c0 4 3 7 7.5 7z"/><path d="M12 16.5c2.2-2.8 3-6.5 0-11-3 4.5-2.2 8.2 0 11z"/></svg>`;
     const gearSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
     return `
       <aside class="side">
         <div>
-          <div class="brand-row" data-nav="panel">
+          <div class="brand-row" data-nav="${inAdminMode ? "admin" : "panel"}">
             <span class="brand-emblem">${lotusSvg}</span>
             <span class="brand">PlanConect</span>
           </div>
-          <div class="sub">${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
+          ${inAdminMode ? `
+            <div class="side-role-sep">
+              <span>🛡️ Administración</span>
+              <span class="badge-admin" style="margin:0">Admin</span>
+            </div>
+          ` : `
+            <div class="sub">${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
+          `}
         </div>
         <nav>
-          ${NAV_ITEMS.map((item) => `
-            <a href="#${item.id}" class="${activeParent === item.id ? "on" : ""}" data-nav="${item.id}">${navIcons[item.id] || ""}<span>${escapeHtml(item.label)}</span></a>
-          `).join("")}
-          ${isAdmin ? `
-            <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">🛡️ <span>Administración</span> <span class="badge-admin">Admin</span></a>
-          ` : ""}
+          ${inAdminMode ? `
+            ${adminNavItems.map((item) => `
+              <a href="#admin" class="${admTab === item.id ? "on" : ""}" data-adm-nav="${item.id}"><span>${item.icon}</span><span>${escapeHtml(item.label)}</span></a>
+            `).join("")}
+            <div class="side-switch-link">
+              <a href="#panel" data-nav="panel"><span>🌸</span><span>Vista de salón (Inicio)</span></a>
+            </div>
+          ` : `
+            ${NAV_ITEMS.map((item) => `
+              <a href="#${item.id}" class="${activeParent === item.id ? "on" : ""}" data-nav="${item.id}">${navIcons[item.id] || ""}<span>${escapeHtml(item.label)}</span></a>
+            `).join("")}
+            ${isAdmin ? `
+              <div class="side-switch-link">
+                <a href="#admin" data-nav="admin">🛡️ <span>Administración</span> <span class="badge-admin">Admin</span></a>
+              </div>
+            ` : ""}
+          `}
         </nav>
         <div class="biz-account-wrap">
           ${popOpen ? `
             <div class="account-popover" role="menu" aria-label="Menú de cuenta">
+              ${inAdminMode ? `<button type="button" class="account-pop-item" data-nav="panel">🌸 Ver app como salón</button>` : ""}
               <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Editar perfil</button>
               <button type="button" class="account-pop-item" data-nav="planes">✨ Cambiar plan (${escapeHtml(displayPlanName(state.subscription))})</button>
               <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
-              ${isAdmin ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
+              ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
               <div class="account-pop-sep"></div>
               <button type="button" class="account-pop-item danger" id="btn-logout">🚪 Cerrar sesión</button>
             </div>
@@ -3782,7 +3814,7 @@
     const paidList = adm.payments.filter((p) => p.status === "Pagado");
     const failedOrPending = adm.payments.filter((p) => p.status !== "Pagado");
 
-    let tab = state.ui.adminTab || "financiero";
+    let tab = state.ui.adminTab || "general";
     if (tab === "pagos") tab = "financiero";
     if (tab === "negocios" || tab === "cambios" || tab === "config") tab = "usuarios";
 
@@ -3803,11 +3835,144 @@
       return okSt && okQ;
     });
 
+    const churnSeries = (adm.churnHistory || []).map((pt, idx, arrList) =>
+      idx === arrList.length - 1 ? { month: pt.month, rate: liveChurnPct } : pt
+    );
+    const weekly = adm.aiControl?.weeklyComparison || [];
+    const maxWeeklyRev = Math.max(20, ...weekly.map((w) => Number(w.rev || 0)));
+    const nicheCounts = {};
+    accounts.forEach((a) => {
+      const key = a.type || "Belleza";
+      nicheCounts[key] = (nicheCounts[key] || 0) + 1;
+    });
+    const nicheEntries = Object.entries(nicheCounts).sort((a, b) => b[1] - a[1]);
+
+    const adminHeaderMap = {
+      general: { eyebrow: "Centro de Comando SaaS · Operación Lean", title: "Dashboard General" },
+      financiero: { eyebrow: "Administración · Módulo Financiero", title: "Finanzas y Pasarela" },
+      ia: { eyebrow: "Administración · Control de Infraestructura", title: "Costos IA y Tokens" },
+      usuarios: { eyebrow: "Administración · Control del Cliente", title: "Usuarios, Nichos y Tendencias" },
+      soporte: { eyebrow: "Administración · Atención y Retención", title: "Soporte y Cancelaciones" }
+    };
+    const admHead = adminHeaderMap[tab] || adminHeaderMap.general;
+
     let tabHtml = "";
-    if (tab === "financiero") {
-      const churnSeries = (adm.churnHistory || []).map((pt, idx, arrList) =>
-        idx === arrList.length - 1 ? { month: pt.month, rate: liveChurnPct } : pt
-      );
+    if (tab === "general") {
+      const openTicketsCount = (adm.supportTickets || []).filter((t) => t.status !== "Resuelto").length;
+      tabHtml = `
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span class="lbl">MRR / ARR proyectado</span>
+            <span class="kpi-val">$${mrr.toFixed(0)}</span>
+            <span class="hint">ARR $${arr.toFixed(0)} · ${paidList.length} cobros confirmados</span>
+          </div>
+          <div class="kpi-card">
+            <span class="lbl">Churn Rate mensual</span>
+            <span class="kpi-val" style="color:${churnAlert ? "#C73E5F" : "inherit"}">${liveChurnPct.toFixed(1)}%</span>
+            <span class="hint">${churnAlert ? "⚠ Supera umbral 5% tesis" : "✓ Dentro de meta (< 5% tesis)"}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="lbl">Margen bruto (Meta 85%)</span>
+            <span class="kpi-val">${grossMarginPct.toFixed(1)}%</span>
+            <span class="hint">API $${aiSpend.toFixed(2)}/mes · ${adm.aiControl?.killSwitch ? "IA pausada" : "IA activa"}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="lbl">Suscriptores y LTV</span>
+            <span class="kpi-val">${activeAccounts.length}/${accounts.length}</span>
+            <span class="hint">LTV $${ltv.toFixed(0)} · LTV:CAC ${(ltv / cac).toFixed(1)}x</span>
+          </div>
+        </section>
+
+        <div class="adm-alert-banner ${churnAlert ? "warn" : ""}">
+          <span>
+            ${churnAlert
+              ? `<b>⚠ Alerta de Churn Rate (${liveChurnPct.toFixed(1)}%):</b> Supera el umbral máximo del 5% proyectado en la tesis.`
+              : `<b>✓ Salud SaaS óptima:</b> Churn en ${liveChurnPct.toFixed(1)}% (&lt; 5% tesis), margen bruto en ${grossMarginPct.toFixed(1)}% y ${openTicketsCount} ticket(s) abierto(s).`}
+          </span>
+          <span class="chip ${churnAlert ? "pend" : "ok"}">${churnAlert ? "Requiere acción" : "Bajo control"}</span>
+        </div>
+
+        <section class="cols">
+          <div class="card adm-chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Monitoreo de Churn Rate vs Meta Tesis (5%)</h3>
+                <p class="hint" style="margin:4px 0 0">Cancelaciones mensuales sobre base activa</p>
+              </div>
+              <button type="button" class="small-link" data-adm-nav="financiero">Ver cobros →</button>
+            </div>
+            <div class="churn-chart">
+              <div class="churn-limit-line"><span>Límite tesis: 5.0%</span></div>
+              ${churnSeries.map((pt) => {
+                const h = Math.min(130, Math.max(18, Math.round(pt.rate * 13)));
+                const isOver = pt.rate > 5;
+                return `
+                  <div class="churn-col">
+                    <span class="churn-val">${pt.rate.toFixed(1)}%</span>
+                    <div class="churn-bar ${isOver ? "danger" : "ok"}" style="height:${h}px"></div>
+                    <span class="churn-lbl">${escapeHtml(pt.month)}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card adm-chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Ingresos vs Costo API (IA)</h3>
+                <p class="hint" style="margin:4px 0 0">Protección del margen bruto del 85%</p>
+              </div>
+              <button type="button" class="small-link" data-adm-nav="ia">Control tokens →</button>
+            </div>
+            <div class="dual-chart">
+              ${weekly.map((w) => {
+                const rh = Math.max(16, Math.round((Number(w.rev) / maxWeeklyRev) * 105));
+                const ch = Math.max(8, Math.round((Number(w.cost) / maxWeeklyRev) * 105));
+                return `
+                  <div class="dual-col">
+                    <div class="dual-pair">
+                      <div class="dual-bar-rev" style="height:${rh}px"></div>
+                      <div class="dual-bar-cost" style="height:${ch}px"></div>
+                    </div>
+                    <span class="churn-lbl">${escapeHtml(w.label)} · $${w.rev} / $${w.cost}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3 style="margin:0 0 6px">Cuadro de gestión operativa (resumen ejecutivo)</h3>
+          <p class="lead" style="font-size:14px;margin:0 0 14px">Relación directa entre los indicadores monitoreados y las decisiones de negocio.</p>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Módulo del Admin</th><th>Datos que controla</th><th>Decisión de negocio que permite tomar</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>💵 Financiero</b></td>
+                  <td>MRR, Churn Rate, LTV</td>
+                  <td>Saber cuándo el negocio es rentable y si se puede invertir más en publicidad (CAC).</td>
+                </tr>
+                <tr>
+                  <td><b>🤖 Tecnológico</b></td>
+                  <td>Gasto de API / Tokens</td>
+                  <td>Ajustar los límites de generación de guiones en los planes para proteger el margen bruto (85%).</td>
+                </tr>
+                <tr>
+                  <td><b>👤 Estratégico</b></td>
+                  <td>Nichos más registrados</td>
+                  <td>Identificar qué sector (ej. manicuristas vs lashistas) usa más la app para enfocar allí los esfuerzos de marketing.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    } else if (tab === "financiero") {
       tabHtml = `
         <div class="adm-alert-banner ${churnAlert ? "warn" : ""}">
           <span>
@@ -4264,8 +4429,8 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Centro de Comando SaaS · Operación Lean</p>
-          <h1>Panel de la Administradora</h1>
+          <p class="eyebrow">${escapeHtml(admHead.eyebrow)}</p>
+          <h1>${escapeHtml(admHead.title)}</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" id="btn-adm-export">Exportar reporte (.csv)</button>
@@ -4273,66 +4438,7 @@
         </div>
       </div>
 
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <span class="lbl">MRR / ARR proyectado</span>
-          <span class="kpi-val">$${mrr.toFixed(0)}</span>
-          <span class="hint">ARR $${arr.toFixed(0)} · ${paidList.length} cobros confirmados</span>
-        </div>
-        <div class="kpi-card">
-          <span class="lbl">Churn Rate mensual</span>
-          <span class="kpi-val" style="color:${churnAlert ? "#C73E5F" : "inherit"}">${liveChurnPct.toFixed(1)}%</span>
-          <span class="hint">${churnAlert ? "⚠ Supera umbral 5% tesis" : "✓ Dentro de meta (< 5% tesis)"}</span>
-        </div>
-        <div class="kpi-card">
-          <span class="lbl">Margen bruto (Meta 85%)</span>
-          <span class="kpi-val">${grossMarginPct.toFixed(1)}%</span>
-          <span class="hint">API $${aiSpend.toFixed(2)}/mes · ${adm.aiControl?.killSwitch ? "IA pausada" : "IA activa"}</span>
-        </div>
-        <div class="kpi-card">
-          <span class="lbl">Suscriptores y LTV</span>
-          <span class="kpi-val">${activeAccounts.length}/${accounts.length}</span>
-          <span class="hint">LTV $${ltv.toFixed(0)} · +18.4% crecimiento</span>
-        </div>
-      </section>
-
-      <div class="filters admin-tabs">
-        <button type="button" class="f ${tab === "financiero" ? "on" : ""}" data-adm-tab="financiero">💵 1. Finanzas y Pasarela</button>
-        <button type="button" class="f ${tab === "ia" ? "on" : ""}" data-adm-tab="ia">🤖 2. Costos IA y Tokens</button>
-        <button type="button" class="f ${tab === "usuarios" ? "on" : ""}" data-adm-tab="usuarios">👤 3. Usuarios y Nichos</button>
-        <button type="button" class="f ${tab === "soporte" ? "on" : ""}" data-adm-tab="soporte">📞 4. Soporte y Retención</button>
-      </div>
-
       ${tabHtml}
-
-      <section class="card">
-        <h3 style="margin:0 0 6px">Cuadro de gestión operativa (resumen ejecutivo)</h3>
-        <p class="lead" style="font-size:14px;margin:0 0 14px">Relación directa entre los indicadores monitoreados y las decisiones de negocio.</p>
-        <div style="overflow-x:auto">
-          <table class="tbl">
-            <thead>
-              <tr><th>Módulo del Admin</th><th>Datos que controla</th><th>Decisión de negocio que permite tomar</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>💵 Financiero</b></td>
-                <td>MRR, Churn Rate, LTV</td>
-                <td>Saber cuándo el negocio es rentable y si se puede invertir más en publicidad (CAC).</td>
-              </tr>
-              <tr>
-                <td><b>🤖 Tecnológico</b></td>
-                <td>Gasto de API / Tokens</td>
-                <td>Ajustar los límites de generación de guiones en los planes para proteger el margen bruto (85%).</td>
-              </tr>
-              <tr>
-                <td><b>👤 Estratégico</b></td>
-                <td>Nichos más registrados</td>
-                <td>Identificar qué sector (ej. manicuristas vs lashistas) usa más la app para enfocar allí los esfuerzos de marketing.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
     `;
   }
 
@@ -4428,7 +4534,20 @@
       el.addEventListener("click", (e) => {
         e.preventDefault();
         state.ui.accountMenuOpen = false;
-        navigate(el.getAttribute("data-nav"));
+        const dest = el.getAttribute("data-nav");
+        if (dest === "admin" && !state.ui.adminTab) state.ui.adminTab = "general";
+        navigate(dest);
+      });
+    });
+
+    document.querySelectorAll("[data-adm-nav]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        state.ui.accountMenuOpen = false;
+        state.ui.adminTab = el.getAttribute("data-adm-nav") || "general";
+        saveState();
+        if (currentRoute !== "admin") navigate("admin");
+        else render();
       });
     });
 

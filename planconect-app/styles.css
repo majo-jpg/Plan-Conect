@@ -486,6 +486,33 @@ a {
   margin-top: 6px;
   padding: 0 8px;
 }
+.side-role-sep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(111, 76, 224, 0.1);
+  color: #462B7A;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.side-switch-link {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(111, 76, 224, 0.14);
+}
+.tbl select, .ticket-head select {
+  height: 38px !important;
+  padding: 4px 10px !important;
+  line-height: 1.2;
+}
+body.dark .side-role-sep {
+  background: rgba(220, 210, 250, 0.12);
+  color: #EADFF8;
+}
 nav {
   display: flex;
   flex-direction: column;
