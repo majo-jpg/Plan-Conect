@@ -19,7 +19,8 @@
     seguimiento: { title: "Seguimiento", auth: true },
     historial: { title: "Historial de planes", auth: true },
     planes: { title: "Planes y precios", auth: true },
-    activos: { title: "Almacén visual", auth: true },
+    herramientas: { title: "Herramientas de Negocio", auth: true },
+    activos: { title: "Herramientas de Negocio", auth: true },
     bio: { title: "Perfil y citas", auth: false },
     admin: { title: "Panel Administradora", auth: true, adminOnly: true }
   };
@@ -146,16 +147,10 @@
 
   const NAV_ITEMS = [
     { id: "panel", label: "Inicio" },
-    { id: "mi-negocio", label: "Mi negocio" },
-    { id: "diagnostico", label: "Diagnóstico del negocio" },
-    { id: "estrategia", label: "Estrategia" },
-    { id: "lineas", label: "Líneas temáticas" },
-    { id: "calendario", label: "Calendario editorial" },
-    { id: "generador", label: "Copilot de guiones" },
-    { id: "activos", label: "Almacén y plantillas" },
-    { id: "seguimiento", label: "Conversión y citas" },
-    { id: "historial", label: "Historial de planes" },
-    { id: "planes", label: "Planes y precios" }
+    { id: "estrategia", label: "Mi Estrategia" },
+    { id: "calendario", label: "Calendario Editorial" },
+    { id: "generador", label: "Copilot de Guiones" },
+    { id: "herramientas", label: "Herramientas de Negocio" }
   ];
 
   const BUSINESS_TYPES = [
@@ -625,7 +620,9 @@
         editingDiagnosisKey: null,
         adminTab: "pagos",
         adminPayFilter: "Todos",
-        adminSearch: ""
+        adminSearch: "",
+        strategySubTab: "estrategia",
+        toolsSubTab: "activos"
       },
       adminData: {
         integrations: {
@@ -1492,6 +1489,10 @@
   function renderSidebar() {
     const b = state.business;
     const isAdmin = state.session.role === "admin";
+    const activeParent =
+      ["estrategia", "diagnostico", "lineas"].includes(currentRoute) ? "estrategia" :
+      ["herramientas", "activos", "seguimiento", "historial"].includes(currentRoute) ? "herramientas" :
+      currentRoute;
     return `
       <aside class="side">
         <div>
@@ -1500,7 +1501,7 @@
         </div>
         <nav>
           ${NAV_ITEMS.map((item) => `
-            <a href="#${item.id}" class="${currentRoute === item.id ? "on" : ""}" data-nav="${item.id}">${escapeHtml(item.label)}</a>
+            <a href="#${item.id}" class="${activeParent === item.id ? "on" : ""}" data-nav="${item.id}">${escapeHtml(item.label)}</a>
           `).join("")}
           ${isAdmin ? `
             <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">Administración <span class="badge-admin">Admin</span></a>
@@ -1509,15 +1510,15 @@
         <div style="display:flex;flex-direction:column;gap:10px">
           ${renderThemeButton()}
           <div class="biz">
-            <div class="biz-head">
+            <div class="biz-head clickable" data-nav="mi-negocio" title="Editar perfil, logo y redes">
               <div class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</div>
               <div>
                 <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || "Salón Brisa"))}</b>
-                <span>${escapeHtml(isAdmin ? "Vista de administradora" : `${b.type} · ${b.location || "Tu ciudad"}`)}</span>
+                <span>${escapeHtml(isAdmin ? "Perfil y configuración" : "Editar perfil y redes")}</span>
               </div>
             </div>
             <div class="biz-actions">
-              <span class="chip ${state.subscription === "Pro" ? "reel" : "car"}" style="padding:2px 9px;font-size:11px">Plan ${escapeHtml(displayPlanName(state.subscription))}</span>
+              <button type="button" class="chip ${state.subscription === "Pro" ? "reel" : "car"}" data-nav="planes" style="padding:3px 10px;font-size:11px;text-decoration:none" title="Ver o mejorar plan">Plan ${escapeHtml(displayPlanName(state.subscription))}</button>
               <button type="button" id="btn-logout">Cerrar sesión</button>
             </div>
           </div>
@@ -2840,6 +2841,20 @@
           <p class="lead">No hay publicación programada para este día. Puedes agregar una nueva o regenerar el calendario.</p>
         `}
       </section>
+      <section class="card">
+        <div class="row" style="margin-bottom:12px">
+          <h3 style="margin:0">Próximas publicaciones</h3>
+          <span class="hint">${plan.posts.length} programadas en ${escapeHtml(plan.monthLabel)}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${plan.posts.slice().sort((a, b) => a.day - b.day).filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 5).map((p) => `
+            <div class="idea interactive" data-cal-day="${p.day}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F9F7FE">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(p.network, 18)} <span><b>${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</b> · ${escapeHtml(p.title)}</span></span>
+              <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </section>
     `;
   }
 
@@ -3591,11 +3606,48 @@
     `;
   }
 
+  function renderMiEstrategia() {
+    const sub = state.ui.strategySubTab || "estrategia";
+    const tabs = [
+      { id: "estrategia", label: "Estrategia y tendencias" },
+      { id: "diagnostico", label: "Diagnóstico y competencia" },
+      { id: "lineas", label: "Líneas temáticas" }
+    ];
+    const subBody = sub === "diagnostico" ? renderDiagnostico() : sub === "lineas" ? renderLineas() : renderEstrategia();
+    return `
+      <div class="subtabs">
+        ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-strat-subtab="${t.id}">${t.label}</button>`).join("")}
+      </div>
+      ${subBody}
+    `;
+  }
+
+  function renderHerramientas() {
+    const sub = state.ui.toolsSubTab || "activos";
+    const tabs = [
+      { id: "activos", label: "Almacén y plantillas" },
+      { id: "seguimiento", label: "Conversión y citas" },
+      { id: "historial", label: "Historial de planes" }
+    ];
+    const subBody = sub === "seguimiento" ? renderSeguimiento() : sub === "historial" ? renderHistorial() : renderActivos();
+    return `
+      <div class="subtabs">
+        ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-tools-subtab="${t.id}">${t.label}</button>`).join("")}
+      </div>
+      ${subBody}
+    `;
+  }
+
   // ==================== RENDER & EVENT BINDING ====================
 
   function render() {
     document.body.classList.toggle("dark", !!(state.ui && state.ui.darkMode));
     const app = document.getElementById("app");
+    if (currentRoute === "diagnostico" || currentRoute === "lineas") {
+      state.ui.strategySubTab = currentRoute;
+    } else if (currentRoute === "activos" || currentRoute === "seguimiento" || currentRoute === "historial") {
+      state.ui.toolsSubTab = currentRoute;
+    }
     const meta = ROUTE_META[currentRoute] || ROUTE_META.panel;
     document.title = `${meta.title} · PlanConect`;
 
@@ -3617,19 +3669,24 @@
       switch (currentRoute) {
         case "panel": body = renderPanel(); break;
         case "mi-negocio": body = renderMiNegocio(); break;
-        case "diagnostico": body = renderDiagnostico(); break;
-        case "estrategia": body = renderEstrategia(); break;
-        case "lineas": body = renderLineas(); break;
+        case "diagnostico":
+        case "estrategia":
+        case "lineas":
+          body = renderMiEstrategia(); break;
         case "calendario": body = renderCalendario(); break;
         case "generador": body = renderGenerador(); break;
-        case "activos": body = renderActivos(); break;
-        case "seguimiento": body = renderSeguimiento(); break;
-        case "historial": body = renderHistorial(); break;
+        case "herramientas":
+        case "activos":
+        case "seguimiento":
+        case "historial":
+          body = renderHerramientas(); break;
         case "planes": body = renderPlanes(); break;
         case "admin": body = renderAdmin(); break;
         default: body = renderPanel();
       }
-      app.innerHTML = `<div class="shell">${renderSidebar()}<main class="main">${body}</main></div>`;
+      const showGoPro = currentRoute !== "planes" && currentRoute !== "admin" && state.subscription !== "Premium";
+      const fabHtml = showGoPro ? `<button type="button" class="go-pro-fab" id="btn-go-pro" data-nav="planes">✨ Mejorar plan (Go Pro)</button>` : "";
+      app.innerHTML = `<div class="shell">${renderSidebar()}<main class="main">${body}</main></div>${fabHtml}`;
     }
 
     bindCommonEvents();
@@ -3664,6 +3721,23 @@
   }
 
   function bindRouteEvents() {
+    document.querySelectorAll("[data-strat-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.strategySubTab = btn.getAttribute("data-strat-subtab") || "estrategia";
+        currentRoute = "estrategia";
+        saveState();
+        render();
+      });
+    });
+    document.querySelectorAll("[data-tools-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.toolsSubTab = btn.getAttribute("data-tools-subtab") || "activos";
+        currentRoute = "herramientas";
+        saveState();
+        render();
+      });
+    });
+
     if (currentRoute === "bienvenida") bindBienvenidaEvents();
     else if (currentRoute === "login") bindLoginEvents();
     else if (currentRoute === "registro") bindRegistroEvents();
@@ -3673,15 +3747,21 @@
     else if (currentRoute === "onboarding") bindOnboardingEvents();
     else if (currentRoute === "panel") bindPanelEvents();
     else if (currentRoute === "mi-negocio") bindMiNegocioEvents();
-    else if (currentRoute === "diagnostico") bindDiagnosticoEvents();
-    else if (currentRoute === "estrategia") bindEstrategiaEvents();
-    else if (currentRoute === "lineas") bindLineasEvents();
+    else if (currentRoute === "diagnostico" || currentRoute === "estrategia" || currentRoute === "lineas") {
+      const sub = state.ui.strategySubTab || "estrategia";
+      if (sub === "diagnostico") bindDiagnosticoEvents();
+      else if (sub === "lineas") bindLineasEvents();
+      else bindEstrategiaEvents();
+    }
     else if (currentRoute === "calendario") bindCalendarioEvents();
     else if (currentRoute === "generador") bindGeneradorEvents();
-    else if (currentRoute === "activos") bindActivosEvents();
     else if (currentRoute === "bio") bindBioEvents();
-    else if (currentRoute === "seguimiento") bindSeguimientoEvents();
-    else if (currentRoute === "historial") bindHistorialEvents();
+    else if (currentRoute === "herramientas" || currentRoute === "activos" || currentRoute === "seguimiento" || currentRoute === "historial") {
+      const sub = state.ui.toolsSubTab || "activos";
+      if (sub === "seguimiento") bindSeguimientoEvents();
+      else if (sub === "historial") bindHistorialEvents();
+      else bindActivosEvents();
+    }
     else if (currentRoute === "planes") bindPlanesEvents();
     else if (currentRoute === "admin") bindAdminEvents();
   }

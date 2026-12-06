@@ -1034,12 +1034,56 @@ textarea {
 }
 .toast-wrap {
   position: fixed;
-  bottom: 24px;
+  bottom: 84px;
   right: 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   z-index: 1100;
+}
+.go-pro-fab {
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  z-index: 900;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 22px;
+  background: linear-gradient(135deg, #6F4CE0 0%, #C24D99 100%);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 12px 28px rgba(111, 76, 224, 0.34);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.go-pro-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(111, 76, 224, 0.44);
+}
+.biz-head.clickable {
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 4px;
+  margin: -4px;
+  transition: background 0.15s ease;
+}
+.biz-head.clickable:hover {
+  background: rgba(111, 76, 224, 0.08);
+}
+.subtabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #EAE4FA;
+}
+body.dark .subtabs {
+  border-bottom-color: #3A304A;
 }
 .toast {
   background: #39323B;
