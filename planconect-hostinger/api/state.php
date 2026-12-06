@@ -206,7 +206,7 @@ if ($method === 'POST') {
       ':type'                   => mb_substr((string)($biz['type'] ?? 'Salón de belleza'), 0, 100),
       ':description'            => (string)($biz['description'] ?? ''),
       ':services'               => (string)($biz['services'] ?? ''),
-      ':location'               => mb_substr((string)($biz['location'] ?? 'Vía a la Costa'), 0, 160),
+      ':location'               => mb_substr((string)($biz['location'] ?? 'Tu ciudad'), 0, 160),
       ':sector_label'           => mb_substr((string)($biz['sectorLabel'] ?? 'Belleza'), 0, 80),
       ':logo_data_url'          => (string)($biz['logoDataUrl'] ?? ''),
       ':networks_json'          => json_encode($biz['networks'] ?? [], JSON_UNESCAPED_UNICODE),

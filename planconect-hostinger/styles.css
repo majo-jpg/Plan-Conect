@@ -2,7 +2,7 @@ body {
   margin: 0;
   background: #ffffff;
   color: #39323B;
-  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -14,7 +14,7 @@ body {
   min-height: 100vh;
   background: #fff;
   color: #39323B;
-  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
 }
 .app {
   flex-direction: column;
@@ -31,13 +31,13 @@ body {
   gap: 32px;
 }
 .brand {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 26px;
   font-weight: 600;
   cursor: pointer;
 }
 .left h2 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 40px;
   line-height: 1.15;
   font-weight: 600;
@@ -106,7 +106,7 @@ body {
   gap: 18px;
 }
 h1 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 38px;
   line-height: 1.15;
   margin: 0;
@@ -116,7 +116,7 @@ h1 {
   font-size: 34px;
 }
 h2 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 24px;
   margin: 0 0 6px;
   font-weight: 600;
@@ -332,7 +332,7 @@ a {
   box-shadow: 0 8px 26px rgba(96, 62, 128, 0.05);
 }
 .card h3 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 22px;
   margin: 0 0 12px;
   font-weight: 600;
@@ -410,7 +410,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 22px;
   flex: none;
 }
@@ -439,7 +439,7 @@ a {
   min-height: 100vh;
   background: #FCF9F7;
   color: #39323B;
-  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
 }
 .side {
   width: 264px;
@@ -971,7 +971,7 @@ textarea {
   border-color: #6F4CE0;
 }
 .lc h3 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 19px;
   margin: 0;
 }
@@ -1198,7 +1198,7 @@ textarea {
 
 /* Pricing */
 .pr {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 38px;
   margin: 0;
   font-weight: 600;
@@ -1253,7 +1253,7 @@ textarea {
   gap: 12px;
 }
 .modal-head h3 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 24px;
   margin: 0;
 }
@@ -1411,7 +1411,7 @@ body.dark .subtabs {
   gap: 6px;
 }
 .kpi-card .kpi-val {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 32px;
   font-weight: 600;
   line-height: 1.1;
@@ -1495,7 +1495,7 @@ body.dark .social-chip.on {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 22px;
   overflow: hidden;
   border: 2px solid #D9CFE0;
@@ -1524,7 +1524,7 @@ body.dark .social-chip.on {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 14px;
   overflow: hidden;
   flex: none;
@@ -1844,7 +1844,7 @@ body.dark .badge-admin {
   color: #FFFFFF;
   display: grid;
   place-items: center;
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-weight: 600;
   font-size: 20px;
   box-shadow: 0 6px 16px rgba(111, 76, 224, 0.25);
@@ -2078,7 +2078,7 @@ body.dark .badge-admin {
   flex: 1;
 }
 .inspo-body h3 {
-  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
   font-size: 16px;
   font-weight: 700;
   margin: 0;
@@ -2271,7 +2271,7 @@ body.dark .plan-check {
 .funnel-step.blue { background: #E4E9FC; border-color: transparent; }
 .funnel-step.pink { background: #F6DCEB; border-color: transparent; }
 .funnel-num {
-  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 30px;
   font-weight: 700;
   color: #261E33;
@@ -2601,7 +2601,7 @@ body.dark .coupon-pill {
   flex-wrap: wrap;
 }
 .bt-greeting {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 34px;
   line-height: 1.12;
   margin: 0;
@@ -2690,7 +2690,7 @@ body.dark .coupon-pill {
   margin-bottom: 8px;
 }
 .bt-opp-copy h2 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 24px;
   margin: 0 0 6px;
   color: #362149;
@@ -2767,7 +2767,7 @@ body.dark .coupon-pill {
   gap: 6px;
 }
 .bt-kpi-num {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 26px;
   font-weight: 700;
   color: #2D1D3D;
@@ -2893,7 +2893,7 @@ body.dark .coupon-pill {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 .bt-donut-hole b {
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 20px;
   color: #362149;
   line-height: 1.05;
@@ -2912,7 +2912,7 @@ body.dark .coupon-pill {
   gap: 10px;
 }
 .bt-next-card h3 {
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 20px;
   margin: 0;
   color: #362149;
@@ -3089,7 +3089,7 @@ body.dark .coupon-pill {
   background: linear-gradient(135deg, #FFFFFF 0%, #FDF2F7 100%);
 }
 .bt-metric-big-val {
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: 'Fraunces', 'DM Sans', Georgia, serif;
   font-size: 40px;
   font-weight: 700;
   color: #362149;
@@ -3142,13 +3142,133 @@ body.dark .bt-metric-big,
 body.dark .bt-metric-big.rose {
   background: #221B2B;
   border-color: #3A304A;
-  color: #F3EEF6;
+  color: #F6F1FC;
 }
-body.dark .bt-metric-big-val {
+body.dark .bt-goal-bar b,
+body.dark .bento-line-chip b,
+body.dark .bt-rec-card b,
+body.dark .bt-why-box b,
+body.dark .bt-gallery-body b,
+body.dark .bt-metric-big-val,
+body.dark .bt-opp-copy h2,
+body.dark .bt-next-card h3,
+body.dark .w-hero h1,
+body.dark .w-sec-head h2,
+body.dark .plan-card-saas h3,
+body.dark .card h3 {
+  color: #F6F1FC !important;
+}
+body.dark .bt-opp-tag {
+  background: #42305E;
+  color: #EFE5FF;
+}
+body.dark .bt-next-card {
+  color: #F6F1FC;
+}
+body.dark .bento-line-detail,
+body.dark .bt-rec-card span,
+body.dark .bt-why-box span {
+  color: #D2C5E2;
+  border-top-color: #3D314F;
+}
+body.dark .idea,
+body.dark .tip {
+  background: #2B2238 !important;
+  border-color: #423557 !important;
+  color: #F6F1FC !important;
+}
+body.dark .w-cal-cell {
+  background: #2C2338;
+  border-color: #423557;
+  color: #F6F1FC;
+}
+body.dark .w-cal-cell.lav { background: #3D2E57; }
+body.dark .w-cal-cell.pink { background: #4B2B42; }
+body.dark .w-cal-cell.blue { background: #2B3654; }
+body.dark .plan-check {
+  border-top-color: #3B304D;
+  color: #E7DAF2;
+}
+body.dark .plan-check svg {
+  color: #C9B5FF;
+}
+body.dark .bt-net-badge {
+  background: rgba(29, 23, 38, 0.94);
+  color: #F6F1FC;
+}
+body.dark input::placeholder,
+body.dark textarea::placeholder {
+  color: #9D8EB4;
+}
+body.dark select option {
+  background: #221B2B;
   color: #F6F1FC;
 }
 body.dark .bt-goal-track {
   background: #332844;
+}
+
+/* Visual Metrics Charts (Vistas y citas) */
+.bt-vchart-wrap {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 20px;
+}
+.bt-vchart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 185px;
+  padding: 18px 8px 8px;
+  border-bottom: 1.5px solid #EFE8F3;
+}
+.bt-vchart-col {
+  flex: 1;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+}
+.bt-vchart-bar {
+  width: 100%;
+  max-width: 42px;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, #6F4CE0 0%, #B88CF2 100%);
+  transition: height 0.25s ease;
+}
+.bt-vchart-bar.rose {
+  background: linear-gradient(180deg, #DA62A5 0%, #F1A7CD 100%);
+}
+.bt-vchart-val {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4E3168;
+}
+.bt-vchart-lbl {
+  font-size: 11px;
+  color: #6B5E78;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 72px;
+}
+body.dark .bt-vchart-bars {
+  border-bottom-color: #3A304A;
+}
+body.dark .bt-vchart-val {
+  color: #EADFF8;
+}
+body.dark .bt-vchart-lbl {
+  color: #C3B5CE;
+}
+@media (max-width: 900px) {
+  .bt-vchart-wrap {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {
