@@ -333,20 +333,20 @@
         name: "Salón Brisa",
         logoDataUrl: "",
         type: "Salón de belleza",
-        description: "Salón de belleza familiar especializado en corte, coloración y cuidado capilar en Vía a la Costa.",
+        description: "Salón de belleza especializado en corte, coloración y cuidado capilar.",
         services: "Corte, color, tratamientos capilares, peinados",
-        location: "Vía a la Costa",
+        location: "Tu ciudad",
         sectorLabel: "Belleza",
         networks: ["Instagram", "TikTok", "WhatsApp Business"],
         socialLinks: {
           instagram: "@salonbrisa.ec",
           tiktok: "@salonbrisa.ec",
-          facebook: "Salón Brisa Vía a la Costa",
+          facebook: "Salón Brisa Studio",
           whatsapp: "+593990000000"
         },
         tones: ["Cercano", "Profesional"],
-        audience: "Mujeres y familias de la zona",
-        audienceNeed: "Cuidado capilar de confianza cerca de casa y reservas ágiles",
+        audience: "Mujeres y clientas que buscan cuidado personal",
+        audienceNeed: "Cuidado capilar de confianza y reservas ágiles",
         bookingChannel: "WhatsApp",
         peakTime: "Tardes y fines de semana",
         monthlyGoal: "Aumentar las reservas",
@@ -355,9 +355,9 @@
       },
       diagnosis: {
         caracteristicas: [
-          "Salón de belleza familiar",
+          "Salón de belleza moderno",
           "Servicios: corte, color y tratamientos",
-          "Ubicado en Vía a la Costa"
+          "Atención personalizada para cada cita"
         ],
         publico: [
           "Mujeres y familias de la zona",
@@ -462,7 +462,7 @@
           ideas: [
             "Testimonio de una clienta tras su primer corte en el salón",
             "Testimonio: cambio de look para evento especial",
-            "Lo que más valoran nuestras clientas de Vía a la Costa",
+            "Lo que más valoran nuestras clientas de tu ciudad",
             "Reseña real + resultado del tratamiento"
           ]
         },
@@ -476,7 +476,7 @@
           frequency: "Al final del mes",
           ideas: [
             "Promoción de fin de mes: combo de corte y tratamiento",
-            "Cupos disponibles esta semana en Vía a la Costa",
+            "Cupos disponibles esta semana en tu ciudad",
             "Paquete especial madre e hija",
             "Beneficio por reservar tu próxima cita con anticipación"
           ]
@@ -576,7 +576,7 @@
                   "Escena 2 (3–8 s): Proceso rápido de corte y secado en el salón",
                   "Escena 3 (8–12 s): Resultado final con movimiento y llamado a reservar"
                 ],
-                hashtags: "#SalonDeBelleza #AntesYDespues #ViaALaCosta #CorteDeCabello"
+                hashtags: "#SalonDeBelleza #AntesYDespues #TuCiudad #CorteDeCabello"
               }
             },
             {
@@ -601,7 +601,7 @@
                   "Lámina 2–4: Un cuidado práctico por lámina con explicación breve",
                   "Lámina 5: Invitación a consultar por WhatsApp según tu tipo de cabello"
                 ],
-                hashtags: "#CuidadoCapilar #TipsDeBelleza #ViaALaCosta #SalonBrisa"
+                hashtags: "#CuidadoCapilar #TipsDeBelleza #TuCiudad #SalonBrisa"
               }
             },
             {
@@ -627,7 +627,7 @@
                   "Escena 2 (3–10 s): el equipo prepara las estaciones y atiende a una clienta",
                   "Escena 3 (10–15 s): sonrisa final y llamado a reservar"
                 ],
-                hashtags: "#SalonDeBelleza #ViaALaCosta #DetrasDeCamaras"
+                hashtags: "#SalonDeBelleza #TuCiudad #DetrasDeCamaras"
               }
             },
             {
@@ -652,7 +652,7 @@
                   "Historia 2: Encuesta rápida '¿Qué servicio te gustaría probar?'",
                   "Historia 3: Enlace directo a WhatsApp para reservar"
                 ],
-                hashtags: "#TestimonioReal #ClientasFelices #ViaALaCosta"
+                hashtags: "#TestimonioReal #ClientasFelices #TuCiudad"
               }
             },
             {
@@ -677,7 +677,7 @@
                   "Escena 2 (3–9 s): Aplicación del color y tratamiento protector",
                   "Escena 3 (9–15 s): Resultado bajo luz natural con CTA"
                 ],
-                hashtags: "#ColoracionCapilar #Balayage #TikTokBelleza #ViaALaCosta"
+                hashtags: "#ColoracionCapilar #Balayage #TikTokBelleza #TuCiudad"
               }
             },
             {
@@ -726,9 +726,9 @@
                 guion: [
                   "Escena 1 (0–4 s): Saludo del equipo frente al espejo",
                   "Escena 2 (4–11 s): Cada estilista dice su nombre y su servicio favorito",
-                  "Escena 3 (11–15 s): Invitación cálida a visitar el salón en Vía a la Costa"
+                  "Escena 3 (11–15 s): Invitación cálida a visitar el salón en tu ciudad"
                 ],
-                hashtags: "#EquipoSalonBrisa #ViaALaCosta #AtencionPersonalizada"
+                hashtags: "#EquipoSalonBrisa #TuCiudad #AtencionPersonalizada"
               }
             },
             {
@@ -778,7 +778,7 @@
                   "Historia 2: Foto de resultado de hidratación",
                   "Historia 3: Botón directo a WhatsApp con pocos cupos"
                 ],
-                hashtags: "#PromocionDiciembre #ViaALaCosta #CuidadoCapilar"
+                hashtags: "#PromocionDiciembre #TuCiudad #CuidadoCapilar"
               }
             }
           ]
@@ -810,13 +810,13 @@
               content: {
                 idea: "Foto luminosa del salón listo para iniciar el mes.",
                 titulo: "Empezamos noviembre cuidando tu cabello",
-                copy: "Nuevo mes, misma dedicación en cada cita. Te esperamos en Vía a la Costa.",
+                copy: "Nuevo mes, misma dedicación en cada cita. Te esperamos en tu ciudad.",
                 cta: "Reserva por WhatsApp.",
                 guion: [
                   "Foto principal: Espacio ordenado con luz natural",
                   "Texto breve de bienvenida y horarios de atención"
                 ],
-                hashtags: "#SalonBrisa #ViaALaCosta #Noviembre"
+                hashtags: "#SalonBrisa #TuCiudad #Noviembre"
               }
             },
             {
@@ -841,7 +841,7 @@
                   "Escena 2: Aplicación del tratamiento y masaje",
                   "Escena 3: Cabello suelto y brillante"
                 ],
-                hashtags: "#HidratacionCapilar #SalonDeBelleza #ViaALaCosta"
+                hashtags: "#HidratacionCapilar #SalonDeBelleza #TuCiudad"
               }
             },
             {
@@ -866,7 +866,7 @@
                   "Lámina 2: Durante",
                   "Lámina 3: Resultado final"
                 ],
-                hashtags: "#IluminacionCapilar #AntesYDespues #ViaALaCosta"
+                hashtags: "#IluminacionCapilar #AntesYDespues #TuCiudad"
               }
             },
             {
@@ -889,7 +889,7 @@
                 guion: [
                   "Historia única con oferta y enlace a WhatsApp"
                 ],
-                hashtags: "#ViaALaCosta #Promocion"
+                hashtags: "#TuCiudad #Promocion"
               }
             }
           ]
@@ -1275,7 +1275,7 @@
     state.diagnosis.caracteristicas = [
       `${b.type} con atención cercana`,
       `Servicios: ${servicesList}`,
-      `Ubicado en ${b.location || "Vía a la Costa"}`
+      `Ubicado en ${b.location || "Tu ciudad"}`
     ];
     state.diagnosis.publico = [
       b.audience || "Mujeres y familias de la zona",
@@ -1355,7 +1355,7 @@
               `Escena 2 (3–10 s): Desarrollo práctico desde ${state.business.name}`,
               `Escena 3 (10–15 s): Cierre cercano e invitación a reservar`
             ],
-            hashtags: `#${state.business.name.replace(/\s+/g, "")} #${(state.business.location || "ViaALaCosta").replace(/\s+/g, "")} #${line.title.replace(/\s+/g, "")}`
+            hashtags: `#${state.business.name.replace(/\s+/g, "")} #${(state.business.location || "TuCiudad").replace(/\s+/g, "")} #${line.title.replace(/\s+/g, "")}`
           }
         };
       });
@@ -1379,7 +1379,7 @@
       <aside class="side">
         <div>
           <div class="brand" data-nav="panel">PlanConect</div>
-          <div class="sub">&nbsp;${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Vía a la Costa")}</div>
+          <div class="sub">&nbsp;${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
         </div>
         <nav>
           ${NAV_ITEMS.map((item) => `
@@ -1396,7 +1396,7 @@
               <div class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</div>
               <div>
                 <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || "Salón Brisa"))}</b>
-                <span>${escapeHtml(isAdmin ? "Vista de administradora" : `${b.type} · ${b.location || "Vía a la Costa"}`)}</span>
+                <span>${escapeHtml(isAdmin ? "Vista de administradora" : `${b.type} · ${b.location || "Tu ciudad"}`)}</span>
               </div>
             </div>
             <div class="biz-actions">
@@ -1427,7 +1427,6 @@
             <div class="w-brand-group">
               <div class="w-logo-mark">P</div>
               <span class="brand" data-nav="bienvenida">PlanConect</span>
-              <span class="w-pill">Beauty Content SaaS</span>
             </div>
             <div class="w-nav-acts">
               ${renderThemeButton("")}
@@ -1437,18 +1436,14 @@
           </header>
 
           <section class="w-hero">
-            <div>
-              <span class="w-pill" style="background:#F6DCEB;color:#6B274C">Hecho para emprendedoras de belleza</span>
-              <h1>Crea tus publicaciones de belleza en minutos</h1>
-              <p class="lead">Diseña tu calendario visual, obtén ideas de Reels listas y atrae clientas sin leer manuales largos.</p>
+            <div class="w-hero-copy">
+              <h1>Organiza tu contenido de belleza, <span class="w-grad">sin estrés</span></h1>
+              <p class="lead">Calendario visual, ideas de Reels y diseños listos para atraer más clientas cada semana.</p>
               <div class="w-ctas">
                 <button class="cta" type="button" data-nav="login">Iniciar sesión</button>
                 <button class="cta ghost" type="button" data-nav="registro">Registrarse</button>
               </div>
-              <div class="w-meta">
-                ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
-                <span>Conecta con Google y organiza todas tus redes en un solo lugar</span>
-              </div>
+              <div style="margin-top:4px">${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}</div>
             </div>
 
             <div class="w-mockup">
@@ -1483,7 +1478,22 @@
                     ${renderSocialIcon("Instagram", 16)}
                   </div>
                   <b style="font-size:13px;line-height:1.25">Transformación capilar en 12 s</b>
-                  <span class="hint" style="font-size:12px">Incluye guion, copy y CTA a WhatsApp</span>
+                  <span class="hint" style="font-size:12px">Guion + copy + CTA directo</span>
+                </div>
+                <div class="w-mini-stat">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <b style="font-size:13px">Resultados del mes</b>
+                    <span class="chip car">+38%</span>
+                  </div>
+                  <div class="w-stat-bars">
+                    <span style="height:38%"></span>
+                    <span class="pk" style="height:56%"></span>
+                    <span style="height:48%"></span>
+                    <span class="hi" style="height:82%"></span>
+                    <span class="pk" style="height:68%"></span>
+                    <span class="hi" style="height:96%"></span>
+                  </div>
+                  <span class="hint" style="font-size:12px">Más reservas desde tus redes</span>
                 </div>
               </div>
             </div>
@@ -1611,7 +1621,7 @@
           <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Tu contenido de belleza, con estrategia</h2>
-            <p>Planifica qué publicar, cuándo y en qué formato para tu negocio en Vía a la Costa.</p>
+            <p>Planifica qué publicar, cuándo y en qué formato para tu negocio en tu ciudad.</p>
             <ul class="pts">
               <li>Líneas temáticas pensadas para tu negocio</li>
               <li>Calendario editorial generado con IA</li>
@@ -1888,7 +1898,7 @@
           <div class="brand" data-nav="bienvenida">PlanConect</div>
           <div>
             <h2>Recupera tu acceso en segundos</h2>
-            <p>Protege tu cuenta y vuelve rápido a tu calendario editorial de Vía a la Costa.</p>
+            <p>Protege tu cuenta y vuelve rápido a tu calendario editorial de tu ciudad.</p>
             <ul class="pts">
               <li>Verificación rápida por código</li>
               <li>Tu calendario y avances siguen intactos</li>
@@ -1954,7 +1964,7 @@
         <label class="f">Servicios o productos que ofreces
           <input type="text" id="ob-services" placeholder="Ej. corte, color, tratamientos" value="${escapeHtml(b.services)}">
         </label>
-        <label class="f">Referencia en Vía a la Costa
+        <label class="f">Ciudad o zona
           <input type="text" id="ob-location" placeholder="Ej. Urbanización o kilómetro" value="${escapeHtml(b.location)}">
         </label>
         <div>
@@ -2082,7 +2092,7 @@
               <div class="av" id="ob-preview-av">${renderLogoContent(b.name)}</div>
               <div>
                 <b id="ob-preview-name">${escapeHtml(b.name || "[Nombre del negocio]")}</b>
-                <div class="hint" id="ob-preview-sub">${escapeHtml(b.type)} · ${escapeHtml(b.location || "Vía a la Costa")}</div>
+                <div class="hint" id="ob-preview-sub">${escapeHtml(b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
               </div>
             </div>
             <div>
@@ -2237,7 +2247,7 @@
           <label>Servicios o productos que ofreces
             <input type="text" id="mn-services" value="${escapeHtml(b.services)}">
           </label>
-          <label>Referencia en Vía a la Costa
+          <label>Ciudad o zona
             <input type="text" id="mn-location" value="${escapeHtml(b.location)}">
           </label>
           <div>
@@ -3680,7 +3690,7 @@
     document.getElementById("link-terms").addEventListener("click", (e) => {
       e.preventDefault();
       openModal("Términos de uso · PlanConect", `
-        <p class="lead">PlanConect ayuda a negocios de belleza en Vía a la Costa a organizar su estrategia y calendario de contenidos con apoyo de IA.</p>
+        <p class="lead">PlanConect ayuda a negocios de belleza en tu ciudad a organizar su estrategia y calendario de contenidos con apoyo de IA.</p>
         <p class="lead" style="margin-top:10px">Los textos e ideas generados pueden editarse libremente y se almacenan localmente en tu navegador y servidor local.</p>
         <div style="margin-top:16px"><button type="button" class="cta sm" id="terms-ok">Entendido</button></div>
       `, () => { document.getElementById("terms-ok").onclick = closeModal; });
@@ -3754,7 +3764,7 @@
       const toneEl = document.getElementById("ob-preview-tone");
       if (av) av.innerHTML = renderLogoContent(state.business.name);
       if (nameEl) nameEl.textContent = state.business.name || "[Nombre del negocio]";
-      if (subEl) subEl.textContent = `${state.business.type} · ${state.business.location || "Vía a la Costa"}`;
+      if (subEl) subEl.textContent = `${state.business.type} · ${state.business.location || "Tu ciudad"}`;
       if (netsEl) netsEl.innerHTML = renderSocialIcons(state.business.networks, 20);
       if (toneEl) toneEl.textContent = state.business.tones.length ? state.business.tones.join(", ") : "Cercano";
     }
@@ -3832,7 +3842,7 @@
       document.getElementById("ob-back").addEventListener("click", () => navigate("registro"));
       document.getElementById("ob-next").addEventListener("click", () => {
         if (!state.business.name.trim()) state.business.name = "Salón Brisa";
-        if (!state.business.location.trim()) state.business.location = "Vía a la Costa";
+        if (!state.business.location.trim()) state.business.location = "Tu ciudad";
         state.session.onboardingStep = 3;
         saveState();
         render();
@@ -3986,7 +3996,7 @@
       if (checkedType) state.business.type = checkedType.value;
       state.business.description = document.getElementById("mn-desc").value.trim();
       state.business.services = document.getElementById("mn-services").value.trim();
-      state.business.location = document.getElementById("mn-location").value.trim() || "Vía a la Costa";
+      state.business.location = document.getElementById("mn-location").value.trim() || "Tu ciudad";
       const nets = Array.from(document.querySelectorAll(".mn-net:checked")).map((c) => c.value);
       if (nets.length) state.business.networks = nets;
       const tones = Array.from(document.querySelectorAll(".mn-tone.on")).map((b) => b.getAttribute("data-tone"));
@@ -4153,7 +4163,7 @@
       state.strategy.objetivos = [
         b.monthlyGoal || "Conseguir nuevos clientes",
         `Aumentar las reservas por ${b.bookingChannel || "WhatsApp"}`,
-        `Consolidar la confianza en ${b.location || "Vía a la Costa"}`
+        `Consolidar la confianza en ${b.location || "Tu ciudad"}`
       ];
       state.strategy.estrategias = [
         `Publicar resultados reales de ${b.type.toLowerCase()} cada semana`,
@@ -4640,7 +4650,7 @@
                   `Escena 2 (3–10 s): Demostración práctica en el salón`,
                   `Escena 3 (10–15 s): Llamado a reservar`
                 ],
-                hashtags: `#${state.business.name.replace(/\s+/g, "")} #ViaALaCosta #${line.replace(/\s+/g, "")}`
+                hashtags: `#${state.business.name.replace(/\s+/g, "")} #TuCiudad #${line.replace(/\s+/g, "")}`
               }
             };
             plan.posts.push(newPost);
@@ -4657,7 +4667,7 @@
 
   function generateVariation(post, field) {
     const biz = state.business.name || "Salón Brisa";
-    const loc = state.business.location || "Vía a la Costa";
+    const loc = state.business.location || "Tu ciudad";
     const ch = state.business.bookingChannel || "WhatsApp";
     const variations = {
       idea: [
@@ -4681,7 +4691,7 @@
         `Guarda este post y agenda tu valoración en ${loc}.`
       ],
       hashtags: [
-        `#SalonDeBelleza #ViaALaCosta #${post.line.replace(/\s+/g, "")}`,
+        `#SalonDeBelleza #TuCiudad #${post.line.replace(/\s+/g, "")}`,
         `#${biz.replace(/\s+/g, "")} #BellezaGuayaquil #${post.format}`,
         `#CuidadoCapilar #${loc.replace(/\s+/g, "")} #TendenciasBelleza`
       ]

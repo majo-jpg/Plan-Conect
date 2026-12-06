@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS businesses (
   type VARCHAR(100) NOT NULL DEFAULT 'Salón de belleza',
   description TEXT,
   services TEXT,
-  location VARCHAR(160) NOT NULL DEFAULT 'Vía a la Costa',
+  location VARCHAR(160) NOT NULL DEFAULT 'Tu ciudad',
   sector_label VARCHAR(80) NOT NULL DEFAULT 'Belleza',
   logo_data_url MEDIUMTEXT,
   networks_json LONGTEXT,
@@ -222,20 +222,20 @@ VALUES
   ('Paula Viteri', 'paula@esteticaaura.ec', NULL, 'user', 'google', 1, 'Gratis', 'Activo', '—');
 
 INSERT IGNORE INTO businesses (user_id, name, type, description, services, location, sector_label, networks_json, social_ig, social_tt, social_fb, social_wa, tones_json, audience, booking_channel)
-SELECT id, 'Salón Brisa', 'Salón de belleza', 'Salón de belleza familiar especializado en corte, coloración y cuidado capilar en Vía a la Costa.', 'Corte, color, tratamientos capilares, peinados', 'Vía a la Costa', 'Belleza', '["Instagram","TikTok","WhatsApp Business"]', '@salonbrisa.ec', '@salonbrisa.ec', 'Salón Brisa Vía a la Costa', '+593990000000', '["Cercano","Profesional"]', 'Mujeres y familias de la zona', 'WhatsApp'
+SELECT id, 'Salón Brisa', 'Salón de belleza', 'Salón de belleza familiar especializado en corte, coloración y cuidado capilar en Tu ciudad.', 'Corte, color, tratamientos capilares, peinados', 'Tu ciudad', 'Belleza', '["Instagram","TikTok","WhatsApp Business"]', '@salonbrisa.ec', '@salonbrisa.ec', 'Salón Brisa Tu ciudad', '+593990000000', '["Cercano","Profesional"]', 'Mujeres y familias de la zona', 'WhatsApp'
 FROM users WHERE email = 'camila@salonbrisa.ec';
 
 INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Spa Bruma Costa', 'Spa', 'Vía a la Costa', 'Belleza' FROM users WHERE email = 'valeria@spabruma.ec';
+SELECT id, 'Spa Bruma Costa', 'Spa', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'valeria@spabruma.ec';
 
 INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Barbería Costa Norte', 'Barbería', 'Vía a la Costa', 'Belleza' FROM users WHERE email = 'diego@costanorte.ec';
+SELECT id, 'Barbería Costa Norte', 'Barbería', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'diego@costanorte.ec';
 
 INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Atelier Uñas Studio', 'Uñas y estética', 'Vía a la Costa', 'Belleza' FROM users WHERE email = 'sofia@atelierunas.ec';
+SELECT id, 'Atelier Uñas Studio', 'Uñas y estética', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'sofia@atelierunas.ec';
 
 INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Estética Aura', 'Spa', 'Vía a la Costa', 'Belleza' FROM users WHERE email = 'paula@esteticaaura.ec';
+SELECT id, 'Estética Aura', 'Spa', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'paula@esteticaaura.ec';
 
 INSERT IGNORE INTO payments (payment_code, user_id, business_name, plan_name, amount, method, status, payment_date)
 VALUES

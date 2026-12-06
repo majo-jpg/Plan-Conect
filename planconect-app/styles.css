@@ -2,7 +2,7 @@ body {
   margin: 0;
   background: #ffffff;
   color: #39323B;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -14,7 +14,7 @@ body {
   min-height: 100vh;
   background: #fff;
   color: #39323B;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
 }
 .app {
   flex-direction: column;
@@ -31,13 +31,13 @@ body {
   gap: 32px;
 }
 .brand {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 26px;
   font-weight: 600;
   cursor: pointer;
 }
 .left h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 40px;
   line-height: 1.15;
   font-weight: 600;
@@ -106,7 +106,7 @@ body {
   gap: 18px;
 }
 h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 38px;
   line-height: 1.15;
   margin: 0;
@@ -116,7 +116,7 @@ h1 {
   font-size: 34px;
 }
 h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 24px;
   margin: 0 0 6px;
   font-weight: 600;
@@ -332,7 +332,7 @@ a {
   box-shadow: 0 8px 24px rgba(111, 76, 224, 0.05);
 }
 .card h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 22px;
   margin: 0 0 12px;
   font-weight: 600;
@@ -410,7 +410,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 22px;
   flex: none;
 }
@@ -439,7 +439,7 @@ a {
   min-height: 100vh;
   background: #FFFFFF;
   color: #39323B;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
 }
 .side {
   width: 264px;
@@ -730,7 +730,7 @@ textarea {
   border-color: #6F4CE0;
 }
 .lc h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 19px;
   margin: 0;
 }
@@ -957,7 +957,7 @@ textarea {
 
 /* Pricing */
 .pr {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 38px;
   margin: 0;
   font-weight: 600;
@@ -1012,7 +1012,7 @@ textarea {
   gap: 12px;
 }
 .modal-head h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 24px;
   margin: 0;
 }
@@ -1126,7 +1126,7 @@ textarea {
   gap: 6px;
 }
 .kpi-card .kpi-val {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 32px;
   font-weight: 600;
   line-height: 1.1;
@@ -1210,7 +1210,7 @@ body.dark .social-chip.on {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 22px;
   overflow: hidden;
   border: 2px solid #D9CFE0;
@@ -1239,7 +1239,7 @@ body.dark .social-chip.on {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 14px;
   overflow: hidden;
   flex: none;
@@ -1559,7 +1559,7 @@ body.dark .badge-admin {
   color: #FFFFFF;
   display: grid;
   place-items: center;
-  font-family: 'Playfair Display', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-weight: 600;
   font-size: 20px;
   box-shadow: 0 6px 16px rgba(111, 76, 224, 0.25);
@@ -1582,55 +1582,91 @@ body.dark .badge-admin {
   flex-wrap: wrap;
 }
 .w-hero {
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 36px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 32px;
+  text-align: center;
+}
+.w-hero-copy {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 .w-hero h1 {
-  font-size: 46px;
-  line-height: 1.08;
-  margin: 10px 0 14px;
+  font-size: 52px;
+  line-height: 1.06;
+  margin: 0;
+  letter-spacing: -0.03em;
+  font-weight: 700;
   color: #261E33;
+}
+.w-grad {
+  background: linear-gradient(90deg, #6F4CE0 0%, #B84C9B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .w-ctas {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-top: 22px;
-}
-.w-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 20px;
-  font-size: 14px;
-  color: #5F556E;
+  justify-content: center;
+  margin-top: 8px;
 }
 .w-mockup {
-  background: linear-gradient(145deg, #DCD2FA 0%, #E4E9FC 60%, #F6DCEB 100%);
-  border-radius: 28px;
+  width: 100%;
+  background: linear-gradient(135deg, #DCD2FA 0%, #E4E9FC 50%, #F6DCEB 100%);
+  border-radius: 30px;
   padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 18px 42px rgba(111, 76, 224, 0.14);
+  gap: 16px;
+  text-align: left;
+  box-shadow: 0 22px 48px rgba(111, 76, 224, 0.14);
 }
 .w-mockup-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.9);
   border-radius: 16px;
-  padding: 12px 16px;
+  padding: 12px 18px;
   font-size: 13px;
 }
 .w-mockup-grid {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.2fr 0.9fr 0.9fr;
   gap: 14px;
+}
+.w-mini-stat {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.w-stat-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 76px;
+}
+.w-stat-bars span {
+  flex: 1;
+  border-radius: 8px 8px 4px 4px;
+  background: #E4E9FC;
+}
+.w-stat-bars span.hi {
+  background: #6F4CE0;
+}
+.w-stat-bars span.pk {
+  background: #F6DCEB;
 }
 .w-mini-cal {
   background: #FFFFFF;
@@ -1757,7 +1793,7 @@ body.dark .badge-admin {
   flex: 1;
 }
 .inspo-body h3 {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
   font-size: 16px;
   font-weight: 700;
   margin: 0;
@@ -1819,6 +1855,12 @@ body.dark .welcome {
 body.dark .w-hero h1 {
   color: #F6F1FC;
 }
+body.dark .w-grad {
+  background: linear-gradient(90deg, #C9B5FF 0%, #F7B5DB 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 body.dark .w-pill,
 body.dark .w-benefit-ico {
   background: #3B2E47;
@@ -1837,6 +1879,7 @@ body.dark .hero {
 body.dark .w-mockup-top,
 body.dark .w-mini-cal,
 body.dark .w-mini-reel,
+body.dark .w-mini-stat,
 body.dark .inspo-card,
 body.dark .plan-card-saas {
   background: #221B2B;
