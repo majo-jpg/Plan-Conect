@@ -19,6 +19,8 @@
     seguimiento: { title: "Seguimiento", auth: true },
     historial: { title: "Historial de planes", auth: true },
     planes: { title: "Planes y precios", auth: true },
+    activos: { title: "Almacén visual", auth: true },
+    bio: { title: "Perfil y citas", auth: false },
     admin: { title: "Panel Administradora", auth: true, adminOnly: true }
   };
 
@@ -149,16 +151,115 @@
     { id: "estrategia", label: "Estrategia" },
     { id: "lineas", label: "Líneas temáticas" },
     { id: "calendario", label: "Calendario editorial" },
-    { id: "generador", label: "Generador de contenido" },
-    { id: "seguimiento", label: "Seguimiento" },
+    { id: "generador", label: "Copilot de guiones" },
+    { id: "activos", label: "Almacén y plantillas" },
+    { id: "seguimiento", label: "Conversión y citas" },
     { id: "historial", label: "Historial de planes" },
     { id: "planes", label: "Planes y precios" }
   ];
 
-  const BUSINESS_TYPES = ["Salón de belleza", "Spa", "Barbería", "Uñas y estética"];
+  const BUSINESS_TYPES = [
+    "Salón de belleza",
+    "Uñas acrílicas",
+    "Barbería",
+    "Pestañas y cejas",
+    "Skincare y faciales",
+    "Maquillaje",
+    "Spa"
+  ];
+  const PRICE_TIERS = ["Low-cost", "Medio", "Premium"];
   const SOCIAL_NETWORKS = ["Instagram", "TikTok", "Facebook", "WhatsApp Business"];
   const BRAND_TONES = ["Cercano", "Elegante", "Divertido", "Profesional"];
   const VISUAL_FORMATS = ["Reel", "Carrusel", "Historia", "Foto", "Video largo"];
+
+  function computeStrategyMix(biz) {
+    const goal = (biz?.monthlyGoal || "").toLowerCase();
+    const tier = (biz?.priceTier || "Medio").toLowerCase();
+    let edu = 30;
+    let soc = 40;
+    let ven = 30;
+    if (goal.includes("stock") || goal.includes("producto") || goal.includes("promocion")) {
+      edu = 35; soc = 25; ven = 40;
+    } else if (goal.includes("confianza") || goal.includes("marca") || tier === "premium") {
+      edu = 35; soc = 45; ven = 20;
+    } else if (tier === "low-cost") {
+      edu = 25; soc = 35; ven = 40;
+    }
+    return {
+      education: edu,
+      socialProof: soc,
+      sales: ven,
+      label: `${edu}% Educación · ${soc}% Prueba social · ${ven}% Venta`
+    };
+  }
+
+  function getTrendAlertsForBusiness(biz) {
+    const type = (biz?.type || "Salón de belleza").toLowerCase();
+    const common = [
+      { tag: "Audio viral · 12 s", title: "Transición rápida de 'Antes → Después' al ritmo del beat", action: "Graba 2 s sin filtro + corte con luz natural al resultado final." },
+      { tag: "Formato ASMR", title: "Plano macro de textura, aplicación o brillo", action: "Graba de cerca sin música alta y añade subtítulos grandes." }
+    ];
+    if (type.includes("uña")) {
+      return [
+        { tag: "Tendencia Uñas", title: "\"¿Cuál elegirías para esta semana?\" (3 diseños en mano)", action: "Muestra 3 sets pastel y pide que voten en comentarios." },
+        ...common
+      ];
+    }
+    if (type.includes("barber")) {
+      return [
+        { tag: "Tendencia Barbería", title: "Transformación con fade + reacción frente al espejo", action: "0–3 s cabello largo, 3–12 s máquina en detalle, 12–18 s resultado." },
+        ...common
+      ];
+    }
+    if (type.includes("pestaña")) {
+      return [
+        { tag: "Tendencia Pestañas", title: "\"3 cosas que arruinan tu lifting en las primeras 24 h\"", action: "Lista rápida en pantalla mientras cepillas las pestañas." },
+        ...common
+      ];
+    }
+    return [
+      { tag: "Tendencia Estética", title: "\"No te hagas este servicio sin saber esto primero\"", action: "Gancho directo en los primeros 3 s resolviendo una duda real." },
+      ...common
+    ];
+  }
+
+  function localHashtagPack(biz) {
+    const cleanCity = (biz?.location || "TuCiudad").replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "");
+    const type = (biz?.type || "Belleza").toLowerCase();
+    const base = type.includes("uña") ? ["Uñas", "Manicure", "NailArt"]
+      : type.includes("barber") ? ["Barberia", "Fade", "CorteMasculino"]
+      : type.includes("pestaña") ? ["Pestañas", "LiftingDePestañas", "CejasPerfectas"]
+      : type.includes("skin") ? ["Skincare", "LimpiezaFacial", "PielGlow"]
+      : ["Peluqueria", "CabelloSano", "SalonDeBelleza"];
+    const cityTag = cleanCity || "Ecuador";
+    return [
+      ...base.map((b) => `#${b}${cityTag}`),
+      `#${base[0]}Pro`,
+      `#Belleza${cityTag}`,
+      `#CitasDisponibles`
+    ].join(" ");
+  }
+
+  function isSalesPost(post) {
+    if (!post) return false;
+    const ln = (post.line || "").toLowerCase();
+    const obj = (post.objective || "").toLowerCase();
+    return ln.includes("promocion") || ln.includes("venta") || obj.includes("promo") || obj.includes("oferta") || obj.includes("venta");
+  }
+
+  function detectSalesStreak(plan) {
+    const sorted = (plan?.posts || []).slice().sort((a, b) => a.day - b.day);
+    let streak = [];
+    for (const p of sorted) {
+      if (isSalesPost(p)) {
+        streak.push(p);
+        if (streak.length >= 3) return streak;
+      } else {
+        streak = [];
+      }
+    }
+    return null;
+  }
 
   function formatChipClass(fmt) {
     const f = (fmt || "").toLowerCase();
@@ -335,7 +436,8 @@
         type: "Salón de belleza",
         description: "Salón de belleza especializado en corte, coloración y cuidado capilar.",
         services: "Corte, color, tratamientos capilares, peinados",
-        location: "Tu ciudad",
+        location: "Guayaquil",
+        priceTier: "Medio",
         sectorLabel: "Belleza",
         networks: ["Instagram", "TikTok", "WhatsApp Business"],
         socialLinks: {
@@ -344,14 +446,29 @@
           facebook: "Salón Brisa Studio",
           whatsapp: "+593990000000"
         },
+        servicesCatalog: [
+          { name: "Corte y diseño capilar", price: "$25" },
+          { name: "Hidratación profunda", price: "$35" },
+          { name: "Balayage luminoso", price: "$85" }
+        ],
         tones: ["Cercano", "Profesional"],
         audience: "Mujeres y clientas que buscan cuidado personal",
         audienceNeed: "Cuidado capilar de confianza y reservas ágiles",
         bookingChannel: "WhatsApp",
         peakTime: "Tardes y fines de semana",
-        monthlyGoal: "Aumentar las reservas",
+        monthlyGoal: "Llenar agenda",
         postsPerWeek: 2,
         preferredFormats: ["Reel", "Carrusel", "Historia", "Foto"]
+      },
+      assetsBank: [
+        { id: "ast-1", service: "Salón / Balayage", stage: "Antes y Después", title: "Iluminación cálida sin maltrato", img: "assets/salon.jpg" },
+        { id: "ast-2", service: "Uñas acrílicas", stage: "Resultado final", title: "Set almendra lavanda y rosa", img: "assets/nails.jpg" },
+        { id: "ast-3", service: "Pestañas efecto rímel", stage: "Testimonio", title: "Lifting natural + rutina de cuidado", img: "assets/lashes.jpg" },
+        { id: "ast-4", service: "Skincare y faciales", stage: "Proceso", title: "Limpieza glowy en 3 pasos", img: "assets/skincare.jpg" }
+      ],
+      funnel: {
+        linkClicks: 64,
+        whatsappBookings: 19
       },
       diagnosis: {
         caracteristicas: [
@@ -1502,38 +1619,38 @@
           <section>
             <div class="w-sec-head">
               <div>
-                <p class="eyebrow">Todo visual y práctico</p>
-                <h2>Menos vueltas, más contenido listo</h2>
+                <p class="eyebrow">4 módulos pensados para vender más</p>
+                <h2>Todo lo que tu negocio de belleza necesita</h2>
               </div>
             </div>
             <div class="grid4" style="margin-top:0">
               <article class="card w-benefit lav">
                 <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
                 </div>
-                <h3 style="margin:0;font-size:18px">Calendario visual</h3>
-                <p class="lead" style="font-size:14px">Todo tu mes ordenado por días, redes y formatos clave.</p>
+                <h3 style="margin:0;font-size:18px">Estrategia algorítmica</h3>
+                <p class="lead" style="font-size:14px">Mezcla ideal (30/40/30) y alertas de tendencias según tu nicho.</p>
               </article>
               <article class="card w-benefit pink">
                 <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
                 </div>
-                <h3 style="margin:0;font-size:18px">Ideas de Reels</h3>
-                <p class="lead" style="font-size:14px">Guiones breves, copys y hashtags según tu estilo.</p>
+                <h3 style="margin:0;font-size:18px">Calendario + Copilot</h3>
+                <p class="lead" style="font-size:14px">Arrastra publicaciones con alerta anti-venta y guiones 0–20 s.</p>
               </article>
               <article class="card w-benefit blue">
                 <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                 </div>
-                <h3 style="margin:0;font-size:18px">Tu propia marca</h3>
-                <p class="lead" style="font-size:14px">Sube tu logo y vincula tus cuentas y WhatsApp.</p>
+                <h3 style="margin:0;font-size:18px">Banco Antes y Después</h3>
+                <p class="lead" style="font-size:14px">Organiza tus fotos por servicio y copia hashtags de tu ciudad.</p>
               </article>
               <article class="card w-benefit">
                 <div class="w-benefit-ico">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
                 </div>
-                <h3 style="margin:0;font-size:18px">Métricas simples</h3>
-                <p class="lead" style="font-size:14px">Mira qué publicaciones atraen más citas reales.</p>
+                <h3 style="margin:0;font-size:18px">Embudo Vistas → Citas</h3>
+                <p class="lead" style="font-size:14px">Mide clics reales y usa tu Link-in-Bio directo a WhatsApp.</p>
               </article>
             </div>
           </section>
@@ -1595,6 +1712,48 @@
                   <button class="cta sm ${pl.rec ? "" : "ghost"}" style="margin-top:auto" type="button" data-nav="registro">${escapeHtml(pl.btnText)}</button>
                 </article>
               `).join("")}
+            </div>
+          </section>
+
+          <section>
+            <div class="w-sec-head">
+              <div>
+                <p class="eyebrow">Diferenciación comercial</p>
+                <h2>¿Por qué PlanConect y no herramientas genéricas?</h2>
+              </div>
+            </div>
+            <div class="card" style="overflow-x:auto">
+              <table class="tbl diff-table">
+                <thead>
+                  <tr>
+                    <th>Criterio</th>
+                    <th>Meta / Canva / Hootsuite</th>
+                    <th class="diff-col-pc" style="border-radius:12px 12px 0 0;color:#6F4CE0">PlanConect (Nicho Belleza)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>Enfoque</b></td>
+                    <td>Genérico para cualquier industria.</td>
+                    <td class="diff-col-pc">100% optimizado para flujos de estética y servicios visuales.</td>
+                  </tr>
+                  <tr>
+                    <td><b>IA Integrada</b></td>
+                    <td>Redacción general de textos.</td>
+                    <td class="diff-col-pc">Guiones 0–20 s con ganchos estéticos y planos visuales.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Estrategia</b></td>
+                    <td>El usuario debe saber qué publicar.</td>
+                    <td class="diff-col-pc">Prescribe tu mezcla ideal según objetivo y precio del negocio.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Valor de negocio</b></td>
+                    <td>Mide métricas vanidosas (likes).</td>
+                    <td class="diff-col-pc" style="border-radius:0 0 12px 12px">Conecta vistas con clics Link-in-Bio y agendamiento de citas.</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </section>
 
@@ -1965,8 +2124,18 @@
           <input type="text" id="ob-services" placeholder="Ej. corte, color, tratamientos" value="${escapeHtml(b.services)}">
         </label>
         <label class="f">Ciudad o zona
-          <input type="text" id="ob-location" placeholder="Ej. Urbanización o kilómetro" value="${escapeHtml(b.location)}">
+          <input type="text" id="ob-location" placeholder="Ej. Guayaquil, Quito o tu ciudad" value="${escapeHtml(b.location)}">
         </label>
+        <div>
+          <b style="font-size:14px">Nivel de precios de tu negocio</b>
+          <div class="opts" style="margin-top:8px;grid-template-columns:repeat(3,1fr)">
+            ${PRICE_TIERS.map((tier) => `
+              <label class="opt ${b.priceTier === tier ? "on" : ""}">
+                <input type="radio" name="ob-tier" value="${escapeHtml(tier)}" ${b.priceTier === tier ? "checked" : ""}>${escapeHtml(tier)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
         <div>
           <b style="font-size:14px">¿Dónde publicas?</b>
           <div class="opts" style="margin-top:8px">
@@ -2032,7 +2201,7 @@
         </div>
       `;
     } else {
-      const goals = ["Conseguir nuevos clientes", "Aumentar las reservas", "Fortalecer la confianza en la marca", "Impulsar promociones"];
+      const goals = ["Llenar agenda", "Vender stock de productos", "Posicionar marca", "Impulsar promociones"];
       stepFormHtml = `
         <div>
           <h1>Preferencias de contenido</h1>
@@ -2402,24 +2571,54 @@
 
   function renderEstrategia() {
     const s = state.strategy;
+    const mix = computeStrategyMix(state.business);
+    const trends = getTrendAlertsForBusiness(state.business);
     const activeLines = state.thematicLines.filter((l) => l.active).map((l) => l.title).slice(0, 4);
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Estrategia de contenido</p>
-          <h1>Tu plan estratégico</h1>
+          <p class="eyebrow">Módulo 1 · Inteligencia y estrategia</p>
+          <h1>Tu cerebro estratégico</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" id="btn-regen-strategy">Regenerar estrategia</button>
+          <button class="cta ghost" type="button" id="btn-regen-strategy">Recalcular mezcla IA</button>
           <button class="cta" type="button" id="btn-strat-gen-cal">Generar calendario</button>
         </div>
       </div>
+      <section class="card">
+        <div class="row">
+          <div>
+            <h3 style="margin:0 0 4px">Mezcla algorítmica recomendada</h3>
+            <p class="hint" style="margin:0">Calculada automáticamente para <b>${escapeHtml(state.business.type)}</b> · Nivel <b>${escapeHtml(state.business.priceTier || "Medio")}</b> · Objetivo <b>${escapeHtml(state.business.monthlyGoal)}</b></p>
+          </div>
+          <span class="chip reel">${escapeHtml(mix.label)}</span>
+        </div>
+        <div class="mix-bar">
+          <div class="mix-seg-edu" style="width:${mix.education}%"></div>
+          <div class="mix-seg-soc" style="width:${mix.socialProof}%"></div>
+          <div class="mix-seg-ven" style="width:${mix.sales}%"></div>
+        </div>
+        <div class="mix-legend">
+          <span><i class="mix-dot" style="background:#6F4CE0"></i><b>${mix.education}%</b> Educación y cuidado</span>
+          <span><i class="mix-dot" style="background:#9CB4F8"></i><b>${mix.socialProof}%</b> Prueba social (Antes y Después)</span>
+          <span><i class="mix-dot" style="background:#EC8AC2"></i><b>${mix.sales}%</b> Venta y citas directas</span>
+        </div>
+      </section>
       <section class="cols">
         <div style="display:flex;flex-direction:column;gap:24px">
           <div class="card">
-            <h3>Objetivos de contenido</h3>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
+            <h3>Alertas de tendencias esta semana</h3>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              ${trends.map((tr, idx) => `
+                <div class="idea" style="background:#F8F6FE;border:1px solid #EAE4FA;display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="chip ${idx === 0 ? "reel" : idx === 1 ? "car" : "his"}">${escapeHtml(tr.tag)}</span>
+                    <button type="button" class="small-link" data-use-trend="${idx}">+ Usar en calendario</button>
+                  </div>
+                  <b>${escapeHtml(tr.title)}</b>
+                  <span class="hint">${escapeHtml(tr.action)}</span>
+                </div>
+              `).join("")}
             </div>
           </div>
           <div class="card">
@@ -2437,7 +2636,13 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:24px">
           <div class="card">
-            <h3>Estrategias para atraer clientes</h3>
+            <h3>Objetivos comerciales</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${s.objetivos.map((o, idx) => `<div class="idea interactive" data-strat-obj="${idx}" title="Clic para editar">${escapeHtml(o)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="card">
+            <h3>Tácticas de conversión</h3>
             <div style="display:flex;flex-direction:column;gap:8px">
               ${s.estrategias.map((e, idx) => `<div class="idea interactive" data-strat-act="${idx}" title="Clic para editar">${escapeHtml(e)}</div>`).join("")}
             </div>
@@ -2451,13 +2656,12 @@
             </div>
           </div>
           <div class="card">
-            <h3>Temáticas principales</h3>
+            <h3>Temáticas activas</h3>
             <p class="lead">${escapeHtml(activeLines.join(", ") || "Antes y después, Cuidado en casa, Detrás de cámaras y Testimonios")}.</p>
             <div style="margin-top:14px">
-              <button class="cta ghost sm" type="button" data-nav="lineas">Ver líneas temáticas</button>
+              <button class="cta ghost sm" type="button" data-nav="lineas">Editar líneas</button>
             </div>
           </div>
-          <div class="tip"><b>Recomendación:</b> ${escapeHtml(s.recomendacion)}</div>
         </div>
       </section>
     `;
@@ -2535,6 +2739,7 @@
     const filter = state.ui.calendarFilter || "Todas";
     const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
     const selectedPost = plan.posts.find((p) => p.day === selectedDay);
+    const streak = detectSalesStreak(plan);
     const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
     const cells = [];
@@ -2554,7 +2759,7 @@
 
       if (post) {
         cells.push(`
-          <button type="button" class="${cls.join(" ")}" data-cal-day="${day}">
+          <button type="button" class="${cls.join(" ")}" data-cal-day="${day}" draggable="true" data-cal-post-id="${escapeHtml(post.id)}" title="Arrastra a otro día para reorganizar">
             <b>${day}</b>
             <span>${escapeHtml(post.title)}</span>
             <div class="cal-meta">
@@ -2578,7 +2783,7 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Calendario editorial</p>
+          <p class="eyebrow">Módulo 2 · Operación y planificación</p>
           <h1>${escapeHtml(plan.monthLabel)}</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
@@ -2586,7 +2791,13 @@
           <button class="cta" type="button" id="btn-cal-export">Exportar</button>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Tus publicaciones del mes según las líneas temáticas activas. Haz clic en un día para ver o editar la publicación.</p>
+      <p class="lead" style="margin-top:-16px">Arrastra y suelta tus publicaciones entre días para reorganizar tu mes al instante.</p>
+      ${streak ? `
+        <div class="alert-sat">
+          <span><b>Cuidado, corres el riesgo de saturar a tu audiencia.</b> Tienes 3 contenidos de venta seguidos (días ${streak.map((x) => x.day).join(", ")}). Te sugerimos un contenido educativo aquí.</span>
+          <button type="button" class="cta sm" id="btn-cal-fix-streak" data-fix-post="${escapeHtml(streak[2].id)}">Cambiar día ${streak[2].day} a Educativo</button>
+        </div>
+      ` : ""}
       <div class="filters">
         ${["Todas", "Reel", "Carrusel", "Historia", "Foto"].map((f) => `
           <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
@@ -2686,9 +2897,12 @@
       `
       : `
         <div class="card out sp">
-          <span class="lbl">Guion del ${escapeHtml(post.format.toLowerCase())}</span>
+          <span class="lbl">Copilot Estético · Guion estructurado (0–20 seg)</span>
           <div style="display:flex;flex-direction:column;gap:8px">
-            ${(c.guion || []).map((sc) => `<div class="idea">${escapeHtml(sc)}</div>`).join("")}
+            ${(c.guion || []).map((sc, idx) => {
+              const slot = idx === 0 ? "0–3 seg · Gancho visual" : idx === 1 ? "3–15 seg · Plano detalle" : "15–20 seg · CTA WhatsApp";
+              return `<div class="script-step"><span class="script-time">${slot}</span><span>${escapeHtml(sc)}</span></div>`;
+            }).join("")}
           </div>
           <div class="acts">
             <button class="cta ghost sm" type="button" data-gen-edit="guion">Editar</button>
@@ -2764,6 +2978,160 @@
     `;
   }
 
+  let assetsFilter = "Todas";
+
+  function renderActivos() {
+    const bank = state.assetsBank || [];
+    const services = ["Todas", ...Array.from(new Set(bank.map((a) => a.service)))];
+    const items = assetsFilter === "Todas" ? bank : bank.filter((a) => a.service === assetsFilter);
+    const hashtags = localHashtagPack(state.business);
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Módulo 3 · Gestión de activos digitales</p>
+          <h1>Almacén visual y plantillas</h1>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <label class="cta" style="cursor:pointer">
+            + Subir Antes / Después
+            <input type="file" id="act-upload-input" accept="image/*" style="display:none">
+          </label>
+        </div>
+      </div>
+
+      <section class="cols">
+        <div class="card" style="display:flex;flex-direction:column;gap:14px">
+          <div class="row">
+            <h3 style="margin:0">Banco de "Antes y Después"</h3>
+            <span class="chip car">${bank.length} archivos</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <label>Servicio para nueva foto
+              <select id="act-new-service">
+                <option value="Uñas acrílicas">Uñas acrílicas</option>
+                <option value="Salón / Balayage">Salón / Balayage</option>
+                <option value="Pestañas efecto rímel">Pestañas efecto rímel</option>
+                <option value="Microblading">Microblading</option>
+                <option value="Skincare y faciales">Skincare y faciales</option>
+              </select>
+            </label>
+            <label>Etiqueta
+              <select id="act-new-stage">
+                <option value="Antes y Después">Antes y Después</option>
+                <option value="Resultado final">Resultado final</option>
+                <option value="Testimonio">Testimonio</option>
+                <option value="Proceso">Proceso</option>
+              </select>
+            </label>
+          </div>
+          <div class="filters">
+            ${services.map((srv) => `
+              <button type="button" class="f ${assetsFilter === srv ? "on" : ""}" data-act-filter="${escapeHtml(srv)}">${escapeHtml(srv)}</button>
+            `).join("")}
+          </div>
+          <div class="grid3" style="margin-top:4px;grid-template-columns:repeat(2,1fr)">
+            ${items.map((a) => `
+              <article class="inspo-card">
+                <div class="inspo-img" style="height:140px">
+                  <img src="${escapeHtml(a.img)}" alt="${escapeHtml(a.title)}">
+                  <span class="inspo-tag">${escapeHtml(a.stage)}</span>
+                </div>
+                <div class="inspo-body" style="padding:12px">
+                  <span class="lbl" style="font-size:11px;color:#6F4CE0">${escapeHtml(a.service)}</span>
+                  <h3 style="font-size:14px">${escapeHtml(a.title)}</h3>
+                  <div class="acts" style="margin-top:4px">
+                    <button type="button" class="cta ghost sm" data-act-schedule="${escapeHtml(a.id)}">Programar</button>
+                    <button type="button" class="small-link" data-act-del="${escapeHtml(a.id)}">Quitar</button>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:14px">
+          <h3>Plantillas de hashtags SEO locales</h3>
+          <p class="hint" style="margin:0">Generados automáticamente según tu nicho (<b>${escapeHtml(state.business.type)}</b>) y ciudad.</p>
+          <label>Ciudad para posicionamiento local
+            <input type="text" id="act-city" value="${escapeHtml(state.business.location || "Guayaquil")}" placeholder="Ej. Guayaquil, Quito, Cuenca">
+          </label>
+          <div class="idea" style="background:#F8F6FE;border:1px solid #EAE4FA;word-break:break-word" id="act-hashtags-box">${escapeHtml(hashtags)}</div>
+          <div class="acts">
+            <button type="button" class="cta sm" id="btn-act-copy-tags">Copiar hashtags</button>
+          </div>
+          <hr style="border:0;border-top:1px solid #EAE4FA;width:100%;margin:4px 0">
+          <h3 style="font-size:18px;margin:0">Plantillas rápidas de copy</h3>
+          <div class="idea interactive" data-copy-tpl="✨ Antes y después real en ${escapeHtml(state.business.name)}. Agenda tu cita hoy por WhatsApp.">
+            <b>Antes y Después:</b> ✨ Antes y después real en ${escapeHtml(state.business.name)}. Agenda tu cita hoy por WhatsApp.
+          </div>
+          <div class="idea interactive" data-copy-tpl="💜 3 cuidados clave después de tu cita para que dure el doble. Guarda este tip y consúltanos por WhatsApp.">
+            <b>Educativo:</b> 💜 3 cuidados clave después de tu cita para que dure el doble. Guarda este tip.
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderBio() {
+    const b = state.business;
+    const bank = (state.assetsBank || []).slice(0, 2);
+    const catalog = b.servicesCatalog || [
+      { name: "Servicio estrella", price: "$25" },
+      { name: "Tratamiento completo", price: "$45" }
+    ];
+    return `
+      ${renderThemeButton("theme-float")}
+      <div class="bio-shell">
+        <div class="bio-card">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+            <div class="av" style="width:74px;height:74px;font-size:26px">${renderLogoContent(b.name)}</div>
+            <div>
+              <h2 style="margin:0;font-size:24px">${escapeHtml(b.name || "Mi Estudio")}</h2>
+              <p class="hint" style="margin:4px 0 0">${escapeHtml(b.type)} · ${escapeHtml(b.location || "Ecuador")}</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              ${renderSocialIcons(b.networks || ["Instagram", "TikTok", "WhatsApp Business"], 22)}
+            </div>
+          </div>
+
+          <button type="button" class="cta" id="btn-bio-book" style="width:100%">
+            ${renderSocialIcon("WhatsApp Business", 20)} Agendar cita por WhatsApp
+          </button>
+
+          <div>
+            <span class="lbl">Servicios y precios</span>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              ${catalog.map((s) => `
+                <div class="bio-svc">
+                  <span>${escapeHtml(s.name)}</span>
+                  <b style="color:#6F4CE0">${escapeHtml(s.price)}</b>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <span class="lbl">Resultados reales (Antes y Después)</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+              ${bank.map((item) => `
+                <div class="inspo-card" style="box-shadow:none">
+                  <div class="inspo-img" style="height:105px"><img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}"></div>
+                  <div class="inspo-body" style="padding:8px 10px"><b style="font-size:12px">${escapeHtml(item.title)}</b></div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="row" style="padding-top:8px;border-top:1px solid #EAE4FA">
+            <span class="hint">Creado con <b>PlanConect</b></span>
+            <a href="#seguimiento" data-nav="seguimiento">Volver al panel</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSeguimiento() {
     const plan = getActivePlan();
     const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
@@ -2775,24 +3143,62 @@
     if (selectedPost) state.ui.selectedTrackingPostId = selectedPost.id;
 
     const totalReach = posts.reduce((acc, p) => acc + (Number(p.metrics?.reach) || 0), 0);
+    const totalViews = posts.reduce((acc, p) => acc + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0) || totalReach;
     const totalInteractions = posts.reduce((acc, p) => acc + (Number(p.metrics?.interactions) || 0), 0);
+    const funnel = state.funnel || { linkClicks: 64, whatsappBookings: 19 };
+    const convRate = totalViews > 0 ? ((Number(funnel.whatsappBookings || 0) / totalViews) * 100).toFixed(2) : "0.00";
+    const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Seguimiento y evaluación</p>
-          <h1>Cómo va tu contenido</h1>
+          <p class="eyebrow">Módulo 4 · Conversión y retorno de inversión</p>
+          <h1>Embudo de vistas a citas</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" id="btn-seg-export">Exportar</button>
+          <button class="cta ghost" type="button" data-nav="bio">Ver mi Link-in-Bio ↗</button>
           <button class="cta" type="button" id="btn-seg-save-top">Guardar métricas</button>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Ingresa las métricas de tus publicaciones. Haz clic en cualquier fila para registrar o editar sus resultados.</p>
+
+      <section class="funnel-grid">
+        <div class="funnel-step">
+          <span class="lbl">1 · Vistas en redes</span>
+          <span class="funnel-num">${totalViews.toLocaleString("es-EC")}</span>
+          <span class="hint">Personas alcanzadas</span>
+        </div>
+        <div class="funnel-step blue">
+          <span class="lbl">2 · Clics Link-in-Bio</span>
+          <span class="funnel-num">${Number(funnel.linkClicks || 0)}</span>
+          <span class="hint">Entraron a tu perfil</span>
+        </div>
+        <div class="funnel-step lav">
+          <span class="lbl">3 · Citas WhatsApp</span>
+          <span class="funnel-num">${Number(funnel.whatsappBookings || 0)}</span>
+          <span class="hint">Clics para agendar</span>
+        </div>
+        <div class="funnel-step pink">
+          <span class="lbl">4 · Conversión real</span>
+          <span class="funnel-num">${convRate}%</span>
+          <span class="hint">De vistas a citas</span>
+        </div>
+      </section>
+
+      <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 4px">Tu enlace Link-in-Bio para Instagram y TikTok</h3>
+          <p class="hint" style="margin:0">Pégalo en tu biografía para convertir seguidores en citas por WhatsApp: <code>${escapeHtml(bioUrl)}</code></p>
+        </div>
+        <div class="acts">
+          <button type="button" class="cta ghost sm" id="btn-seg-copy-bio">Copiar Link-in-Bio</button>
+          <button type="button" class="cta sm" data-nav="bio">Abrir vista previa</button>
+        </div>
+      </section>
+
       <section class="cols">
         <div class="card" style="display:flex;flex-direction:column;gap:16px">
           <div class="row">
-            <h3 style="margin:0">Métricas de la semana</h3>
+            <h3 style="margin:0">Métricas y conversiones</h3>
             ${selectedPost ? `
               <select id="seg-post-select" style="width:auto;max-width:260px;height:40px">
                 ${posts.map((p) => `<option value="${p.id}" ${p.id === selectedPost.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
@@ -2804,9 +3210,12 @@
             <label>Interacciones<input type="number" id="seg-interactions" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.interactions ?? "")}"></label>
             <label>Visualizaciones<input type="number" id="seg-views" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.views ?? "")}"></label>
             <label>Nuevos seguidores<input type="number" id="seg-followers" placeholder="0" value="${escapeHtml(selectedPost?.metrics?.newFollowers ?? "")}"></label>
+            <label>Clics Link-in-Bio (mes)<input type="number" id="seg-funnel-clicks" value="${Number(funnel.linkClicks || 0)}"></label>
+            <label>Citas WhatsApp (mes)<input type="number" id="seg-funnel-bookings" value="${Number(funnel.whatsappBookings || 0)}"></label>
           </div>
-          <div>
+          <div class="acts">
             <button class="cta" type="button" id="btn-seg-save">Guardar métricas</button>
+            <button class="cta ghost" type="button" id="btn-seg-export">Exportar CSV</button>
           </div>
         </div>
         <div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -3201,6 +3610,7 @@
       else if (currentRoute === "google-auth") app.innerHTML = renderGoogleAuth();
       else if (currentRoute === "verificar-correo") app.innerHTML = renderVerificarCorreo();
       else if (currentRoute === "recuperar") app.innerHTML = renderRecuperar();
+      else if (currentRoute === "bio") app.innerHTML = renderBio();
       else app.innerHTML = renderOnboarding();
     } else {
       let body = "";
@@ -3212,6 +3622,7 @@
         case "lineas": body = renderLineas(); break;
         case "calendario": body = renderCalendario(); break;
         case "generador": body = renderGenerador(); break;
+        case "activos": body = renderActivos(); break;
         case "seguimiento": body = renderSeguimiento(); break;
         case "historial": body = renderHistorial(); break;
         case "planes": body = renderPlanes(); break;
@@ -3267,6 +3678,8 @@
     else if (currentRoute === "lineas") bindLineasEvents();
     else if (currentRoute === "calendario") bindCalendarioEvents();
     else if (currentRoute === "generador") bindGeneradorEvents();
+    else if (currentRoute === "activos") bindActivosEvents();
+    else if (currentRoute === "bio") bindBioEvents();
     else if (currentRoute === "seguimiento") bindSeguimientoEvents();
     else if (currentRoute === "historial") bindHistorialEvents();
     else if (currentRoute === "planes") bindPlanesEvents();
@@ -3816,6 +4229,13 @@
         });
       });
 
+      document.querySelectorAll('input[name="ob-tier"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.business.priceTier = r.value;
+          document.querySelectorAll('input[name="ob-tier"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+        });
+      });
+
       document.querySelectorAll(".ob-net").forEach((c) => {
         c.addEventListener("change", () => {
           state.business.networks = Array.from(document.querySelectorAll(".ob-net:checked")).map((x) => x.value);
@@ -4181,6 +4601,51 @@
       navigate("calendario");
     });
 
+    document.querySelectorAll("[data-use-trend]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-use-trend"));
+        const trends = getTrendAlertsForBusiness(state.business);
+        const tr = trends[idx];
+        if (!tr) return;
+        const plan = getActivePlan();
+        const usedDays = new Set(plan.posts.map((p) => p.day));
+        let targetDay = plan.todayDay || 3;
+        while (usedDays.has(targetDay) && targetDay < plan.daysInMonth) targetDay++;
+        const newPost = {
+          id: `tr_${Date.now()}`,
+          day: targetDay,
+          weekday: getWeekdayName(plan, targetDay),
+          title: tr.title.slice(0, 44),
+          format: "Reel",
+          network: state.business.networks[0] || "Instagram",
+          line: "Tendencias",
+          objective: "Atraer nuevas clientas",
+          status: "Pendiente",
+          metricsRegistered: false,
+          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+          content: {
+            idea: `${tr.title} — ${tr.action}`,
+            titulo: tr.title,
+            copy: `Tendencia aplicada para ${state.business.name}. ${tr.action}`,
+            cta: `Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`,
+            guion: [
+              `Gancho visual fuerte: "${tr.title}"`,
+              `Plano detalle: ${tr.action}`,
+              `Invitación directa a agendar por WhatsApp o Link-in-Bio`
+            ],
+            hashtags: localHashtagPack(state.business)
+          }
+        };
+        plan.posts = plan.posts.filter((p) => p.day !== targetDay);
+        plan.posts.push(newPost);
+        state.ui.selectedDay = targetDay;
+        state.ui.activePostId = newPost.id;
+        saveState();
+        showToast(`Tendencia agregada al día ${targetDay}`);
+        navigate("calendario");
+      });
+    });
+
     document.querySelectorAll(".strat-tone").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tone = btn.getAttribute("data-tone");
@@ -4463,7 +4928,62 @@
         saveState();
         render();
       });
+
+      cell.addEventListener("dragstart", (e) => {
+        const postId = cell.getAttribute("data-cal-post-id");
+        if (!postId) return;
+        e.dataTransfer.setData("text/plain", postId);
+        e.dataTransfer.effectAllowed = "move";
+      });
+
+      cell.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        cell.classList.add("drag-over");
+      });
+
+      cell.addEventListener("dragleave", () => {
+        cell.classList.remove("drag-over");
+      });
+
+      cell.addEventListener("drop", (e) => {
+        e.preventDefault();
+        cell.classList.remove("drag-over");
+        const draggedId = e.dataTransfer.getData("text/plain");
+        const targetDay = Number(cell.getAttribute("data-cal-day"));
+        if (!draggedId || !targetDay) return;
+        const draggedPost = plan.posts.find((p) => p.id === draggedId);
+        if (!draggedPost || draggedPost.day === targetDay) return;
+        const existingTarget = plan.posts.find((p) => p.day === targetDay);
+        const oldDay = draggedPost.day;
+        draggedPost.day = targetDay;
+        draggedPost.weekday = getWeekdayName(plan, targetDay);
+        if (existingTarget) {
+          existingTarget.day = oldDay;
+          existingTarget.weekday = getWeekdayName(plan, oldDay);
+        }
+        state.ui.selectedDay = targetDay;
+        saveState();
+        const streak = detectSalesStreak(plan);
+        showToast(streak ? "Alerta: 3 ventas seguidas detectadas en el calendario" : `Publicación movida al día ${targetDay}`);
+        render();
+      });
     });
+
+    const fixStreakBtn = document.getElementById("btn-cal-fix-streak");
+    if (fixStreakBtn) {
+      fixStreakBtn.addEventListener("click", () => {
+        const post = plan.posts.find((p) => p.id === fixStreakBtn.getAttribute("data-fix-post"));
+        if (post) {
+          post.line = "Cuidado en casa";
+          post.objective = "Educar a la audiencia";
+          post.format = "Carrusel";
+          post.title = "3 cuidados clave después de tu cita";
+          saveState();
+          showToast("Contenido equilibrado a Educativo");
+          render();
+        }
+      });
+    }
 
     document.getElementById("btn-cal-regen").addEventListener("click", () => {
       buildCalendarFromLines(plan);
@@ -4829,6 +5349,129 @@
     });
   }
 
+  function bindActivosEvents() {
+    document.querySelectorAll("[data-act-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        assetsFilter = btn.getAttribute("data-act-filter") || "Todas";
+        render();
+      });
+    });
+
+    const uploadInput = document.getElementById("act-upload-input");
+    if (uploadInput) {
+      uploadInput.addEventListener("change", () => {
+        const file = uploadInput.files && uploadInput.files[0];
+        if (!file) return;
+        const service = document.getElementById("act-new-service")?.value || "Salón / Balayage";
+        const stage = document.getElementById("act-new-stage")?.value || "Antes y Después";
+        resizeLogoFile(file, (dataUrl) => {
+          state.assetsBank = state.assetsBank || [];
+          state.assetsBank.unshift({
+            id: "ast-" + Date.now(),
+            service,
+            stage,
+            title: file.name.replace(/\.[^.]+$/, "").slice(0, 36) || service,
+            img: dataUrl
+          });
+          saveState();
+          showToast(`Archivo agregado a "${service}"`);
+          render();
+        });
+      });
+    }
+
+    document.querySelectorAll("[data-act-schedule]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = (state.assetsBank || []).find((a) => a.id === btn.getAttribute("data-act-schedule"));
+        if (!item) return;
+        const plan = getActivePlan();
+        const used = new Set(plan.posts.map((p) => p.day));
+        let day = plan.todayDay || 3;
+        while (used.has(day) && day < plan.daysInMonth) day++;
+        const newPost = {
+          id: "astp_" + Date.now(),
+          day,
+          weekday: getWeekdayName(plan, day),
+          title: item.title,
+          format: "Carrusel",
+          network: state.business.networks[0] || "Instagram",
+          line: "Antes y después",
+          objective: "Mostrar resultados reales",
+          status: "Pendiente",
+          metricsRegistered: false,
+          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+          content: {
+            idea: `${item.stage} de ${item.service}: ${item.title}`,
+            titulo: `${item.stage}: ${item.title}`,
+            copy: `Mira este resultado real en ${state.business.name}. Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`,
+            cta: `Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`,
+            guion: [
+              `Gancho: "Mira el cambio real en ${item.service}"`,
+              `Plano detalle del ${item.stage.toLowerCase()} con luz natural`,
+              `CTA directo al Link-in-Bio o WhatsApp`
+            ],
+            hashtags: localHashtagPack(state.business)
+          }
+        };
+        plan.posts = plan.posts.filter((p) => p.day !== day);
+        plan.posts.push(newPost);
+        state.ui.selectedDay = day;
+        saveState();
+        showToast(`Programado en el día ${day} del calendario`);
+        navigate("calendario");
+      });
+    });
+
+    document.querySelectorAll("[data-act-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-act-del");
+        state.assetsBank = (state.assetsBank || []).filter((a) => a.id !== id);
+        saveState();
+        showToast("Archivo eliminado del banco");
+        render();
+      });
+    });
+
+    const cityInput = document.getElementById("act-city");
+    if (cityInput) {
+      cityInput.addEventListener("input", () => {
+        state.business.location = cityInput.value.trim() || "Tu ciudad";
+        const box = document.getElementById("act-hashtags-box");
+        if (box) box.textContent = localHashtagPack(state.business);
+        saveState();
+      });
+    }
+
+    const copyTagsBtn = document.getElementById("btn-act-copy-tags");
+    if (copyTagsBtn) {
+      copyTagsBtn.addEventListener("click", () => {
+        copyToClipboard(localHashtagPack(state.business), "Hashtags locales");
+      });
+    }
+
+    document.querySelectorAll("[data-copy-tpl]").forEach((el) => {
+      el.addEventListener("click", () => {
+        copyToClipboard(el.getAttribute("data-copy-tpl") || "", "Plantilla");
+      });
+    });
+  }
+
+  function bindBioEvents() {
+    const bookBtn = document.getElementById("btn-bio-book");
+    if (bookBtn) {
+      bookBtn.addEventListener("click", () => {
+        state.funnel = state.funnel || { linkClicks: 64, whatsappBookings: 19 };
+        state.funnel.linkClicks = Number(state.funnel.linkClicks || 0) + 1;
+        state.funnel.whatsappBookings = Number(state.funnel.whatsappBookings || 0) + 1;
+        saveState();
+        const rawWa = (state.business.socialLinks?.whatsapp || "593990000000").replace(/\D/g, "");
+        const msg = encodeURIComponent(`Hola ${state.business.name}, vengo de su Link-in-Bio y quiero agendar una cita.`);
+        window.open(`https://wa.me/${rawWa}?text=${msg}`, "_blank", "noopener");
+        showToast("Clic y cita registrados en tu embudo");
+      });
+    }
+  }
+
   function bindSeguimientoEvents() {
     const plan = getActivePlan();
     const sel = document.getElementById("seg-post-select");
@@ -4840,19 +5483,31 @@
       });
     }
 
+    const copyBioBtn = document.getElementById("btn-seg-copy-bio");
+    if (copyBioBtn) {
+      copyBioBtn.addEventListener("click", () => {
+        const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
+        copyToClipboard(bioUrl, "Enlace Link-in-Bio");
+      });
+    }
+
     function saveMetrics() {
       const post = plan.posts.find((p) => p.id === state.ui.selectedTrackingPostId);
-      if (!post) return;
-      const reach = Number(document.getElementById("seg-reach").value || 0);
-      const interactions = Number(document.getElementById("seg-interactions").value || 0);
-      const views = Number(document.getElementById("seg-views").value || 0);
-      const newFollowers = Number(document.getElementById("seg-followers").value || 0);
-
-      post.metrics = { reach, interactions, views, newFollowers };
-      post.metricsRegistered = true;
-      post.status = "Publicada";
+      if (post) {
+        const reach = Number(document.getElementById("seg-reach").value || 0);
+        const interactions = Number(document.getElementById("seg-interactions").value || 0);
+        const views = Number(document.getElementById("seg-views").value || 0);
+        const newFollowers = Number(document.getElementById("seg-followers").value || 0);
+        post.metrics = { reach, interactions, views, newFollowers };
+        post.metricsRegistered = true;
+        post.status = "Publicada";
+      }
+      state.funnel = {
+        linkClicks: Number(document.getElementById("seg-funnel-clicks")?.value ?? state.funnel?.linkClicks ?? 0),
+        whatsappBookings: Number(document.getElementById("seg-funnel-bookings")?.value ?? state.funnel?.whatsappBookings ?? 0)
+      };
       saveState();
-      showToast(`Métricas guardadas para "${post.title}"`);
+      showToast("Métricas y embudo guardados");
       render();
     }
 
