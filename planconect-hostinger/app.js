@@ -190,6 +190,24 @@
 
   function getTrendAlertsForBusiness(biz) {
     const type = (biz?.type || "Salón de belleza").toLowerCase();
+    const seedList = (state && state.adminData && Array.isArray(state.adminData.seedTrends))
+      ? state.adminData.seedTrends.filter((t) => t.active !== false)
+      : [];
+    if (seedList.length) {
+      const matched = seedList.filter((t) => {
+        const n = (t.niche || "Todos").toLowerCase();
+        if (n === "todos" || n === "general") return true;
+        if (type.includes("uña") && n.includes("uña")) return true;
+        if (type.includes("barber") && n.includes("barber")) return true;
+        if (type.includes("pestaña") && n.includes("pestaña")) return true;
+        if (type.includes("skin") && n.includes("skin")) return true;
+        if (type.includes("maquill") && n.includes("maquill")) return true;
+        if ((type.includes("salón") || type.includes("peluq") || type.includes("belleza")) && (n.includes("salón") || n.includes("estética") || n.includes("belleza"))) return true;
+        return false;
+      });
+      const rest = seedList.filter((t) => !matched.includes(t));
+      return [...matched, ...rest].slice(0, 4);
+    }
     const common = [
       { tag: "Audio viral · 12 s", title: "Transición rápida de 'Antes → Después' al ritmo del beat", action: "Graba 2 s sin filtro + corte con luz natural al resultado final." },
       { tag: "Formato ASMR", title: "Plano macro de textura, aplicación o brillo", action: "Graba de cerca sin música alta y añade subtítulos grandes." }
@@ -618,9 +636,12 @@
         showGeneratorPreview: false,
         editingField: null,
         editingDiagnosisKey: null,
-        adminTab: "pagos",
+        adminTab: "financiero",
         adminPayFilter: "Todos",
+        adminUserStatusFilter: "Todos",
+        adminTicketFilter: "Todos",
         adminSearch: "",
+        accountMenuOpen: false,
         strategySubTab: "estrategia",
         toolsSubTab: "activos"
       },
@@ -634,24 +655,64 @@
         },
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
         paymentMethods: ["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"],
+        cacEstimate: 14,
+        churnHistory: [
+          { month: "Ago", rate: 4.1 },
+          { month: "Sep", rate: 3.8 },
+          { month: "Oct", rate: 4.7 },
+          { month: "Nov", rate: 4.0 },
+          { month: "Dic", rate: 3.5 }
+        ],
         accounts: [
-          { id: "acc-1", businessName: "Salón Brisa", owner: "Camila Mendoza", email: "camila@salonbrisa.ec", type: "Salón de belleza", plan: "Pro", status: "Activo", renewalDate: "01 ene 2027", isMainDemo: true },
-          { id: "acc-2", businessName: "Spa Bruma Costa", owner: "Valeria Andrade", email: "valeria@spabruma.ec", type: "Spa", plan: "Premium", status: "Activo", renewalDate: "15 dic 2026" },
-          { id: "acc-3", businessName: "Barbería Costa Norte", owner: "Diego Morales", email: "diego@costanorte.ec", type: "Barbería", plan: "Básico", status: "Activo", renewalDate: "10 dic 2026" },
-          { id: "acc-4", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", email: "sofia@atelierunas.ec", type: "Uñas y estética", plan: "Pro", status: "Pendiente de pago", renewalDate: "03 dic 2026" },
-          { id: "acc-5", businessName: "Estética Aura", owner: "Paula Viteri", email: "paula@esteticaaura.ec", type: "Spa", plan: "Gratis", status: "Activo", renewalDate: "—" }
+          { id: "acc-1", businessName: "Salón Brisa", owner: "Camila Mendoza", email: "camila@salonbrisa.ec", type: "Salón de belleza", plan: "Pro", status: "Activo", renewalDate: "01 ene 2027", tokensUsed: 18400, scriptsCount: 26, aiLimited: false, isMainDemo: true },
+          { id: "acc-2", businessName: "Spa Bruma Costa", owner: "Valeria Andrade", email: "valeria@spabruma.ec", type: "Skincare", plan: "Premium", status: "Activo", renewalDate: "15 dic 2026", tokensUsed: 34200, scriptsCount: 48, aiLimited: false },
+          { id: "acc-3", businessName: "Barbería Costa Norte", owner: "Diego Morales", email: "diego@costanorte.ec", type: "Barbería", plan: "Básico", status: "Activo", renewalDate: "10 dic 2026", tokensUsed: 9800, scriptsCount: 14, aiLimited: false },
+          { id: "acc-4", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", email: "sofia@atelierunas.ec", type: "Uñas y estética", plan: "Pro", status: "Pendiente de pago", renewalDate: "03 dic 2026", tokensUsed: 84500, scriptsCount: 129, aiLimited: false },
+          { id: "acc-5", businessName: "Estética Aura", owner: "Paula Viteri", email: "paula@esteticaaura.ec", type: "Uñas y estética", plan: "Gratis", status: "Activo", renewalDate: "—", tokensUsed: 5200, scriptsCount: 7, aiLimited: false },
+          { id: "acc-6", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", email: "monica@lashesglow.ec", type: "Pestañas", plan: "Pro", status: "En Prueba", renewalDate: "12 dic 2026", tokensUsed: 14600, scriptsCount: 19, aiLimited: false },
+          { id: "acc-7", businessName: "Nails Studio Bella", owner: "Daniela Ríos", email: "daniela@nailsbella.ec", type: "Uñas y estética", plan: "Básico", status: "Cancelado", renewalDate: "01 dic 2026", tokensUsed: 4100, scriptsCount: 6, aiLimited: false }
         ],
         payments: [
-          { id: "PAY-1041", date: "03 dic 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Transferencia bancaria", status: "Pendiente" },
-          { id: "PAY-1040", date: "01 dic 2026", businessName: "Salón Brisa", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Pagado" },
-          { id: "PAY-1039", date: "28 nov 2026", businessName: "Spa Bruma Costa", plan: "Premium", amount: 20, method: "Tarjeta", status: "Pagado" },
-          { id: "PAY-1038", date: "25 nov 2026", businessName: "Barbería Costa Norte", plan: "Básico", amount: 5, method: "Transferencia bancaria", status: "Pagado" },
-          { id: "PAY-1037", date: "15 nov 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Vencido" }
+          { id: "PAY-1041", invoice: "FAC-2026-041", date: "03 dic 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Transferencia bancaria", status: "Pendiente" },
+          { id: "PAY-1040", invoice: "FAC-2026-040", date: "01 dic 2026", businessName: "Salón Brisa", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Pagado" },
+          { id: "PAY-1039", invoice: "FAC-2026-039", date: "28 nov 2026", businessName: "Spa Bruma Costa", plan: "Premium", amount: 20, method: "Tarjeta", status: "Pagado" },
+          { id: "PAY-1038", invoice: "FAC-2026-038", date: "25 nov 2026", businessName: "Barbería Costa Norte", plan: "Básico", amount: 5, method: "Transferencia bancaria", status: "Pagado" },
+          { id: "PAY-1037", invoice: "FAC-2026-037", date: "15 nov 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Tarjeta", status: "Rechazado" }
         ],
         planChanges: [
           { id: "CHG-302", date: "01 dic 2026 · 09:40", businessName: "Salón Brisa", fromPlan: "Básico", toPlan: "Pro", actor: "Cliente (Planes y precios)" },
           { id: "CHG-301", date: "28 nov 2026 · 16:15", businessName: "Spa Bruma Costa", fromPlan: "Pro", toPlan: "Premium", actor: "Administradora" },
           { id: "CHG-300", date: "18 nov 2026 · 11:20", businessName: "Barbería Costa Norte", fromPlan: "Gratis", toPlan: "Básico", actor: "Cliente (Planes y precios)" }
+        ],
+        aiControl: {
+          killSwitch: false,
+          monthlyBudgetUsd: 18,
+          apiSpendMonthUsd: 6.45,
+          weeklyComparison: [
+            { label: "Sem 1", rev: 12, cost: 1.4 },
+            { label: "Sem 2", rev: 15, cost: 1.6 },
+            { label: "Sem 3", rev: 18, cost: 1.75 },
+            { label: "Sem 4", rev: 22, cost: 1.7 }
+          ]
+        },
+        coupons: [
+          { id: "cp-1", code: "ACADEMIA20", discountPct: 20, partner: "Alianza Escuelas de Estética", expires: "31 ene 2027", uses: 14, active: true },
+          { id: "cp-2", code: "BIENVENIDA15", discountPct: 15, partner: "Campaña Lanzamiento Belleza", expires: "15 ene 2027", uses: 9, active: true }
+        ],
+        seedTrends: [
+          { id: "tr-1", niche: "Salón de belleza", tag: "Tendencia Estética · Audio viral", title: "\"No te hagas este servicio sin saber esto primero\"", action: "Gancho directo en los primeros 3 s resolviendo una duda real antes de mostrar el resultado.", active: true },
+          { id: "tr-2", niche: "Uñas y estética", tag: "Tendencia Uñas", title: "\"¿Cuál elegirías para esta semana?\" (3 diseños en mano)", action: "Muestra 3 sets pastel con luz natural y pide que voten en comentarios.", active: true },
+          { id: "tr-3", niche: "Pestañas", tag: "Tendencia Pestañas", title: "\"3 cosas que arruinan tu lifting en las primeras 24 h\"", action: "Lista rápida en pantalla mientras cepillas las pestañas paso a paso.", active: true },
+          { id: "tr-4", niche: "Todos", tag: "Formato ASMR · 12 s", title: "Plano macro de textura, aplicación o brillo con transición al beat", action: "Graba 2 s sin música alta con subtítulos grandes y llamado a reservar por WhatsApp.", active: true }
+        ],
+        supportTickets: [
+          { id: "TCK-204", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", category: "Facturación", subject: "Confirmar transferencia del plan Pro", message: "Hola, ya envié el comprobante por Deuna pero mi factura sigue como pendiente.", date: "03 dic 2026 · 10:15", status: "Abierto", reply: "" },
+          { id: "TCK-203", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", category: "Soporte técnico", subject: "Dónde copiar mi Link-in-Bio para Instagram", message: "Quiero poner el enlace de reservas en mi biografía, ¿en qué pestaña está?", date: "02 dic 2026 · 17:40", status: "Resuelto", reply: "Ingresa a Herramientas de Negocio → Conversión y citas y haz clic en Copiar Link-in-Bio." }
+        ],
+        cancellationSurveys: [
+          { id: "CAN-11", date: "01 dic 2026", businessName: "Nails Studio Bella", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Me cuesta organizarme los fines de semana." },
+          { id: "CAN-10", date: "26 nov 2026", businessName: "Studio K-Beauty", plan: "Pro", reason: "Se me hace caro", detail: "Volveré cuando suban mis clientas fijas." },
+          { id: "CAN-09", date: "19 nov 2026", businessName: "Glam Express", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Necesito plantillas todavía más cortas." }
         ]
       },
       activePlanId: "plan-dic-2026",
@@ -1489,10 +1550,13 @@
   function renderSidebar() {
     const b = state.business;
     const isAdmin = state.session.role === "admin";
+    const isDark = !!state.ui.darkMode;
+    const popOpen = !!state.ui.accountMenuOpen;
     const activeParent =
       ["estrategia", "diagnostico", "lineas"].includes(currentRoute) ? "estrategia" :
       ["herramientas", "activos", "seguimiento", "historial"].includes(currentRoute) ? "herramientas" :
       currentRoute;
+    const gearSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
     return `
       <aside class="side">
         <div>
@@ -1507,21 +1571,27 @@
             <a href="#admin" class="${currentRoute === "admin" ? "on" : ""}" data-nav="admin">Administración <span class="badge-admin">Admin</span></a>
           ` : ""}
         </nav>
-        <div style="display:flex;flex-direction:column;gap:10px">
-          ${renderThemeButton()}
-          <div class="biz">
-            <div class="biz-head clickable" data-nav="mi-negocio" title="Editar perfil, logo y redes">
-              <div class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</div>
-              <div>
+        <div class="biz-account-wrap">
+          ${popOpen ? `
+            <div class="account-popover" role="menu" aria-label="Menú de cuenta">
+              <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Editar perfil</button>
+              <button type="button" class="account-pop-item" data-nav="planes">✨ Cambiar plan (${escapeHtml(displayPlanName(state.subscription))})</button>
+              <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
+              ${isAdmin ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
+              <div class="account-pop-sep"></div>
+              <button type="button" class="account-pop-item danger" id="btn-logout">🚪 Cerrar sesión</button>
+            </div>
+          ` : ""}
+          <button type="button" class="biz-profile-trigger" id="btn-account-menu" aria-expanded="${popOpen ? "true" : "false"}" title="Opciones de cuenta y negocio">
+            <span class="biz-profile-main">
+              <span class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</span>
+              <span class="biz-profile-meta">
                 <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || "Salón Brisa"))}</b>
-                <span>${escapeHtml(isAdmin ? "Perfil y configuración" : "Editar perfil y redes")}</span>
-              </div>
-            </div>
-            <div class="biz-actions">
-              <button type="button" class="chip ${state.subscription === "Pro" ? "reel" : "car"}" data-nav="planes" style="padding:3px 10px;font-size:11px;text-decoration:none" title="Ver o mejorar plan">Plan ${escapeHtml(displayPlanName(state.subscription))}</button>
-              <button type="button" id="btn-logout">Cerrar sesión</button>
-            </div>
-          </div>
+                <span>Plan ${escapeHtml(displayPlanName(state.subscription))}</span>
+              </span>
+            </span>
+            <span class="biz-gear" aria-hidden="true">${gearSvg}</span>
+          </button>
         </div>
       </aside>
     `;
@@ -2296,7 +2366,6 @@
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" data-nav="calendario">Ver calendario</button>
-          <button class="cta" type="button" id="btn-panel-today">Crear la publicación de hoy</button>
         </div>
       </div>
       <p class="lead" style="margin-top:-16px">
@@ -2305,18 +2374,24 @@
           : `Tu ${escapeHtml(plan.name.toLowerCase())} está listo para empezar.`}
       </p>
       <section class="hero">
-        <div style="max-width:420px">
-          <h2>${escapeHtml(plan.name)}</h2>
-          <p class="lead" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${renderSocialIcons(plan.networks, 20)} <span>· tono ${escapeHtml(state.business.tones.join(" y ").toLowerCase() || "cercano")} · ${posts.length} publicaciones en el mes: ${totalDue} hasta hoy y ${Math.max(0, posts.length - totalDue)} por delante.</span></p>
+        <div class="hero-top-row">
+          <h2 style="margin:0">${escapeHtml(plan.name)}</h2>
+          <div class="hero-meta-bar">
+            ${renderSocialIcons(plan.networks, 18)}
+            <span>Tono ${escapeHtml(state.business.tones.join(" y ").toLowerCase() || "cercano")} · <b>${posts.length} publicaciones</b> en el mes (${totalDue} hasta hoy y ${Math.max(0, posts.length - totalDue)} por delante)</span>
+          </div>
         </div>
         <div class="steps">
-          <button type="button" class="step" data-nav="diagnostico"><b>Hecho</b>Diagnóstico del negocio</button>
-          <button type="button" class="step" data-nav="estrategia"><b>Hecho</b>Estrategia</button>
-          <button type="button" class="step" data-nav="lineas"><b>Hecho</b>Líneas temáticas</button>
-          <button type="button" class="step" data-nav="calendario"><b>Hecho</b>Calendario de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</button>
-          <button type="button" class="step todo" id="btn-step-today">
-            <b>${todayOrNext && todayOrNext.status === "Publicada" ? "Hecho" : "Pendiente hoy"}</b>
-            Publicar: ${escapeHtml(todayOrNext ? todayOrNext.title : "Nueva publicación")}
+          <button type="button" class="step done" data-nav="diagnostico"><b>✓ Hecho</b>Diagnóstico del negocio</button>
+          <button type="button" class="step done" data-nav="estrategia"><b>✓ Hecho</b>Estrategia</button>
+          <button type="button" class="step done" data-nav="lineas"><b>✓ Hecho</b>Líneas temáticas</button>
+          <button type="button" class="step done" data-nav="calendario"><b>✓ Hecho</b>Calendario de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</button>
+          <button type="button" class="step todo hero-focus-cta" id="btn-step-today">
+            <span class="hero-focus-copy">
+              <span class="hero-focus-pill">${todayOrNext && todayOrNext.status === "Publicada" ? "✓ Completado hoy" : "● Pendiente hoy"}</span>
+              <span class="hero-focus-title">Publicar: ${escapeHtml(todayOrNext ? todayOrNext.title : "Nueva publicación")}</span>
+            </span>
+            <span class="hero-focus-btn">${todayOrNext && todayOrNext.status === "Publicada" ? "Editar publicación →" : "✨ Crear publicación de hoy →"}</span>
           </button>
         </div>
       </section>
@@ -2948,6 +3023,11 @@
         <span class="chip">Línea: ${escapeHtml(post.line)}</span>
         <span class="chip">Objetivo: ${escapeHtml(post.objective.toLowerCase())}</span>
       </div>
+      ${state.adminData?.aiControl?.killSwitch ? `
+        <div class="adm-alert-banner warn">
+          <span><b>🛡️ IA en pausa de seguridad:</b> La administración detuvo temporalmente las generaciones automáticas para controlar el consumo de API. Puedes editar todos los bloques manualmente.</span>
+        </div>
+      ` : ""}
       ${state.ui.showGeneratorPreview ? `
         <section class="cols" style="align-items:start">
           <section class="lgrid" style="grid-template-columns:1fr 1fr">
@@ -3385,60 +3465,141 @@
     }
 
     const adm = state.adminData;
-    const activeAccounts = adm.accounts.filter((a) => a.status === "Activo");
-    const mrr = adm.accounts
-      .filter((a) => a.status !== "Suspendido")
-      .reduce((sum, a) => sum + getPlanPrice(a.plan), 0);
+    const accounts = adm.accounts || [];
+    const activeAccounts = accounts.filter((a) => a.status === "Activo" || a.status === "En Prueba");
+    const payingAccounts = accounts.filter((a) => !["Cancelado", "Suspendido"].includes(a.status) && getPlanPrice(a.plan) > 0);
+    const mrr = payingAccounts.reduce((sum, a) => sum + getPlanPrice(a.plan), 0);
+    const arr = mrr * 12;
+    const canceledCount = accounts.filter((a) => a.status === "Cancelado" || a.status === "Suspendido").length;
+    const baselineChurn = Number((adm.churnHistory || []).slice(-1)[0]?.rate || 3.5);
+    const liveChurnPct = canceledCount > 0 && accounts.length
+      ? Number(Math.max(baselineChurn, (canceledCount / accounts.length) * 100 * 0.35).toFixed(1))
+      : baselineChurn;
+    const getAccTokens = (a, idx) => Number(a.tokensUsed !== undefined ? a.tokensUsed : ([18400, 34200, 9800, 84500, 5200, 14600, 4100][idx] || 4800));
+    const getAccScripts = (a, idx) => Number(a.scriptsCount !== undefined ? a.scriptsCount : ([26, 48, 14, 129, 7, 19, 6][idx] || 8));
+    const churnAlert = liveChurnPct > 5;
+    const aiSpend = Number(adm.aiControl?.apiSpendMonthUsd || 6.45);
+    const grossMarginPct = mrr > 0 ? Math.max(0, Math.min(99.5, ((mrr - aiSpend) / mrr) * 100)) : 85;
+    const avgArpu = payingAccounts.length ? mrr / payingAccounts.length : 10;
+    const ltv = liveChurnPct > 0 ? (avgArpu / (liveChurnPct / 100)) : avgArpu * 18;
+    const cac = Number(adm.cacEstimate || 14);
     const paidList = adm.payments.filter((p) => p.status === "Pagado");
-    const paidTotal = paidList.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-    const pendingList = adm.payments.filter((p) => p.status !== "Pagado");
-    const pendingTotal = pendingList.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const failedOrPending = adm.payments.filter((p) => p.status !== "Pagado");
 
-    const tab = state.ui.adminTab || "pagos";
+    let tab = state.ui.adminTab || "financiero";
+    if (tab === "pagos") tab = "financiero";
+    if (tab === "negocios" || tab === "cambios" || tab === "config") tab = "usuarios";
+
     const payFilter = state.ui.adminPayFilter || "Todos";
+    const userStatusFilter = state.ui.adminUserStatusFilter || "Todos";
+    const ticketFilter = state.ui.adminTicketFilter || "Todos";
     const query = (state.ui.adminSearch || "").trim().toLowerCase();
 
     const filteredPayments = adm.payments.filter((p) => {
-      const okStatus = payFilter === "Todos" || p.status === payFilter;
-      const okQuery = !query || p.businessName.toLowerCase().includes(query) || p.id.toLowerCase().includes(query) || p.plan.toLowerCase().includes(query);
+      const okStatus = payFilter === "Todos" || (payFilter === "Rechazado" ? (p.status === "Rechazado" || p.status === "Vencido") : p.status === payFilter);
+      const okQuery = !query || p.businessName.toLowerCase().includes(query) || p.id.toLowerCase().includes(query) || (p.invoice || "").toLowerCase().includes(query);
       return okStatus && okQuery;
     });
 
-    const filteredAccounts = adm.accounts.filter((a) => {
-      return !query || a.businessName.toLowerCase().includes(query) || a.owner.toLowerCase().includes(query) || a.email.toLowerCase().includes(query);
+    const filteredAccounts = accounts.filter((a) => {
+      const okSt = userStatusFilter === "Todos" || a.status === userStatusFilter;
+      const okQ = !query || a.businessName.toLowerCase().includes(query) || a.owner.toLowerCase().includes(query) || a.email.toLowerCase().includes(query) || (a.type || "").toLowerCase().includes(query);
+      return okSt && okQ;
     });
 
     let tabHtml = "";
-    if (tab === "pagos") {
+    if (tab === "financiero") {
+      const churnSeries = (adm.churnHistory || []).map((pt, idx, arrList) =>
+        idx === arrList.length - 1 ? { month: pt.month, rate: liveChurnPct } : pt
+      );
       tabHtml = `
+        <div class="adm-alert-banner ${churnAlert ? "warn" : ""}">
+          <span>
+            ${churnAlert
+              ? `<b>⚠ Alerta de Churn Rate (${liveChurnPct.toFixed(1)}%):</b> Supera el umbral máximo del 5% proyectado en la tesis. Activa campañas de retención y revisa las encuestas de cancelación.`
+              : `<b>✓ Churn Rate saludable (${liveChurnPct.toFixed(1)}%):</b> Por debajo del límite máximo del 5% proyectado en la tesis. Crecimiento neto positivo de suscriptores (+18.4%).`}
+          </span>
+          <span class="chip ${churnAlert ? "pend" : "ok"}">${churnAlert ? "Requiere acción" : "Bajo control (< 5%)"}</span>
+        </div>
+
+        <section class="cols">
+          <div class="card adm-chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Monitoreo de Churn Rate vs Meta Tesis (5%)</h3>
+                <p class="hint" style="margin:4px 0 0">Cancelaciones mensuales sobre base activa</p>
+              </div>
+              <span class="chip ${churnAlert ? "pend" : "ok"}">Actual: ${liveChurnPct.toFixed(1)}%</span>
+            </div>
+            <div class="churn-chart">
+              <div class="churn-limit-line"><span>Límite tesis: 5.0%</span></div>
+              ${churnSeries.map((pt) => {
+                const h = Math.min(130, Math.max(18, Math.round(pt.rate * 13)));
+                const isOver = pt.rate > 5;
+                return `
+                  <div class="churn-col">
+                    <span class="churn-val">${pt.rate.toFixed(1)}%</span>
+                    <div class="churn-bar ${isOver ? "danger" : "ok"}" style="height:${h}px"></div>
+                    <span class="churn-lbl">${escapeHtml(pt.month)}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Salud financiera y tarifas</h3>
+            <div class="kv"><span>Ingresos anuales proyectados (ARR)</span><span><b>$${arr.toFixed(0)} USD</b></span></div>
+            <div class="kv"><span>LTV promedio por clienta</span><span><b>$${ltv.toFixed(0)} USD</b></span></div>
+            <div class="kv"><span>Relación LTV : CAC ($${cac} CAC)</span><span><b>${(ltv / cac).toFixed(1)}x</b></span></div>
+            <div class="kv"><span>Alertas de pagos rechazados / pend.</span><span><b>${failedOrPending.length} por recuperar</b></span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+              <label style="font-size:12px">Básico ($)<input type="number" id="adm-p-basico" value="${adm.planPrices["Básico"]}" min="0" style="height:38px"></label>
+              <label style="font-size:12px">Emprendedor ($)<input type="number" id="adm-p-pro" value="${adm.planPrices.Pro}" min="0" style="height:38px"></label>
+              <label style="font-size:12px">Premium ($)<input type="number" id="adm-p-premium" value="${adm.planPrices.Premium}" min="0" style="height:38px"></label>
+              <label style="font-size:12px">Gratis ($)<input type="number" id="adm-p-gratis" value="${adm.planPrices.Gratis}" min="0" style="height:38px"></label>
+            </div>
+            <div class="acts" style="margin-top:4px">
+              <button type="button" class="cta sm" id="btn-adm-save-prices">Guardar tarifas</button>
+            </div>
+          </div>
+        </section>
+
         <section class="card">
           <div class="admin-toolbar">
-            <div class="filters">
-              ${["Todos", "Pagado", "Pendiente", "Vencido"].map((st) => `
-                <button type="button" class="f ${payFilter === st ? "on" : ""}" data-adm-pfilter="${st}">${st}</button>
-              `).join("")}
+            <div>
+              <h3 style="margin:0">Control de pasarela de pagos y recuperación (Dunning)</h3>
+              <p class="hint" style="margin:4px 0 0">Historial de transacciones, facturas emitidas y cobros rechazados o vencidos</p>
             </div>
-            <input type="text" id="adm-search" class="admin-search" placeholder="Buscar negocio o recibo..." value="${escapeHtml(state.ui.adminSearch || "")}">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <div class="filters">
+                ${["Todos", "Pagado", "Pendiente", "Rechazado"].map((st) => `
+                  <button type="button" class="f ${payFilter === st ? "on" : ""}" data-adm-pfilter="${st}">${st}</button>
+                `).join("")}
+              </div>
+              <input type="text" id="adm-search" class="admin-search" placeholder="Buscar factura o negocio..." value="${escapeHtml(state.ui.adminSearch || "")}">
+            </div>
           </div>
           <div style="overflow-x:auto">
             <table class="tbl">
               <thead>
-                <tr><th>Código</th><th>Fecha</th><th>Negocio</th><th>Plan</th><th>Monto</th><th>Método</th><th>Estado</th><th>Acciones</th></tr>
+                <tr><th>Factura / ID</th><th>Fecha</th><th>Negocio</th><th>Plan</th><th>Monto</th><th>Método</th><th>Estado</th><th>Acciones</th></tr>
               </thead>
               <tbody>
                 ${filteredPayments.map((p) => `
                   <tr>
-                    <td><b>${escapeHtml(p.id)}</b></td>
+                    <td><b>${escapeHtml(p.invoice || p.id)}</b><br><span class="hint">${escapeHtml(p.id)}</span></td>
                     <td>${escapeHtml(p.date)}</td>
                     <td>${escapeHtml(p.businessName)}</td>
-                    <td><span class="chip ${p.plan === "Pro" || p.plan === "Premium" ? "reel" : "car"}">${escapeHtml(p.plan)}</span></td>
+                    <td><span class="chip ${p.plan === "Pro" || p.plan === "Premium" ? "reel" : "car"}">${escapeHtml(displayPlanName(p.plan))}</span></td>
                     <td><b>$${Number(p.amount).toFixed(2)}</b></td>
                     <td>${escapeHtml(p.method)}</td>
                     <td><span class="chip ${p.status === "Pagado" ? "ok" : "pend"}">${escapeHtml(p.status)}</span></td>
                     <td>
                       <div class="acts">
-                        <button type="button" class="cta ghost sm" data-adm-toggle-pay="${escapeHtml(p.id)}">${p.status === "Pagado" ? "Marcar pendiente" : "Confirmar pago"}</button>
-                        <button type="button" class="cta ghost sm" data-adm-receipt="${escapeHtml(p.id)}">Recibo</button>
+                        <button type="button" class="cta ghost sm" data-adm-toggle-pay="${escapeHtml(p.id)}">${p.status === "Pagado" ? "Marcar pend." : "Confirmar"}</button>
+                        ${p.status !== "Pagado" ? `<button type="button" class="cta sm" data-adm-dunning="${escapeHtml(p.id)}">Recuperar (Dunning)</button>` : ""}
+                        <button type="button" class="cta ghost sm" data-adm-receipt="${escapeHtml(p.id)}">Factura</button>
                       </div>
                     </td>
                   </tr>
@@ -3448,39 +3609,203 @@
           </div>
         </section>
       `;
-    } else if (tab === "negocios") {
+    } else if (tab === "ia") {
+      const killOn = !!adm.aiControl?.killSwitch;
+      const totalTokens = accounts.reduce((s, a, idx) => s + getAccTokens(a, idx), 0);
+      const totalScripts = accounts.reduce((s, a, idx) => s + getAccScripts(a, idx), 0);
+      const sortedUsage = accounts
+        .map((a, idx) => ({ ...a, _tokens: getAccTokens(a, idx), _scripts: getAccScripts(a, idx) }))
+        .sort((a, b) => b._tokens - a._tokens);
+      const weekly = adm.aiControl?.weeklyComparison || [];
+      const maxWeeklyRev = Math.max(20, ...weekly.map((w) => Number(w.rev || 0)));
+
       tabHtml = `
+        <div class="kill-switch-card ${killOn ? "armed" : ""}">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">Interruptor de seguridad (Kill Switch)</p>
+            <h3 style="margin:0">${killOn ? "🛑 Generación con IA pausada globalmente" : "🟢 Motor de IA operativo (OpenAI / Gemini)"}</h3>
+            <p class="lead" style="margin:4px 0 0;font-size:14px">${killOn
+              ? "Las solicitudes automáticas en el Copilot de Guiones están detenidas para proteger tu presupuesto."
+              : "Actívalo en cualquier momento si detectas picos anómalos de costo o abuso de bots."}</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:13px;font-weight:700">${killOn ? "Pausado" : "Activo"}</span>
+            <button type="button" class="sw danger ${killOn ? "on" : ""}" id="btn-adm-kill-switch" aria-label="Interruptor Kill Switch de IA"></button>
+          </div>
+        </div>
+
+        <section class="cols">
+          <div class="card adm-chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Gasto API vs Ingresos por suscripción</h3>
+                <p class="hint" style="margin:4px 0 0">Comparativa semanal del mes actual (USD)</p>
+              </div>
+              <div style="display:flex;gap:10px;font-size:12px">
+                <span><b style="color:#6F4CE0">■</b> Ingresos</span>
+                <span><b style="color:#F080A8">■</b> Costo API</span>
+              </div>
+            </div>
+            <div class="dual-chart">
+              ${weekly.map((w) => {
+                const rh = Math.max(16, Math.round((Number(w.rev) / maxWeeklyRev) * 105));
+                const ch = Math.max(8, Math.round((Number(w.cost) / maxWeeklyRev) * 105));
+                return `
+                  <div class="dual-col">
+                    <div class="dual-pair">
+                      <div class="dual-bar-rev" style="height:${rh}px" title="Ingresos $${w.rev}"></div>
+                      <div class="dual-bar-cost" style="height:${ch}px" title="Costo API $${w.cost}"></div>
+                    </div>
+                    <span class="churn-lbl">${escapeHtml(w.label)} · $${w.rev} / $${w.cost}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Margen bruto e infraestructura</h3>
+            <div class="pb"><i style="width:${Math.round(grossMarginPct)}%"></i></div>
+            <div class="kv"><span>Margen bruto actual</span><span><b>${grossMarginPct.toFixed(1)}%</b> (Meta tesis: ≥ 85%)</span></div>
+            <div class="kv"><span>Gasto API acumulado (mes)</span><span><b>$${aiSpend.toFixed(2)}</b> / $${Number(adm.aiControl?.monthlyBudgetUsd || 18).toFixed(0)} presupuesto</span></div>
+            <div class="kv"><span>Tokens consumidos totales</span><span><b>${totalTokens.toLocaleString("es-EC")}</b></span></div>
+            <div class="kv"><span>Guiones generados este mes</span><span><b>${totalScripts} guiones</b></span></div>
+          </div>
+        </section>
+
         <section class="card">
           <div class="admin-toolbar">
-            <h3 style="margin:0">Negocios y suscripciones (${filteredAccounts.length})</h3>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-              <input type="text" id="adm-search" class="admin-search" placeholder="Buscar negocio o dueña..." value="${escapeHtml(state.ui.adminSearch || "")}">
-              <button type="button" class="cta sm" id="btn-adm-add-biz">+ Agregar negocio</button>
+            <div>
+              <h3 style="margin:0">Consumo de tokens por usuario (prevención de abuso)</h3>
+              <p class="hint" style="margin:4px 0 0">Ordenado de mayor a menor consumo para detectar generación masiva</p>
             </div>
           </div>
           <div style="overflow-x:auto">
             <table class="tbl">
               <thead>
-                <tr><th>Negocio</th><th>Responsable</th><th>Correo</th><th>Plan</th><th>Renovación</th><th>Estado</th><th>Acciones</th></tr>
+                <tr><th>Negocio</th><th>Plan</th><th>Guiones</th><th>Tokens usados</th><th>Costo est.</th><th>Riesgo</th><th>Control</th></tr>
+              </thead>
+              <tbody>
+                ${sortedUsage.map((a) => {
+                  const tk = a._tokens;
+                  const cost = (tk / 1000) * 0.0025;
+                  const highRisk = tk >= 50000;
+                  const medRisk = tk >= 25000 && tk < 50000;
+                  return `
+                    <tr>
+                      <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.owner)}</span></td>
+                      <td><span class="chip car">${escapeHtml(displayPlanName(a.plan))}</span></td>
+                      <td>${a._scripts}</td>
+                      <td><b>${tk.toLocaleString("es-EC")}</b></td>
+                      <td>$${cost.toFixed(2)}</td>
+                      <td><span class="chip ${highRisk ? "pend" : medRisk ? "his" : "ok"}">${highRisk ? "⚠ Anómalo / Masivo" : medRisk ? "Alto" : "Normal"}</span></td>
+                      <td>
+                        <button type="button" class="cta ghost sm" data-adm-limit-ai="${escapeHtml(a.id)}">${a.aiLimited ? "Reactivar IA" : "Limitar IA"}</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    } else if (tab === "usuarios") {
+      const nicheCounts = {};
+      accounts.forEach((a) => {
+        const key = a.type || "Belleza";
+        nicheCounts[key] = (nicheCounts[key] || 0) + 1;
+      });
+      const nicheEntries = Object.entries(nicheCounts).sort((a, b) => b[1] - a[1]);
+      const coupons = adm.coupons || [];
+      const trends = adm.seedTrends || [];
+
+      tabHtml = `
+        <section class="cols">
+          <div class="card">
+            <h3 style="margin-top:0">Nichos más registrados</h3>
+            <p class="lead" style="font-size:14px;margin-bottom:14px">Identifica qué sector usa más PlanConect para enfocar campañas de adquisición.</p>
+            <div class="niche-list">
+              ${nicheEntries.map(([niche, cnt]) => {
+                const pct = Math.round((cnt / Math.max(1, accounts.length)) * 100);
+                return `
+                  <div class="niche-row">
+                    <b>${escapeHtml(niche)}</b>
+                    <div class="niche-track"><div class="niche-fill" style="width:${pct}%"></div></div>
+                    <span style="text-align:right"><b>${cnt}</b> (${pct}%)</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Editor de promociones y cupones</h3>
+            <p class="hint" style="margin:0">Códigos de descuento temporales para alianzas (ej. escuelas de estética)</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${coupons.map((cp) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid #EAE4FA;border-radius:12px">
+                  <div>
+                    <span class="coupon-pill">${escapeHtml(cp.code)}</span>
+                    <b style="margin-left:8px">-${cp.discountPct}%</b>
+                    <div class="hint" style="margin-top:4px">${escapeHtml(cp.partner)} · Vence: ${escapeHtml(cp.expires)} · Usos: ${cp.uses}</div>
+                  </div>
+                  <div class="acts">
+                    <button type="button" class="cta ghost sm" data-adm-toggle-coupon="${escapeHtml(cp.id)}">${cp.active ? "Pausar" : "Activar"}</button>
+                    <button type="button" class="cta ghost sm" data-adm-del-coupon="${escapeHtml(cp.id)}">Quitar</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 90px 1fr;gap:8px;margin-top:4px">
+              <input type="text" id="cp-code" placeholder="Ej. ACADEMIA20" style="height:40px">
+              <input type="number" id="cp-pct" placeholder="% desc" value="20" min="5" max="90" style="height:40px">
+              <input type="text" id="cp-partner" placeholder="Alianza / campaña" style="height:40px">
+            </div>
+            <div><button type="button" class="cta sm" id="btn-adm-add-coupon">+ Crear cupón</button></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="admin-toolbar">
+            <div>
+              <h3 style="margin:0">CRM de suscriptores y nichos (${filteredAccounts.length})</h3>
+              <p class="hint" style="margin:4px 0 0">Gestiona plan, estado y nicho específico de cada profesional</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="filters">
+                ${["Todos", "Activo", "En Prueba", "Cancelado", "Pendiente de pago"].map((st) => `
+                  <button type="button" class="f ${userStatusFilter === st ? "on" : ""}" data-adm-ufilter="${st}">${st}</button>
+                `).join("")}
+              </div>
+              <input type="text" id="adm-search" class="admin-search" placeholder="Buscar negocio, nicho..." value="${escapeHtml(state.ui.adminSearch || "")}">
+              <button type="button" class="cta sm" id="btn-adm-add-biz">+ Agregar suscriptor</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Negocio / Nicho</th><th>Responsable</th><th>Correo</th><th>Plan</th><th>Estado</th><th>Renovación</th><th>Acciones</th></tr>
               </thead>
               <tbody>
                 ${filteredAccounts.map((a) => `
                   <tr>
-                    <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.type)}</span></td>
+                    <td><b>${escapeHtml(a.businessName)}</b><br><span class="chip his" style="margin-top:4px">${escapeHtml(a.type)}</span></td>
                     <td>${escapeHtml(a.owner)}</td>
                     <td>${escapeHtml(a.email)}</td>
                     <td>
-                      <select data-adm-acc-plan="${escapeHtml(a.id)}" style="height:38px;min-width:120px">
-                        ${["Gratis", "Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}" ${a.plan === pl ? "selected" : ""}>${pl} ($${getPlanPrice(pl)})</option>`).join("")}
+                      <select data-adm-acc-plan="${escapeHtml(a.id)}" style="height:36px;min-width:130px">
+                        ${["Gratis", "Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}" ${a.plan === pl ? "selected" : ""}>${escapeHtml(displayPlanName(pl))} ($${getPlanPrice(pl)})</option>`).join("")}
+                      </select>
+                    </td>
+                    <td>
+                      <select data-adm-acc-status="${escapeHtml(a.id)}" style="height:36px;min-width:135px">
+                        ${["Activo", "En Prueba", "Pendiente de pago", "Cancelado", "Suspendido"].map((st) => `<option value="${st}" ${a.status === st ? "selected" : ""}>${st}</option>`).join("")}
                       </select>
                     </td>
                     <td>${escapeHtml(a.renewalDate)}</td>
-                    <td><span class="chip ${a.status === "Activo" ? "ok" : "pend"}">${escapeHtml(a.status)}</span></td>
                     <td>
-                      <div class="acts">
-                        <button type="button" class="cta ghost sm" data-adm-toggle-acc="${escapeHtml(a.id)}">${a.status === "Suspendido" ? "Reactivar" : "Suspender"}</button>
-                        <button type="button" class="cta ghost sm" data-adm-charge="${escapeHtml(a.id)}">Cobrar</button>
-                      </div>
+                      <button type="button" class="cta ghost sm" data-adm-charge="${escapeHtml(a.id)}">Cobrar</button>
                     </td>
                   </tr>
                 `).join("")}
@@ -3488,75 +3813,152 @@
             </table>
           </div>
         </section>
-      `;
-    } else if (tab === "cambios") {
-      tabHtml = `
-        <section class="card">
-          <h3>Historial de cambios de plan</h3>
-          <p class="lead" style="margin-bottom:14px">Registro automático de upgrades, downgrades y ajustes realizados por clientes o desde administración.</p>
-          <div style="overflow-x:auto">
-            <table class="tbl">
-              <thead>
-                <tr><th>Fecha y hora</th><th>Negocio</th><th>Plan anterior</th><th>Nuevo plan</th><th>Realizado por</th></tr>
-              </thead>
-              <tbody>
-                ${adm.planChanges.map((c) => `
-                  <tr>
-                    <td>${escapeHtml(c.date)}</td>
-                    <td><b>${escapeHtml(c.businessName)}</b></td>
-                    <td><span class="chip fot">${escapeHtml(c.fromPlan)}</span></td>
-                    <td><span class="chip reel">${escapeHtml(c.toPlan)}</span></td>
-                    <td>${escapeHtml(c.actor)}</td>
-                  </tr>
+
+        <section class="cols">
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Gestor de contenido semilla y tendencias</h3>
+            <p class="hint" style="margin:0">Las tendencias activas aquí se muestran en tiempo real en <b>Mi Estrategia → Estrategia y tendencias</b> de las usuarias.</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${trends.map((tr) => `
+                <div style="padding:10px 12px;border:1px solid #EAE4FA;border-radius:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+                  <div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+                      <span class="chip reel">${escapeHtml(tr.niche)}</span>
+                      <span class="chip car">${escapeHtml(tr.tag)}</span>
+                    </div>
+                    <b>${escapeHtml(tr.title)}</b>
+                    <div class="hint" style="margin-top:3px">${escapeHtml(tr.action)}</div>
+                  </div>
+                  <div class="acts">
+                    <button type="button" class="cta ghost sm" data-adm-toggle-trend="${escapeHtml(tr.id)}">${tr.active !== false ? "Visible" : "Oculta"}</button>
+                    <button type="button" class="cta ghost sm" data-adm-del-trend="${escapeHtml(tr.id)}">Eliminar</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <select id="tr-niche" style="height:40px">
+                <option value="Todos">Todos los nichos</option>
+                <option value="Salón de belleza">Salón de belleza</option>
+                <option value="Uñas y estética">Uñas y estética</option>
+                <option value="Pestañas">Pestañas</option>
+                <option value="Skincare">Skincare</option>
+                <option value="Barbería">Barbería</option>
+              </select>
+              <input type="text" id="tr-tag" placeholder="Etiqueta (ej. Audio viral · 15 s)" style="height:40px">
+            </div>
+            <input type="text" id="tr-title" placeholder="Gancho o tendencia de la semana..." style="height:40px">
+            <input type="text" id="tr-action" placeholder="Cómo grabarlo (plano, duración y CTA)..." style="height:40px">
+            <div><button type="button" class="cta sm" id="btn-adm-add-trend">+ Publicar tendencia</button></div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Integraciones, métodos de cobro y MySQL</h3>
+            <div>
+              <b style="font-size:13px">Métodos de cobro habilitados</b>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+                ${["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"].map((m) => `
+                  <label class="opt ${adm.paymentMethods.includes(m) ? "on" : ""}">
+                    <input type="checkbox" class="adm-pm-chk" value="${escapeHtml(m)}" ${adm.paymentMethods.includes(m) ? "checked" : ""}>${escapeHtml(m)}
+                  </label>
                 `).join("")}
-              </tbody>
-            </table>
+              </div>
+            </div>
+            <label style="font-size:13px">Google OAuth Client ID<input type="text" id="adm-int-gclient" value="${escapeHtml(adm.integrations?.googleClientId || "")}" style="height:38px"></label>
+            <label style="font-size:13px">Correo remitente (Hostinger)<input type="email" id="adm-int-from" value="${escapeHtml(adm.integrations?.fromEmail || "")}" style="height:38px"></label>
+            <input type="hidden" id="adm-int-ejs-svc" value="${escapeHtml(adm.integrations?.emailjsServiceId || "")}">
+            <input type="hidden" id="adm-int-ejs-tpl" value="${escapeHtml(adm.integrations?.emailjsTemplateId || "")}">
+            <input type="hidden" id="adm-int-ejs-pub" value="${escapeHtml(adm.integrations?.emailjsPublicKey || "")}">
+            <div class="notice-box" style="margin:0;font-size:13px">
+              <b>MySQL Hostinger:</b> ${escapeHtml(runtimeDbStatus.detail || "Sin verificar")}
+            </div>
+            <div class="acts">
+              <button type="button" class="cta sm" id="btn-adm-save-int">Guardar integraciones</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-check-db">Probar BD</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-sync-db">Sincronizar</button>
+            </div>
           </div>
         </section>
       `;
     } else {
+      const tickets = adm.supportTickets || [];
+      const filteredTickets = tickets.filter((t) => ticketFilter === "Todos" || t.status === ticketFilter);
+      const surveys = adm.cancellationSurveys || [];
+      const reasonCounts = {};
+      surveys.forEach((s) => {
+        reasonCounts[s.reason] = (reasonCounts[s.reason] || 0) + 1;
+      });
+      const reasonEntries = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]);
+
       tabHtml = `
         <section class="cols">
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Tarifas mensuales (USD)</h3>
-            <p class="lead">Los cambios actualizan automáticamente el cálculo de ingresos y los planes mostrados.</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <label>Gratis ($)<input type="number" id="adm-p-gratis" value="${adm.planPrices.Gratis}" min="0"></label>
-              <label>Básico ($)<input type="number" id="adm-p-basico" value="${adm.planPrices["Básico"]}" min="0"></label>
-              <label>Pro ($)<input type="number" id="adm-p-pro" value="${adm.planPrices.Pro}" min="0"></label>
-              <label>Premium ($)<input type="number" id="adm-p-premium" value="${adm.planPrices.Premium}" min="0"></label>
+            <div class="admin-toolbar" style="margin-bottom:0">
+              <div>
+                <h3 style="margin:0">Buzón de soporte integrado (${filteredTickets.length})</h3>
+                <p class="hint" style="margin:4px 0 0">Tickets de facturación y soporte técnico de estilistas</p>
+              </div>
+              <div class="filters">
+                ${["Todos", "Abierto", "En revisión", "Resuelto"].map((st) => `
+                  <button type="button" class="f ${ticketFilter === st ? "on" : ""}" data-adm-tfilter="${st}">${st}</button>
+                `).join("")}
+              </div>
             </div>
-            <div>
-              <button type="button" class="cta sm" id="btn-adm-save-prices">Guardar tarifas</button>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              ${filteredTickets.map((t) => `
+                <div class="ticket-card">
+                  <div class="ticket-head">
+                    <div>
+                      <span class="chip ${t.status === "Resuelto" ? "ok" : "pend"}">${escapeHtml(t.status)}</span>
+                      <span class="chip car" style="margin-left:4px">${escapeHtml(t.category)}</span>
+                      <div style="margin-top:6px"><b>${escapeHtml(t.id)} · ${escapeHtml(t.subject)}</b></div>
+                      <span class="hint">${escapeHtml(t.businessName)} (${escapeHtml(t.owner)}) · ${escapeHtml(t.date)}</span>
+                    </div>
+                    <select data-adm-ticket-status="${escapeHtml(t.id)}" style="height:36px;width:auto">
+                      ${["Abierto", "En revisión", "Resuelto"].map((st) => `<option value="${st}" ${t.status === st ? "selected" : ""}>${st}</option>`).join("")}
+                    </select>
+                  </div>
+                  <p style="margin:0;font-size:14px">${escapeHtml(t.message)}</p>
+                  ${t.reply ? `<div class="tip" style="margin:0"><b>Tu respuesta:</b> ${escapeHtml(t.reply)}</div>` : ""}
+                  <div style="display:flex;gap:8px">
+                    <input type="text" id="tck-reply-${escapeHtml(t.id)}" placeholder="Escribir respuesta para ${escapeHtml(t.owner)}..." value="${escapeHtml(t.reply || "")}" style="height:38px">
+                    <button type="button" class="cta sm" data-adm-reply-ticket="${escapeHtml(t.id)}">Responder</button>
+                  </div>
+                </div>
+              `).join("")}
             </div>
           </div>
+
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Métodos de cobro habilitados</h3>
-            ${["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"].map((m) => `
-              <label class="opt ${adm.paymentMethods.includes(m) ? "on" : ""}">
-                <input type="checkbox" class="adm-pm-chk" value="${escapeHtml(m)}" ${adm.paymentMethods.includes(m) ? "checked" : ""}>${escapeHtml(m)}
-              </label>
-            `).join("")}
-            <hr style="border:0;border-top:1px solid #E6DDE8;width:100%;margin:6px 0">
-            <h3>Google y Correo de verificación</h3>
-            <p class="hint" style="margin:0">Opcional: configura tus claves si quieres inicio de sesión 1-clic con Google Cloud o envío por EmailJS. En Hostinger el envío por correo PHP funciona automáticamente con <code>api/send-verification.php</code>.</p>
-            <label>Google OAuth Client ID<input type="text" id="adm-int-gclient" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(adm.integrations?.googleClientId || "")}"></label>
-            <label>Correo remitente (Hostinger)<input type="email" id="adm-int-from" placeholder="no-reply@tudominio.com" value="${escapeHtml(adm.integrations?.fromEmail || "")}"></label>
-            <label>EmailJS Service ID (opcional)<input type="text" id="adm-int-ejs-svc" placeholder="service_xxx" value="${escapeHtml(adm.integrations?.emailjsServiceId || "")}"></label>
-            <label>EmailJS Template ID (opcional)<input type="text" id="adm-int-ejs-tpl" placeholder="template_xxx" value="${escapeHtml(adm.integrations?.emailjsTemplateId || "")}"></label>
-            <label>EmailJS Public Key (opcional)<input type="text" id="adm-int-ejs-pub" placeholder="public_xxx" value="${escapeHtml(adm.integrations?.emailjsPublicKey || "")}"></label>
             <div>
-              <button type="button" class="cta sm" id="btn-adm-save-int">Guardar integraciones</button>
+              <h3 style="margin:0">Encuestas de cancelación</h3>
+              <p class="lead" style="font-size:14px;margin:4px 0 0">Motivos recopilados automáticamente al bajar de plan para ajustar el Customer Journey.</p>
             </div>
-            <hr style="border:0;border-top:1px solid #E6DDE8;width:100%;margin:6px 0">
-            <h3>Base de datos MySQL (Hostinger)</h3>
-            <div class="notice-box" style="margin:0">
-              <b>Estado:</b> ${escapeHtml(runtimeDbStatus.detail || "Sin verificar")}<br>
-              <span class="hint">Esquema SQL en <code>database/schema.sql</code> · Configura tus credenciales en <code>api/config.php</code> dentro de Hostinger.</span>
+            <div class="niche-list">
+              ${reasonEntries.map(([reason, cnt]) => {
+                const pct = Math.round((cnt / Math.max(1, surveys.length)) * 100);
+                return `
+                  <div class="niche-row">
+                    <span>${escapeHtml(reason)}</span>
+                    <div class="niche-track"><div class="niche-fill" style="width:${pct}%"></div></div>
+                    <span style="text-align:right"><b>${pct}%</b></span>
+                  </div>
+                `;
+              }).join("")}
             </div>
-            <div class="acts">
-              <button type="button" class="cta ghost sm" id="btn-adm-check-db">Probar conexión BD</button>
-              <button type="button" class="cta ghost sm" id="btn-adm-sync-db">Sincronizar ahora</button>
+            <div style="overflow-x:auto">
+              <table class="tbl">
+                <thead><tr><th>Fecha</th><th>Negocio / Plan</th><th>Motivo principal</th></tr></thead>
+                <tbody>
+                  ${surveys.map((s) => `
+                    <tr>
+                      <td>${escapeHtml(s.date)}</td>
+                      <td><b>${escapeHtml(s.businessName)}</b><br><span class="hint">Ex ${escapeHtml(displayPlanName(s.plan))}</span></td>
+                      <td><b>${escapeHtml(s.reason)}</b>${s.detail ? `<br><span class="hint">${escapeHtml(s.detail)}</span>` : ""}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -3566,43 +3968,75 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Solo administradora · PlanConect</p>
-          <h1>Control de pagos y planes</h1>
+          <p class="eyebrow">Centro de Comando SaaS · Operación Lean</p>
+          <h1>Panel de la Administradora</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" id="btn-adm-export">Exportar reporte (.csv)</button>
           <button class="cta" type="button" id="btn-adm-new-pay">+ Registrar pago</button>
         </div>
       </div>
+
       <section class="kpi-grid">
         <div class="kpi-card">
-          <span class="lbl">Ingresos mensuales (MRR)</span>
+          <span class="lbl">MRR / ARR proyectado</span>
           <span class="kpi-val">$${mrr.toFixed(0)}</span>
-          <span class="hint">${activeAccounts.length} de ${adm.accounts.length} cuentas activas</span>
+          <span class="hint">ARR $${arr.toFixed(0)} · ${paidList.length} cobros confirmados</span>
         </div>
         <div class="kpi-card">
-          <span class="lbl">Cobrado registrado</span>
-          <span class="kpi-val">$${paidTotal.toFixed(0)}</span>
-          <span class="hint">${paidList.length} pagos confirmados</span>
+          <span class="lbl">Churn Rate mensual</span>
+          <span class="kpi-val" style="color:${churnAlert ? "#C73E5F" : "inherit"}">${liveChurnPct.toFixed(1)}%</span>
+          <span class="hint">${churnAlert ? "⚠ Supera umbral 5% tesis" : "✓ Dentro de meta (< 5% tesis)"}</span>
         </div>
         <div class="kpi-card">
-          <span class="lbl">Por cobrar / vencidos</span>
-          <span class="kpi-val">$${pendingTotal.toFixed(0)}</span>
-          <span class="hint">${pendingList.length} pagos pendientes</span>
+          <span class="lbl">Margen bruto (Meta 85%)</span>
+          <span class="kpi-val">${grossMarginPct.toFixed(1)}%</span>
+          <span class="hint">API $${aiSpend.toFixed(2)}/mes · ${adm.aiControl?.killSwitch ? "IA pausada" : "IA activa"}</span>
         </div>
         <div class="kpi-card">
-          <span class="lbl">Cambios de plan</span>
-          <span class="kpi-val">${adm.planChanges.length}</span>
-          <span class="hint">Movimientos registrados</span>
+          <span class="lbl">Suscriptores y LTV</span>
+          <span class="kpi-val">${activeAccounts.length}/${accounts.length}</span>
+          <span class="hint">LTV $${ltv.toFixed(0)} · +18.4% crecimiento</span>
         </div>
       </section>
+
       <div class="filters admin-tabs">
-        <button type="button" class="f ${tab === "pagos" ? "on" : ""}" data-adm-tab="pagos">Pagos y cobros</button>
-        <button type="button" class="f ${tab === "negocios" ? "on" : ""}" data-adm-tab="negocios">Negocios y planes</button>
-        <button type="button" class="f ${tab === "cambios" ? "on" : ""}" data-adm-tab="cambios">Cambios de plan</button>
-        <button type="button" class="f ${tab === "config" ? "on" : ""}" data-adm-tab="config">Precios y cobro</button>
+        <button type="button" class="f ${tab === "financiero" ? "on" : ""}" data-adm-tab="financiero">💵 1. Finanzas y Pasarela</button>
+        <button type="button" class="f ${tab === "ia" ? "on" : ""}" data-adm-tab="ia">🤖 2. Costos IA y Tokens</button>
+        <button type="button" class="f ${tab === "usuarios" ? "on" : ""}" data-adm-tab="usuarios">👤 3. Usuarios y Nichos</button>
+        <button type="button" class="f ${tab === "soporte" ? "on" : ""}" data-adm-tab="soporte">📞 4. Soporte y Retención</button>
       </div>
+
       ${tabHtml}
+
+      <section class="card">
+        <h3 style="margin:0 0 6px">Cuadro de gestión operativa (resumen ejecutivo)</h3>
+        <p class="lead" style="font-size:14px;margin:0 0 14px">Relación directa entre los indicadores monitoreados y las decisiones de negocio.</p>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead>
+              <tr><th>Módulo del Admin</th><th>Datos que controla</th><th>Decisión de negocio que permite tomar</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>💵 Financiero</b></td>
+                <td>MRR, Churn Rate, LTV</td>
+                <td>Saber cuándo el negocio es rentable y si se puede invertir más en publicidad (CAC).</td>
+              </tr>
+              <tr>
+                <td><b>🤖 Tecnológico</b></td>
+                <td>Gasto de API / Tokens</td>
+                <td>Ajustar los límites de generación de guiones en los planes para proteger el margen bruto (85%).</td>
+              </tr>
+              <tr>
+                <td><b>👤 Estratégico</b></td>
+                <td>Nichos más registrados</td>
+                <td>Identificar qué sector (ej. manicuristas vs lashistas) usa más la app para enfocar allí los esfuerzos de marketing.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     `;
   }
 
@@ -3697,13 +4131,24 @@
     document.querySelectorAll("[data-nav]").forEach((el) => {
       el.addEventListener("click", (e) => {
         e.preventDefault();
+        state.ui.accountMenuOpen = false;
         navigate(el.getAttribute("data-nav"));
       });
     });
 
+    const accMenuBtn = document.getElementById("btn-account-menu");
+    if (accMenuBtn) {
+      accMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.ui.accountMenuOpen = !state.ui.accountMenuOpen;
+        render();
+      });
+    }
+
     document.querySelectorAll("[data-toggle-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.ui.darkMode = !state.ui.darkMode;
+        state.ui.accountMenuOpen = false;
         saveState();
         render();
       });
@@ -3712,6 +4157,7 @@
     const logoutBtn = document.getElementById("btn-logout");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", () => {
+        state.ui.accountMenuOpen = false;
         state.session.loggedIn = false;
         saveState();
         showToast("Sesión cerrada");
@@ -4424,7 +4870,8 @@
       navigate("generador");
     };
 
-    document.getElementById("btn-panel-today").addEventListener("click", openTodayInGenerator);
+    const panelTodayBtn = document.getElementById("btn-panel-today");
+    if (panelTodayBtn) panelTodayBtn.addEventListener("click", openTodayInGenerator);
     document.getElementById("btn-step-today").addEventListener("click", openTodayInGenerator);
 
     document.querySelectorAll("[data-open-post]").forEach((row) => {
@@ -5349,7 +5796,19 @@
     });
 
     document.getElementById("btn-gen-regen-all").addEventListener("click", () => {
+      if (state.adminData?.aiControl?.killSwitch) {
+        showToast("IA pausada temporalmente por administración (Kill Switch activo)");
+        return;
+      }
       ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
+      const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
+      if (mainAcc) {
+        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + 650;
+        mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + 1;
+      }
+      if (state.adminData?.aiControl) {
+        state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.02).toFixed(2));
+      }
       saveState();
       showToast("Contenido regenerado por completo");
       render();
@@ -5412,8 +5871,14 @@
 
     document.querySelectorAll("[data-gen-regen]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (state.adminData?.aiControl?.killSwitch) {
+          showToast("IA pausada temporalmente por administración (Kill Switch activo)");
+          return;
+        }
         const field = btn.getAttribute("data-gen-regen");
         generateVariation(post, field);
+        const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
+        if (mainAcc) mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + 180;
         saveState();
         showToast("Nueva versión generada");
         render();
@@ -5736,12 +6201,25 @@
           showToast(`Ya tienes activo el plan ${planName}`);
           return;
         }
-        openModal(`Cambiar al plan ${planName}`, `
-          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(planName)}</b> para <b>${escapeHtml(state.business.name)}</b>?</p>
-          <p class="hint" style="margin-top:8px">En esta demo local el cambio se aplica al instante sin cobro real.</p>
+        const isDowngradeToFree = planName === "Gratis" && state.subscription !== "Gratis";
+        openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Cambiar al plan ${planName}`, `
+          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name)}</b>?</p>
+          ${isDowngradeToFree ? `
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+              <label class="f">Cuéntanos brevemente por qué cancelas tu plan pago
+                <select id="pl-cancel-reason">
+                  <option value="No tengo tiempo para grabar">No tengo tiempo para grabar</option>
+                  <option value="Se me hace caro">Se me hace caro</option>
+                  <option value="Ya llené mi agenda este mes">Ya llené mi agenda este mes</option>
+                  <option value="Prefiero otra herramienta">Prefiero otra herramienta</option>
+                </select>
+              </label>
+              <label class="f">Comentario opcional<input type="text" id="pl-cancel-detail" placeholder="¿Qué podríamos mejorar para ti?"></label>
+            </div>
+          ` : `<p class="hint" style="margin-top:8px">En esta demo local el cambio se aplica al instante sin cobro real.</p>`}
           <div class="foot" style="margin-top:16px">
             <button type="button" class="cta ghost sm" id="pl-cancel">Cancelar</button>
-            <button type="button" class="cta sm" id="pl-confirm">Confirmar plan ${escapeHtml(planName)}</button>
+            <button type="button" class="cta sm" id="pl-confirm">Confirmar plan ${escapeHtml(displayPlanName(planName))}</button>
           </div>
         `, () => {
           document.getElementById("pl-cancel").onclick = closeModal;
@@ -5760,6 +6238,17 @@
               toPlan: planName,
               actor: "Cliente (Planes y precios)"
             });
+            if (isDowngradeToFree) {
+              state.adminData.cancellationSurveys = state.adminData.cancellationSurveys || [];
+              state.adminData.cancellationSurveys.unshift({
+                id: "CAN-" + Math.floor(20 + Math.random() * 80),
+                date: "03 dic 2026",
+                businessName: state.business.name,
+                plan: prevPlan,
+                reason: document.getElementById("pl-cancel-reason")?.value || "No especificado",
+                detail: document.getElementById("pl-cancel-detail")?.value.trim() || ""
+              });
+            }
             const price = getPlanPrice(planName);
             if (price > 0) {
               state.adminData.payments.unshift({
@@ -5802,6 +6291,22 @@
       });
     });
 
+    document.querySelectorAll("[data-adm-ufilter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.adminUserStatusFilter = btn.getAttribute("data-adm-ufilter");
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-tfilter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.adminTicketFilter = btn.getAttribute("data-adm-tfilter");
+        saveState();
+        render();
+      });
+    });
+
     const searchInp = document.getElementById("adm-search");
     if (searchInp) {
       searchInp.addEventListener("input", () => {
@@ -5821,9 +6326,7 @@
         if (pay) {
           pay.status = pay.status === "Pagado" ? "Pendiente" : "Pagado";
           const acc = adm.accounts.find((a) => a.businessName === pay.businessName);
-          if (acc && pay.status === "Pagado" && acc.status === "Pendiente de pago") {
-            acc.status = "Activo";
-          }
+          if (acc && pay.status === "Pagado" && acc.status === "Pendiente de pago") acc.status = "Activo";
           saveState();
           showToast(`Pago ${pay.id} marcado como ${pay.status}`);
           render();
@@ -5831,15 +6334,24 @@
       });
     });
 
+    document.querySelectorAll("[data-adm-dunning]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pay = adm.payments.find((p) => p.id === btn.getAttribute("data-adm-dunning"));
+        if (!pay) return;
+        showToast(`Recordatorio de cobro (Dunning) enviado a ${pay.businessName}`);
+      });
+    });
+
     document.querySelectorAll("[data-adm-receipt]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pay = adm.payments.find((p) => p.id === btn.getAttribute("data-adm-receipt"));
         if (!pay) return;
-        openModal(`Comprobante ${pay.id}`, `
+        openModal(`Factura ${pay.invoice || pay.id}`, `
           <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="kv"><span>Código pago</span><span><b>${escapeHtml(pay.id)}</b></span></div>
             <div class="kv"><span>Negocio</span><span><b>${escapeHtml(pay.businessName)}</b></span></div>
             <div class="kv"><span>Fecha</span><span>${escapeHtml(pay.date)}</span></div>
-            <div class="kv"><span>Plan</span><span>${escapeHtml(pay.plan)}</span></div>
+            <div class="kv"><span>Plan</span><span>${escapeHtml(displayPlanName(pay.plan))}</span></div>
             <div class="kv"><span>Monto</span><span><b>$${Number(pay.amount).toFixed(2)} USD</b></span></div>
             <div class="kv"><span>Método</span><span>${escapeHtml(pay.method)}</span></div>
             <div class="kv"><span>Estado</span><span>${escapeHtml(pay.status)}</span></div>
@@ -5852,6 +6364,28 @@
           document.getElementById("rec-close").onclick = closeModal;
           document.getElementById("rec-print").onclick = () => { closeModal(); window.print(); };
         });
+      });
+    });
+
+    const killBtn = document.getElementById("btn-adm-kill-switch");
+    if (killBtn) {
+      killBtn.addEventListener("click", () => {
+        adm.aiControl = adm.aiControl || { killSwitch: false, monthlyBudgetUsd: 18, apiSpendMonthUsd: 6.45, weeklyComparison: [] };
+        adm.aiControl.killSwitch = !adm.aiControl.killSwitch;
+        saveState();
+        showToast(adm.aiControl.killSwitch ? "🛑 Kill Switch activado: IA pausada" : "🟢 Motor IA reactivado");
+        render();
+      });
+    }
+
+    document.querySelectorAll("[data-adm-limit-ai]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const acc = adm.accounts.find((a) => a.id === btn.getAttribute("data-adm-limit-ai"));
+        if (!acc) return;
+        acc.aiLimited = !acc.aiLimited;
+        saveState();
+        showToast(acc.aiLimited ? `Límite de tokens aplicado a ${acc.businessName}` : `IA reactivada para ${acc.businessName}`);
+        render();
       });
     });
 
@@ -5873,20 +6407,125 @@
           actor: "Administradora"
         });
         saveState();
-        showToast(`Plan de ${acc.businessName} cambiado a ${newPlan}`);
+        showToast(`Plan de ${acc.businessName} cambiado a ${displayPlanName(newPlan)}`);
         render();
       });
     });
 
-    document.querySelectorAll("[data-adm-toggle-acc]").forEach((btn) => {
+    document.querySelectorAll("[data-adm-acc-status]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const acc = adm.accounts.find((a) => a.id === sel.getAttribute("data-adm-acc-status"));
+        if (!acc) return;
+        acc.status = sel.value;
+        saveState();
+        showToast(`${acc.businessName}: ${acc.status}`);
+        render();
+      });
+    });
+
+    const addCouponBtn = document.getElementById("btn-adm-add-coupon");
+    if (addCouponBtn) {
+      addCouponBtn.addEventListener("click", () => {
+        const code = (document.getElementById("cp-code")?.value || "").trim().toUpperCase();
+        const discountPct = Number(document.getElementById("cp-pct")?.value || 20);
+        const partner = (document.getElementById("cp-partner")?.value || "").trim() || "Alianza comercial";
+        if (!code) return showToast("Ingresa un código de cupón (ej. ACADEMIA20)");
+        adm.coupons = adm.coupons || [];
+        adm.coupons.unshift({
+          id: "cp-" + Date.now(),
+          code,
+          discountPct: Math.min(90, Math.max(5, discountPct)),
+          partner,
+          expires: "28 feb 2027",
+          uses: 0,
+          active: true
+        });
+        saveState();
+        showToast(`Cupón ${code} creado`);
+        render();
+      });
+    }
+
+    document.querySelectorAll("[data-adm-toggle-coupon]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const acc = adm.accounts.find((a) => a.id === btn.getAttribute("data-adm-toggle-acc"));
-        if (acc) {
-          acc.status = acc.status === "Suspendido" ? "Activo" : "Suspendido";
-          saveState();
-          showToast(`${acc.businessName}: ${acc.status}`);
-          render();
-        }
+        const cp = (adm.coupons || []).find((c) => c.id === btn.getAttribute("data-adm-toggle-coupon"));
+        if (!cp) return;
+        cp.active = !cp.active;
+        saveState();
+        showToast(`Cupón ${cp.code}: ${cp.active ? "Activo" : "Pausado"}`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-del-coupon]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-adm-del-coupon");
+        adm.coupons = (adm.coupons || []).filter((c) => c.id !== id);
+        saveState();
+        showToast("Cupón eliminado");
+        render();
+      });
+    });
+
+    const addTrendBtn = document.getElementById("btn-adm-add-trend");
+    if (addTrendBtn) {
+      addTrendBtn.addEventListener("click", () => {
+        const niche = document.getElementById("tr-niche")?.value || "Todos";
+        const tag = (document.getElementById("tr-tag")?.value || "").trim() || "Audio viral · 15 s";
+        const title = (document.getElementById("tr-title")?.value || "").trim();
+        const action = (document.getElementById("tr-action")?.value || "").trim() || "Graba un plano detalle de 3–10 s y cierra con llamado a WhatsApp.";
+        if (!title) return showToast("Escribe el título o gancho de la tendencia");
+        adm.seedTrends = adm.seedTrends || [];
+        adm.seedTrends.unshift({ id: "tr-" + Date.now(), niche, tag, title, action, active: true });
+        saveState();
+        showToast("Tendencia publicada para las usuarias");
+        render();
+      });
+    }
+
+    document.querySelectorAll("[data-adm-toggle-trend]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tr = (adm.seedTrends || []).find((t) => t.id === btn.getAttribute("data-adm-toggle-trend"));
+        if (!tr) return;
+        tr.active = tr.active === false;
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-del-trend]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-adm-del-trend");
+        adm.seedTrends = (adm.seedTrends || []).filter((t) => t.id !== id);
+        saveState();
+        showToast("Tendencia eliminada");
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-ticket-status]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const tk = (adm.supportTickets || []).find((t) => t.id === sel.getAttribute("data-adm-ticket-status"));
+        if (!tk) return;
+        tk.status = sel.value;
+        saveState();
+        showToast(`Ticket ${tk.id} actualizado a ${tk.status}`);
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-reply-ticket]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-adm-reply-ticket");
+        const tk = (adm.supportTickets || []).find((t) => t.id === id);
+        if (!tk) return;
+        const reply = (document.getElementById(`tck-reply-${id}`)?.value || "").trim();
+        if (!reply) return showToast("Escribe una respuesta antes de enviar");
+        tk.reply = reply;
+        tk.status = "Resuelto";
+        saveState();
+        showToast(`Respuesta enviada a ${tk.owner}`);
+        render();
       });
     });
 
@@ -5895,12 +6534,12 @@
         <div style="display:flex;flex-direction:column;gap:12px">
           <label class="f">Negocio
             <select id="np-biz">
-              ${adm.accounts.map((a) => `<option value="${escapeHtml(a.businessName)}" ${presetBiz === a.businessName ? "selected" : ""}>${escapeHtml(a.businessName)} (${escapeHtml(a.plan)})</option>`).join("")}
+              ${adm.accounts.map((a) => `<option value="${escapeHtml(a.businessName)}" ${presetBiz === a.businessName ? "selected" : ""}>${escapeHtml(a.businessName)} (${escapeHtml(displayPlanName(a.plan))})</option>`).join("")}
             </select>
           </label>
           <label class="f">Plan
             <select id="np-plan">
-              ${["Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}">${pl} ($${getPlanPrice(pl)})</option>`).join("")}
+              ${["Básico", "Pro", "Premium"].map((pl) => `<option value="${pl}">${escapeHtml(displayPlanName(pl))} ($${getPlanPrice(pl)})</option>`).join("")}
             </select>
           </label>
           <label class="f">Método de pago
@@ -5912,6 +6551,7 @@
             <select id="np-status">
               <option value="Pagado">Pagado</option>
               <option value="Pendiente">Pendiente</option>
+              <option value="Rechazado">Rechazado</option>
             </select>
           </label>
           <div class="foot" style="margin-top:8px">
@@ -5926,8 +6566,10 @@
           const plan = document.getElementById("np-plan").value;
           const method = document.getElementById("np-method").value;
           const status = document.getElementById("np-status").value;
+          const num = Math.floor(1100 + Math.random() * 899);
           adm.payments.unshift({
-            id: "PAY-" + Math.floor(1100 + Math.random() * 899),
+            id: "PAY-" + num,
+            invoice: "FAC-2026-" + String(num).slice(-3),
             date: "03 dic 2026",
             businessName,
             plan,
@@ -5956,16 +6598,25 @@
     const addBizBtn = document.getElementById("btn-adm-add-biz");
     if (addBizBtn) {
       addBizBtn.addEventListener("click", () => {
-        openModal("Agregar negocio cliente", `
+        openModal("Agregar suscriptor", `
           <div style="display:flex;flex-direction:column;gap:12px">
             <label class="f">Nombre del negocio<input type="text" id="ab-name" placeholder="Ej. Glamour Spa"></label>
             <label class="f">Responsable<input type="text" id="ab-owner" placeholder="Ej. Andrea León"></label>
             <label class="f">Correo<input type="email" id="ab-email" placeholder="andrea@glamour.ec"></label>
+            <label class="f">Nicho de belleza
+              <select id="ab-niche">
+                <option value="Salón de belleza">Salón de belleza</option>
+                <option value="Uñas y estética">Uñas y estética</option>
+                <option value="Pestañas">Pestañas</option>
+                <option value="Skincare">Skincare</option>
+                <option value="Barbería">Barbería</option>
+              </select>
+            </label>
             <label class="f">Plan inicial
               <select id="ab-plan">
                 <option value="Gratis">Gratis</option>
                 <option value="Básico">Básico ($5)</option>
-                <option value="Pro" selected>Pro ($10)</option>
+                <option value="Pro" selected>Emprendedor ($10)</option>
                 <option value="Premium">Premium ($20)</option>
               </select>
             </label>
@@ -5979,22 +6630,26 @@
           document.getElementById("ab-save").onclick = () => {
             const businessName = document.getElementById("ab-name").value.trim();
             if (!businessName) return showToast("Ingresa el nombre del negocio");
-            const owner = document.getElementById("ab-owner").value.trim() || "Propietario";
+            const owner = document.getElementById("ab-owner").value.trim() || "Propietaria";
             const email = document.getElementById("ab-email").value.trim() || "contacto@negocio.ec";
+            const type = document.getElementById("ab-niche").value || "Belleza";
             const plan = document.getElementById("ab-plan").value;
             adm.accounts.unshift({
               id: "acc-" + Date.now(),
               businessName,
               owner,
               email,
-              type: "Belleza",
+              type,
               plan,
               status: "Activo",
-              renewalDate: "03 ene 2027"
+              renewalDate: "03 ene 2027",
+              tokensUsed: 1200,
+              scriptsCount: 2,
+              aiLimited: false
             });
             saveState();
             closeModal();
-            showToast(`Negocio "${businessName}" agregado`);
+            showToast(`Suscriptor "${businessName}" agregado`);
             render();
           };
         });
@@ -6024,7 +6679,7 @@
           emailjsPublicKey: document.getElementById("adm-int-ejs-pub")?.value.trim() || ""
         };
         saveState();
-        showToast("Integraciones de Google y correo guardadas");
+        showToast("Integraciones guardadas");
         render();
       });
     }
@@ -6053,14 +6708,14 @@
     });
 
     document.getElementById("btn-adm-export").addEventListener("click", () => {
-      const header = ["Código", "Fecha", "Negocio", "Plan", "Monto USD", "Método", "Estado"];
-      const rows = adm.payments.map((p) => [p.id, p.date, p.businessName, p.plan, p.amount, p.method, p.status]);
+      const header = ["Factura", "Código", "Fecha", "Negocio", "Plan", "Monto USD", "Método", "Estado"];
+      const rows = adm.payments.map((p) => [p.invoice || p.id, p.id, p.date, p.businessName, p.plan, p.amount, p.method, p.status]);
       const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "reporte_pagos_planconect.csv";
+      a.download = "reporte_financiero_planconect.csv";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -6068,6 +6723,14 @@
       showToast("Reporte financiero (.csv) descargado");
     });
   }
+
+  // Close account popover when clicking outside
+  document.addEventListener("click", (e) => {
+    if (state.ui.accountMenuOpen && !e.target.closest(".biz-account-wrap")) {
+      state.ui.accountMenuOpen = false;
+      render();
+    }
+  });
 
   // Boot
   render();
