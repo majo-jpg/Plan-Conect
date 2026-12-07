@@ -13,6 +13,10 @@ return [
   'db_user'    => 'u000000000_admin',
   'db_pass'    => 'TU_CONTRASENA_MYSQL',
   'db_charset' => 'utf8mb4',
+  // Opcional: coloca tu clave de OpenAI o Gemini para generar textos e ideas con IA real desde el servidor.
+  // Si quedan vacías, la plataforma usa el motor de plantillas estratégicas sin costo de API.
+  'gemini_api_key' => '',
+  'openai_api_key' => '',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
     'admin@planconect.ec',

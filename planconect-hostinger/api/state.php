@@ -85,7 +85,47 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   return $bundle;
 }
 
+function pc_slugify_biz(string $name): string {
+  $map = ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ñ'=>'n','ü'=>'u','Á'=>'a','É'=>'e','Í'=>'i','Ó'=>'o','Ú'=>'u','Ñ'=>'n','Ü'=>'u'];
+  $s = strtolower(strtr(trim($name), $map));
+  $s = preg_replace('/[^a-z0-9]+/', '-', $s);
+  return trim((string)$s, '-');
+}
+
 if ($method === 'GET') {
+  $bioSlug = strtolower(trim((string)($_GET['bio'] ?? '')));
+  if ($bioSlug !== '') {
+    try {
+      $snapRows = $pdo->query('SELECT state_json FROM user_snapshots ORDER BY updated_at DESC LIMIT 200')->fetchAll();
+      foreach ($snapRows as $row) {
+        $decoded = json_decode((string)$row['state_json'], true);
+        if (!is_array($decoded) || empty($decoded['business']['name'])) continue;
+        $b = $decoded['business'];
+        $candSlug = (string)($b['slug'] ?? pc_slugify_biz((string)$b['name']));
+        if ($candSlug === $bioSlug || pc_slugify_biz((string)$b['name']) === $bioSlug) {
+          $publicType = (($b['type'] ?? '') === 'Otro emprendimiento' && !empty($b['customType'])) ? $b['customType'] : ($b['type'] ?? '');
+          pc_json([
+            'connected' => true,
+            'found'     => true,
+            'bio'       => [
+              'name'            => $b['name'],
+              'type'            => $publicType,
+              'location'        => $b['location'] ?? '',
+              'logoDataUrl'     => $b['logoDataUrl'] ?? '',
+              'networks'        => $b['networks'] ?? [],
+              'socialLinks'     => $b['socialLinks'] ?? [],
+              'servicesCatalog' => $b['servicesCatalog'] ?? [],
+              'assetsBank'      => array_slice($decoded['assetsBank'] ?? [], 0, 2)
+            ]
+          ]);
+        }
+      }
+      pc_json(['connected' => true, 'found' => false, 'bio' => null]);
+    } catch (Throwable $e) {
+      pc_json(['connected' => true, 'found' => false, 'error' => $e->getMessage()], 500);
+    }
+  }
+
   $email = strtolower(trim((string)($_GET['email'] ?? '')));
   try {
     $settings = pc_fetch_settings($pdo);
@@ -202,11 +242,11 @@ if ($method === 'POST') {
     ');
     $bizStmt->execute([
       ':user_id'                => $userId,
-      ':name'                   => mb_substr((string)($biz['name'] ?? 'Mi negocio'), 0, 180),
-      ':type'                   => mb_substr((string)($biz['type'] ?? 'Salón de belleza'), 0, 100),
+      ':name'                   => mb_substr((string)($biz['name'] ?? ''), 0, 180),
+      ':type'                   => mb_substr((string)($biz['type'] ?? ''), 0, 100),
       ':description'            => (string)($biz['description'] ?? ''),
       ':services'               => (string)($biz['services'] ?? ''),
-      ':location'               => mb_substr((string)($biz['location'] ?? 'Tu ciudad'), 0, 160),
+      ':location'               => mb_substr((string)($biz['location'] ?? ''), 0, 160),
       ':sector_label'           => mb_substr((string)($biz['sectorLabel'] ?? 'Belleza'), 0, 80),
       ':logo_data_url'          => (string)($biz['logoDataUrl'] ?? ''),
       ':networks_json'          => json_encode($biz['networks'] ?? [], JSON_UNESCAPED_UNICODE),

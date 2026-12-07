@@ -163,8 +163,17 @@
     "Pestañas y cejas",
     "Skincare y faciales",
     "Maquillaje",
-    "Spa"
+    "Spa",
+    "Otro emprendimiento"
   ];
+  const PLAN_LIMITS = {
+    "": { ideas: 8, copys: 4, scripts: 2 },
+    "Sin plan": { ideas: 8, copys: 4, scripts: 2 },
+    Gratis: { ideas: 8, copys: 4, scripts: 2 },
+    "Básico": { ideas: 20, copys: 12, scripts: 4 },
+    Pro: { ideas: 40, copys: 20, scripts: 8 },
+    Premium: { ideas: 80, copys: 40, scripts: 16 }
+  };
   const PRICE_TIERS = ["Low-cost", "Medio", "Premium"];
   const SOCIAL_NETWORKS = ["Instagram", "TikTok", "Facebook", "WhatsApp Business"];
   const BRAND_TONES = ["Cercano", "Elegante", "Divertido", "Profesional"];
@@ -439,7 +448,7 @@
     }
   };
 
-  function getNicheProfile(bizType) {
+  function getNicheProfile(bizType, bizObj = null) {
     const t = (bizType || "").toLowerCase();
     if (t.includes("barber")) return NICHE_PROFILES.barberia;
     if (t.includes("uña") || t.includes("manic")) return NICHE_PROFILES.unas;
@@ -447,6 +456,58 @@
     if (t.includes("skin") || t.includes("facial")) return NICHE_PROFILES.skincare;
     if (t.includes("maquill")) return NICHE_PROFILES.maquillaje;
     if (t.includes("spa")) return NICHE_PROFILES.spa;
+    if (t.includes("salon") || t.includes("salón")) return NICHE_PROFILES.salon;
+    if (t.includes("otro") || (bizObj && bizObj.customType)) {
+      const customLabel = (bizObj?.customType || "Emprendimiento").trim();
+      const svcs = (bizObj?.services || "Productos y atención personalizada").trim();
+      const ch = (bizObj?.bookingChannel || "WhatsApp").trim();
+      const firstSvc = svcs.split(",")[0]?.trim() || "tu servicio estrella";
+      return {
+        key: "otro",
+        label: customLabel,
+        servicesText: svcs,
+        audienceText: `Personas interesadas en ${customLabel.toLowerCase()}`,
+        opportunity: {
+          tag: "Una oportunidad para esta semana",
+          headline: `¡Muestra cómo trabajas ${firstSvc}!`,
+          desc: `Los videos cortos mostrando el proceso real y el resultado final generan consultas rápidas por ${ch}.`,
+          img: "assets/salon.jpg",
+          title: `Proceso real: ${firstSvc}`,
+          format: "Reel",
+          line: "Antes y después",
+          objective: "Mostrar resultados reales"
+        },
+        recommendations: [
+          { tag: "Resultados", what: `Muestra un antes y después o resultado real de ${firstSvc}`, why: `Genera confianza inmediata en ${customLabel.toLowerCase()}` },
+          { tag: "Valor", what: `Comparte 3 consejos clave sobre ${firstSvc}`, why: "Educa a tus clientes antes de vender" }
+        ],
+        servicesCatalog: [
+          { name: firstSvc, price: "$25" },
+          { name: "Servicio / paquete completo", price: "$45" },
+          { name: "Asesoría personalizada", price: "$15" }
+        ],
+        lines: [
+          { id: "l1", title: "Resultados reales", active: true, pilar: "Prueba social", formats: ["Reel", "Foto"], example: `Resultado real de ${firstSvc}.`, frequency: "Cada semana", ideas: [`Antes y después: ${firstSvc}`, `Detalle del acabado en ${customLabel.toLowerCase()}`] },
+          { id: "l2", title: "Consejos y guías", active: true, pilar: "Educativo", formats: ["Carrusel", "Reel"], example: `3 errores comunes al elegir ${firstSvc}.`, frequency: "Cada semana", ideas: [`Cómo aprovechar mejor ${firstSvc}`, `Preguntas frecuentes sobre ${customLabel.toLowerCase()}`] },
+          { id: "l3", title: "Detrás de cámaras", active: true, pilar: "Prueba social", formats: ["Historia", "Reel"], example: `Un día preparando pedidos o citas en ${bizObj?.name || customLabel}.`, frequency: "Cada 2 semanas", ideas: [`Así preparamos tu atención`, `Presentación del equipo`] },
+          { id: "l4", title: "Testimonios", active: true, pilar: "Prueba social", formats: ["Historia", "Foto"], example: `Opinión real de un cliente satisfecho.`, frequency: "Cada 2 semanas", ideas: [`Reseña de cliente feliz`] },
+          { id: "l5", title: "Promociones y cupos", active: true, pilar: "Comercial", formats: ["Historia", "Foto"], example: `Cupos o promo de la semana por ${ch}.`, frequency: "Quincenal", ideas: [`Reserva hoy por ${ch}`] }
+        ],
+        hooks: [
+          `Lo que debes saber antes de contratar ${firstSvc}`,
+          `Mira cómo transformamos ${firstSvc} paso a paso`,
+          `3 motivos por los que nuestros clientes eligen ${bizObj?.name || customLabel}`
+        ],
+        scripts: [
+          [
+            `Escena 1 (0–3 s): Toma directa mostrando el reto inicial de ${firstSvc}`,
+            `Escena 2 (3–12 s): Proceso rápido explicando cómo lo resuelves en ${bizObj?.name || customLabel}`,
+            `Escena 3 (12–18 s): Resultado final e invitación a escribir por ${ch}`
+          ]
+        ],
+        hashtags: [`#${customLabel.replace(/[^a-zA-Z0-9áéíóúñ]/g, "") || "Emprendimiento"}`, "#AntesYDespues", "#Emprendedores", "#Calidad"]
+      };
+    }
     return NICHE_PROFILES.salon;
   }
 
@@ -625,7 +686,7 @@
   }
 
   function getWeeklyOpportunity(biz) {
-    return getNicheProfile(biz?.type).opportunity;
+    return getNicheProfile(biz?.type, biz).opportunity;
   }
 
   function getRecommendedPostingWindow(post) {
@@ -640,7 +701,422 @@
     if (fmt.includes("historia")) {
       return "Secuencia 3 historias con sticker de encuesta · Publicar entre 10:00 y 11:30 hs con link directo a WhatsApp.";
     }
-    return "Reel vertical 15 s con luz natural · Publicar Jue o Sáb a las 19:00 hs cuando tus clientas planifican su cita.";
+    return "Reel vertical 15 s con luz natural · Publicar Jue o Sáb a las 19:00 hs cuando tus clientes planifican su cita.";
+  }
+
+  function slugifyBusiness(name) {
+    return String(name || "mi-negocio")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "mi-negocio";
+  }
+
+  function getBioShareUrl(biz) {
+    const slug = slugifyBusiness(biz?.name || state.business?.name || "mi-negocio");
+    const base = window.location.protocol === "file:" ? "https://www.planconect.com/" : `${window.location.origin}${window.location.pathname}`;
+    return `${base}#bio/${slug}`;
+  }
+
+  function getActiveBusinessTypeLabel(biz) {
+    if (!biz) return "";
+    if (biz.type === "Otro emprendimiento" && biz.customType) return biz.customType;
+    return biz.type || "";
+  }
+
+  function ensureUsageState() {
+    if (!state.usage || typeof state.usage !== "object") {
+      state.usage = { month: "2026-12", ideas: 0, copys: 0, scripts: 0 };
+    }
+    return state.usage;
+  }
+
+  function getActivePlanLimits() {
+    return PLAN_LIMITS[state.subscription || "Gratis"] || PLAN_LIMITS.Gratis;
+  }
+
+  function consumePlanQuota(field) {
+    const u = ensureUsageState();
+    const lim = getActivePlanLimits();
+    if (field === "idea" || field === "titulo" || field === "all") {
+      if (u.ideas >= lim.ideas) {
+        showToast(`Alcanzaste el límite de ${lim.ideas} ideas de tu plan. Mejora tu plan en Mi Plan.`);
+        return false;
+      }
+      u.ideas += 1;
+    }
+    if (field === "copy" || field === "cta" || field === "hashtags" || field === "all") {
+      if (u.copys >= lim.copys) {
+        showToast(`Alcanzaste el límite de ${lim.copys} copys de tu plan. Mejora tu plan en Mi Plan.`);
+        return false;
+      }
+      u.copys += 1;
+    }
+    if (field === "guion" || field === "all") {
+      if (u.scripts >= lim.scripts) {
+        showToast(`Alcanzaste el límite de ${lim.scripts} guiones de tu plan. Mejora tu plan en Mi Plan.`);
+        return false;
+      }
+      u.scripts += 1;
+    }
+    return true;
+  }
+
+  async function requestAiGeneration(post, field = "all") {
+    if (state.adminData?.aiControl?.killSwitch) {
+      showToast("IA pausada temporalmente por administración (Kill Switch activo)");
+      return false;
+    }
+    if (!consumePlanQuota(field)) return false;
+
+    const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
+    let usedLiveAi = false;
+    let provider = "Asistente local";
+
+    if (isPhpBackendHost()) {
+      try {
+        const res = await fetch("api/ai.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            field,
+            email: state.session.email || "",
+            business: state.business,
+            post: { title: post.title, format: post.format, network: post.network, objective: post.objective, line: post.line }
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.killSwitch) {
+            showToast("IA pausada por administración");
+            return false;
+          }
+          if (data && data.usedLiveAi && data.content) {
+            usedLiveAi = true;
+            provider = data.provider || "IA";
+            const c = data.content;
+            if (field === "all" || field === "idea") if (c.idea) post.content.idea = String(c.idea);
+            if (field === "all" || field === "titulo") if (c.titulo) post.content.titulo = String(c.titulo);
+            if (field === "all" || field === "copy") if (c.copy) post.content.copy = String(c.copy);
+            if (field === "all" || field === "cta") if (c.cta) post.content.cta = String(c.cta);
+            if (field === "all" || field === "hashtags") if (c.hashtags) post.content.hashtags = String(c.hashtags);
+            if ((field === "all" || field === "guion") && Array.isArray(c.guion) && c.guion.length) {
+              post.content.guion = c.guion.map(String);
+            }
+            const usedTok = Number(data.tokensUsed || 420);
+            if (mainAcc) {
+              mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + usedTok;
+              mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + (field === "all" || field === "guion" ? 1 : 0);
+            }
+          }
+        }
+      } catch {}
+    }
+
+    if (!usedLiveAi) {
+      if (field === "all") {
+        ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
+      } else {
+        generateVariation(post, field);
+      }
+      if (mainAcc) {
+        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + (field === "all" ? 650 : 180);
+        if (field === "all" || field === "guion") mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + 1;
+      }
+    }
+
+    if (state.adminData?.aiControl) {
+      state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.01).toFixed(2));
+    }
+    saveState();
+    showToast(usedLiveAi ? `✨ Generado con IA (${provider})` : (field === "all" ? "Contenido regenerado por completo" : "Nueva versión generada"));
+    render();
+    return true;
+  }
+
+  function downloadCalendarIcs(plan, post) {
+    if (!post) return;
+    const yr = Number(plan?.year || 2026);
+    const moNum = (plan?.shortMonth || "").toLowerCase().includes("nov") ? "11" : "12";
+    const dd = String(post.day || 1).padStart(2, "0");
+    const ymd = `${yr}${moNum}${dd}`;
+    const cleanText = (v) => String(v || "").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,");
+    const desc = cleanText(
+      `Red: ${post.network} (${post.format})\nGancho: ${post.content?.titulo || post.title}\nCopy: ${post.content?.copy || ""}\nCTA: ${post.content?.cta || ""}`
+    );
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//PlanConect//Calendario Editorial//ES",
+      "BEGIN:VEVENT",
+      `UID:pc-${post.id || ymd}@planconect.com`,
+      `DTSTAMP:${ymd}T120000Z`,
+      `DTSTART:${ymd}T190000`,
+      `DTEND:${ymd}T193000`,
+      `SUMMARY:Publicar en ${post.network}: ${cleanText(post.title)}`,
+      `DESCRIPTION:${desc}`,
+      "BEGIN:VALARM",
+      "TRIGGER:-PT60M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Recordatorio PlanConect: hoy toca publicar",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `planconect-dia-${dd}-${slugifyBusiness(post.title)}.ics`;
+    a.click();
+    showToast("Recordatorio .ics descargado (Google / Apple Calendar)");
+  }
+
+  function openWhatsAppReminder(post, biz) {
+    if (!post) return;
+    const rawWa = (biz?.socialLinks?.whatsapp || "").replace(/\D/g, "");
+    const lines = [
+      `📅 Recordatorio PlanConect · Día ${post.day} (${post.network} · ${post.format})`,
+      `✨ Publicación: ${post.title}`,
+      `🎯 Gancho: ${post.content?.titulo || ""}`,
+      `📝 Copy: ${post.content?.copy || ""}`,
+      `📲 CTA: ${post.content?.cta || ""}`
+    ];
+    const msg = encodeURIComponent(lines.join("\n"));
+    const targetUrl = rawWa ? `https://wa.me/${rawWa}?text=${msg}` : `https://wa.me/?text=${msg}`;
+    window.open(targetUrl, "_blank", "noopener");
+    showToast("Recordatorio abierto en WhatsApp");
+  }
+
+  function getPendingReminders(plan) {
+    if (!plan || !Array.isArray(plan.posts)) return [];
+    const today = Number(plan.todayDay || 3);
+    return plan.posts
+      .filter((p) => p.status !== "Publicada")
+      .sort((a, b) => a.day - b.day)
+      .map((p) => ({
+        ...p,
+        urgency: p.day < today ? "Atrasada" : p.day === today ? "Hoy toca publicar" : "Próxima"
+      }));
+  }
+
+  function openRemindersModal() {
+    const plan = getActivePlan();
+    const pending = getPendingReminders(plan).slice(0, 6);
+    openModal("Recordatorios de publicación", `
+      ${pending.length ? `
+        <p class="lead">Agrega tus fechas a tu calendario del celular o envíate el guion por WhatsApp para no perder constancia.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          ${pending.map((p) => `
+            <div style="padding:10px 12px;border:1px solid #EAE2F6;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <span class="chip ${p.day <= (plan.todayDay || 3) ? "his" : "car"}" style="font-size:11px">${escapeHtml(p.urgency)} · ${p.day} ${escapeHtml(plan.shortMonth)}</span>
+                <b style="display:block;margin-top:4px;font-size:14px">${escapeHtml(p.title)}</b>
+              </div>
+              <div class="acts">
+                <button type="button" class="cta ghost sm" data-rem-ics="${escapeHtml(p.id)}">📆 .ics</button>
+                <button type="button" class="cta sm" data-rem-wa="${escapeHtml(p.id)}">📲 WhatsApp</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      ` : `<p class="lead">Aún no tienes publicaciones programadas. Completa tu perfil para crear tu calendario.</p>`}
+      <div class="foot" style="margin-top:16px">
+        <button type="button" class="cta ghost sm" id="rem-close">Cerrar</button>
+      </div>
+    `, () => {
+      document.getElementById("rem-close").onclick = closeModal;
+      document.querySelectorAll("[data-rem-ics]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = plan.posts.find((x) => x.id === btn.getAttribute("data-rem-ics"));
+          if (p) downloadCalendarIcs(plan, p);
+        });
+      });
+      document.querySelectorAll("[data-rem-wa]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = plan.posts.find((x) => x.id === btn.getAttribute("data-rem-wa"));
+          if (p) openWhatsAppReminder(p, state.business);
+        });
+      });
+    });
+  }
+
+  // Pure-JS ISO-18004 QR Code Matrix Encoder (Byte Mode, Versions 2..5, ECC Level L)
+  function generateQrMatrix(text) {
+    const bytes = Array.from(new TextEncoder().encode(String(text || "https://www.planconect.com")));
+    const specs = [
+      { ver: 2, size: 25, total: 44, ecc: 10, maxBytes: 32, align: [6, 18] },
+      { ver: 3, size: 29, total: 70, ecc: 15, maxBytes: 53, align: [6, 22] },
+      { ver: 4, size: 33, total: 100, ecc: 20, maxBytes: 78, align: [6, 26] },
+      { ver: 5, size: 37, total: 134, ecc: 26, maxBytes: 106, align: [6, 30] }
+    ];
+    const spec = specs.find((s) => bytes.length <= s.maxBytes) || specs[specs.length - 1];
+    const clipped = bytes.slice(0, spec.maxBytes);
+    const dataCount = spec.total - spec.ecc;
+
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(4, 4); // Byte mode
+    pushBits(clipped.length, 8);
+    clipped.forEach((b) => pushBits(b, 8));
+    for (let i = 0; i < 4 && bits.length < dataCount * 8; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const padBytes = [0xec, 0x11];
+    for (let i = 0; bits.length < dataCount * 8; i++) pushBits(padBytes[i % 2], 8);
+
+    const dataCw = [];
+    for (let i = 0; i < dataCount; i++) {
+      let val = 0;
+      for (let b = 0; b < 8; b++) val = (val << 1) | bits[i * 8 + b];
+      dataCw.push(val);
+    }
+
+    const gfExp = new Array(512);
+    const gfLog = new Array(256).fill(0);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      gfExp[i] = x;
+      gfLog[x] = i;
+      x = (x << 1) ^ (x & 0x80 ? 0x11d : 0);
+    }
+    for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : gfExp[gfLog[a] + gfLog[b]]);
+
+    let gen = [1];
+    for (let i = 0; i < spec.ecc; i++) {
+      const next = new Array(gen.length + 1).fill(0);
+      const factor = gfExp[i];
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= gfMul(gen[j], factor);
+      }
+      gen = next;
+    }
+
+    const msg = dataCw.concat(new Array(spec.ecc).fill(0));
+    for (let i = 0; i < dataCount; i++) {
+      const coef = msg[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+      }
+    }
+    const allCw = dataCw.concat(msg.slice(dataCount));
+
+    const N = spec.size;
+    const mod = Array.from({ length: N }, () => new Array(N).fill(null));
+    const isFn = Array.from({ length: N }, () => new Array(N).fill(false));
+
+    const drawFinder = (r0, c0) => {
+      for (let dr = -1; dr <= 7; dr++) {
+        for (let dc = -1; dc <= 7; dc++) {
+          const r = r0 + dr, c = c0 + dc;
+          if (r < 0 || r >= N || c < 0 || c >= N) continue;
+          const dark = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          mod[r][c] = dark ? 1 : 0;
+          isFn[r][c] = true;
+        }
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, N - 7);
+    drawFinder(N - 7, 0);
+
+    for (let i = 8; i < N - 8; i++) {
+      mod[6][i] = mod[i][6] = (i % 2 === 0 ? 1 : 0);
+      isFn[6][i] = isFn[i][6] = true;
+    }
+
+    const pos = spec.align;
+    pos.forEach((ar) => {
+      pos.forEach((ac) => {
+        if (isFn[ar][ac]) return;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+            mod[ar + dr][ac + dc] = dark ? 1 : 0;
+            isFn[ar + dr][ac + dc] = true;
+          }
+        }
+      });
+    });
+
+    mod[4 * spec.ver + 9][8] = 1;
+    isFn[4 * spec.ver + 9][8] = true;
+
+    // Reserve format info cells (Mask 0 + ECC L => 0x77c4)
+    const fmt = 0x77c4;
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >> i) & 1;
+      if (i < 6) mod[8][i] = bit;
+      else if (i < 8) mod[8][i + 1] = bit;
+      else mod[14 - i][8] = bit;
+
+      if (i < 8) mod[N - 1 - i][8] = bit;
+      else mod[8][N - 15 + i] = bit;
+    }
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (mod[r][c] !== null) isFn[r][c] = true;
+      }
+    }
+
+    const streamBits = [];
+    allCw.forEach((cw) => { for (let b = 7; b >= 0; b--) streamBits.push((cw >> b) & 1); });
+    let bi = 0;
+    let dir = -1;
+    for (let c = N - 1; c >= 1; c -= 2) {
+      if (c === 6) c--;
+      for (let i = 0; i < N; i++) {
+        const r = dir === -1 ? N - 1 - i : i;
+        for (let dc = 0; dc < 2; dc++) {
+          const cc = c - dc;
+          if (!isFn[r][cc]) {
+            const bit = bi < streamBits.length ? streamBits[bi++] : 0;
+            const mask = ((r + cc) % 2 === 0) ? 1 : 0;
+            mod[r][cc] = bit ^ mask;
+          }
+        }
+      }
+      dir = -dir;
+    }
+    return mod;
+  }
+
+  function renderQrSvg(text, px = 168) {
+    const m = generateQrMatrix(text);
+    const n = m.length;
+    const rects = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (m[r][c]) rects.push(`<rect x="${c}" y="${r}" width="1" height="1"/>`);
+      }
+    }
+    return `<svg width="${px}" height="${px}" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Código QR de Link-in-Bio"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#FFFFFF"/><g fill="#2B1A42">${rects.join("")}</g></svg>`;
+  }
+
+  function downloadQrPng(text, filename = "qr-link-in-bio.png") {
+    const m = generateQrMatrix(text);
+    const n = m.length;
+    const scale = 10;
+    const pad = 20;
+    const dim = n * scale + pad * 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = dim;
+    canvas.height = dim;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = "#2B1A42";
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (m[r][c]) ctx.fillRect(pad + c * scale, pad + r * scale, scale, scale);
+      }
+    }
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = filename;
+    a.click();
+    showToast("Código QR descargado");
   }
 
   let socialSvgUid = 0;
@@ -805,6 +1281,7 @@
       },
       subscription: "",
       business: {
+        customType: "",
         name: "",
         logoDataUrl: "",
         type: "",
@@ -943,7 +1420,8 @@
         ]
       },
       activePlanId: "",
-      plans: []
+      plans: [],
+      usage: { month: "2026-12", ideas: 0, copys: 0, scripts: 0 }
     };
   }
 
@@ -1018,12 +1496,38 @@
   let state = loadLocalState();
   let currentRoute = getInitialRoute();
 
+  let publicBioSlug = "";
+  let publicBioLoadedData = null;
+
+  function parseRouteFromHash(rawHash) {
+    const clean = (rawHash || "").replace(/^#/, "");
+    if (clean === "bio" || clean.startsWith("bio/")) {
+      publicBioSlug = clean.startsWith("bio/") ? clean.slice(4) : "";
+      return "bio";
+    }
+    return clean;
+  }
+
+  async function fetchPublicBioIfNeeded(slug) {
+    if (!slug || !isPhpBackendHost()) return;
+    try {
+      const res = await fetch(`api/state.php?bio=${encodeURIComponent(slug)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.found && data.bio) {
+        publicBioLoadedData = data.bio;
+        if (currentRoute === "bio") render();
+      }
+    } catch {}
+  }
+
   function getInitialRoute() {
-    const hash = (window.location.hash || "").replace(/^#/, "");
+    const hash = parseRouteFromHash(window.location.hash);
     if (hash && ROUTE_META[hash]) {
       if (ROUTE_META[hash].auth && !state.session.loggedIn) {
         return "login";
       }
+      if (hash === "bio" && publicBioSlug) fetchPublicBioIfNeeded(publicBioSlug);
       return hash;
     }
     return state.session.loggedIn ? "panel" : "bienvenida";
@@ -1208,13 +1712,13 @@
   }
 
   window.addEventListener("hashchange", () => {
-    const hash = (window.location.hash || "").replace(/^#/, "");
+    const hash = parseRouteFromHash(window.location.hash);
     if (!hash) {
       currentRoute = state.session.loggedIn ? "panel" : "bienvenida";
       render();
       return;
     }
-    if (ROUTE_META[hash] && hash !== currentRoute) {
+    if (ROUTE_META[hash]) {
       if (ROUTE_META[hash].auth && !state.session.loggedIn) {
         currentRoute = "login";
       } else if (ROUTE_META[hash].adminOnly && state.session.role !== "admin") {
@@ -1222,6 +1726,7 @@
         currentRoute = "panel";
       } else {
         currentRoute = hash;
+        if (hash === "bio" && publicBioSlug) fetchPublicBioIfNeeded(publicBioSlug);
       }
       render();
     }
@@ -1361,10 +1866,10 @@
 
   function regenerateDiagnosisFromBusiness() {
     const b = state.business;
-    const np = getNicheProfile(b.type || "Salón de belleza");
+    const np = getNicheProfile(b.type || "Salón de belleza", b);
     const servicesList = b.services ? b.services : np.servicesText;
     const netText = b.networks.length ? b.networks.join(", ") : "Instagram y WhatsApp";
-    const typeLabel = b.type || np.label;
+    const typeLabel = getActiveBusinessTypeLabel(b) || np.label;
     state.diagnosis.caracteristicas = [
       `${typeLabel} con atención cercana`,
       `Servicios: ${servicesList}`,
@@ -1394,7 +1899,7 @@
 
   function applyNicheToWorkspace(overwriteDefaults = true) {
     const b = state.business;
-    const np = getNicheProfile(b.type || "Salón de belleza");
+    const np = getNicheProfile(b.type || "Salón de belleza", b);
     if (overwriteDefaults || !b.services) b.services = np.servicesText;
     if (overwriteDefaults || !b.audience) b.audience = np.audienceText;
     if (!b.description) b.description = `${np.label} enfocado en ${np.servicesText.toLowerCase()}.`;
@@ -1444,7 +1949,7 @@
 
   function buildCalendarFromLines(targetPlan) {
     const plan = targetPlan || getActivePlan();
-    const np = getNicheProfile(state.business.type);
+    const np = getNicheProfile(state.business.type, state.business);
     const activeLines = state.thematicLines.filter((l) => l.active);
     const linesPool = activeLines.length ? activeLines : state.thematicLines;
     const selectedFormats = state.business.preferredFormats.length ? state.business.preferredFormats : ["Reel", "Carrusel", "Historia", "Foto"];
@@ -1648,8 +2153,7 @@
 
           <section class="w3-hero" id="w-hero">
             <div class="w3-copy">
-              <span class="w3-pill">✦ Tu aliada en marketing digital</span>
-              <h1>Crea, planifica y haz crecer tu negocio <span class="w3-script">todos los días</span></h1>
+              <h1>Crea, planifica y haz crecer tu negocio</h1>
               <p class="lead">PlanConect te ayuda a generar ideas, organizar tu contenido y atraer más clientes con estrategias diseñadas para tu emprendimiento.</p>
               <div class="w-ctas">
                 <button class="w3-cta-primary" type="button" data-nav="registro">Comienza gratis →</button>
@@ -1738,7 +2242,6 @@
               <div class="w3-strip-item"><span class="w3-strip-ico">👥</span><span>Atrae más clientes reales</span></div>
               <div class="w3-strip-item"><span class="w3-strip-ico">📈</span><span>Haz crecer tu negocio</span></div>
             </div>
-            <div class="w3-hand-badge">Tu negocio,<br>en tus manos ♡</div>
           </section>
 
           <section id="w-features">
@@ -1789,44 +2292,6 @@
                 <div class="w2-step-num">3</div>
                 <h3 style="margin:2px 0 0;font-size:18px">Publica y agenda citas</h3>
                 <p class="lead" style="font-size:14px">Comparte tu Link-in-Bio en Instagram y TikTok para recibir mensajes en WhatsApp.</p>
-              </article>
-            </div>
-          </section>
-
-          <section>
-            <div class="w-sec-head">
-              <div>
-                <h2>Todo lo que tu negocio necesita</h2>
-              </div>
-            </div>
-            <div class="grid4" style="margin-top:0">
-              <article class="card w-benefit lav">
-                <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
-                </div>
-                <h3 style="margin:0;font-size:18px">Estrategia a medida</h3>
-                <p class="lead" style="font-size:14px">Tus pilares, tono y recomendaciones adaptadas a tu tipo de negocio.</p>
-              </article>
-              <article class="card w-benefit pink">
-                <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-                </div>
-                <h3 style="margin:0;font-size:18px">Calendario visual</h3>
-                <p class="lead" style="font-size:14px">Publicaciones con portadas, fechas y guiones 0–20 s listos.</p>
-              </article>
-              <article class="card w-benefit blue">
-                <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                </div>
-                <h3 style="margin:0;font-size:18px">Banco visual</h3>
-                <p class="lead" style="font-size:14px">Tus fotos reales ordenadas con hashtags listos para copiar.</p>
-              </article>
-              <article class="card w-benefit">
-                <div class="w-benefit-ico">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
-                </div>
-                <h3 style="margin:0;font-size:18px">Link-in-Bio + Citas</h3>
-                <p class="lead" style="font-size:14px">Convierte vistas de Instagram y TikTok en reservas por WhatsApp.</p>
               </article>
             </div>
           </section>
@@ -2440,6 +2905,8 @@
     const posts = (plan.posts || []).slice().sort((a, b2) => a.day - b2.day);
     const pendingToday = posts.filter((p) => p.isToday && p.status !== "Publicada");
     const todayOrNext = pendingToday[0] || posts.find((p) => p.status !== "Publicada") || posts[0];
+    const remindersList = getPendingReminders(plan);
+    const nextRem = remindersList[0];
     const weekPosts = posts.filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 3);
     const bookingsCount = Number(b.bookingCount || 0);
     const mix = computeStrategyMix(b);
@@ -2454,15 +2921,29 @@
         </div>
         <div class="bt-topbar-tools">
           <button type="button" class="bt-pill-date" data-nav="calendario" title="Ver calendario editorial">📅 ${escapeHtml(plan.monthLabel)} ⌄</button>
-          <button type="button" class="bt-icon-btn" id="btn-panel-alerts" title="Ver alertas de tendencias">
+          <button type="button" class="bt-icon-btn" id="btn-panel-alerts" title="Recordatorios de publicación (${remindersList.length})">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            <span class="bt-icon-dot"></span>
+            ${remindersList.length ? `<span class="bt-icon-dot"></span>` : ""}
           </button>
           <button type="button" class="bt-icon-btn" data-nav="mi-negocio" title="Perfil de ${escapeHtml(b.name)}">
             <b>${escapeHtml((state.session.userName || b.name || "U").charAt(0).toUpperCase())}</b>
           </button>
         </div>
       </header>
+
+      ${nextRem ? `
+        <section class="bt-rem-bar">
+          <div>
+            <span class="chip ${nextRem.day <= (plan.todayDay || 3) ? "his" : "car"}" style="font-size:11px">🔔 ${escapeHtml(nextRem.urgency)} · ${nextRem.day} ${escapeHtml(plan.shortMonth)}</span>
+            <b style="margin-left:8px;font-size:14.5px">${escapeHtml(nextRem.title)}</b>
+            <span class="hint" style="margin-left:6px">(${escapeHtml(nextRem.network)} · ${escapeHtml(nextRem.format)})</span>
+          </div>
+          <div class="acts">
+            <button type="button" class="cta ghost sm" id="btn-rem-ics-top" data-rem-post="${escapeHtml(nextRem.id)}">📆 Agregar a Calendar</button>
+            <button type="button" class="cta sm" id="btn-rem-wa-top" data-rem-post="${escapeHtml(nextRem.id)}">📲 Recordarme por WhatsApp</button>
+          </div>
+        </section>
+      ` : ""}
 
       <section class="bt-opp-banner">
         <div class="bt-opp-sparkle">✦</div>
@@ -2498,7 +2979,7 @@
           </div>
           <div class="bt-week-cards">
             ${weekPosts.map((p, idx) => {
-              const img = getBeautyImageForPost(p, b, idx);
+              const img = p.customImage || getBeautyImageForPost(p, b, idx);
               const wf = getPostWorkflowStatus(p);
               return `
                 <article class="bt-post-card" data-open-post="${p.id}">
@@ -2597,6 +3078,11 @@
                   <input type="radio" name="mn-type" value="${escapeHtml(t)}" ${b.type === t ? "checked" : ""}>${escapeHtml(t)}
                 </label>
               `).join("")}
+            </div>
+            <div id="mn-custom-type-wrap" style="margin-top:10px;${b.type === "Otro emprendimiento" ? "" : "display:none"}">
+              <label>Especifica tu rubro o tipo de emprendimiento
+                <input type="text" id="mn-custom-type" placeholder="Ej. Cafetería, Tienda de ropa, Fisioterapia, Yoga..." value="${escapeHtml(b.customType || "")}">
+              </label>
             </div>
           </div>
           <label>Descripción breve
@@ -3072,7 +3558,7 @@
         <section class="bt-week-cal-grid">
           ${weeklyFiltered.map((p, idx) => {
             const wf = getPostWorkflowStatus(p);
-            const img = getBeautyImageForPost(p, state.business, idx);
+            const img = p.customImage || getBeautyImageForPost(p, state.business, idx);
             return `
               <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
                 <div class="bt-post-cover">
@@ -3089,6 +3575,7 @@
                   <span class="hint">${escapeHtml(p.line)}</span>
                   <div class="acts" style="margin-top:6px">
                     <button type="button" class="cta ghost sm" data-cal-cycle-wf="${escapeHtml(p.id)}">Estado</button>
+                    <button type="button" class="cta ghost sm" data-cal-ics="${escapeHtml(p.id)}" title="Agregar recordatorio a Google/Apple Calendar">📆</button>
                     <button type="button" class="cta sm" data-open-post-cal="${escapeHtml(p.id)}">Editar</button>
                   </div>
                 </div>
@@ -3109,7 +3596,7 @@
         <section class="card">
           ${selectedPost ? (() => {
             const wf = getPostWorkflowStatus(selectedPost);
-            const previewImg = getBeautyImageForPost(selectedPost, state.business);
+            const previewImg = selectedPost.customImage || getBeautyImageForPost(selectedPost, state.business);
             return `
               <div class="top">
                 <div>
@@ -3117,6 +3604,8 @@
                   <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
                 </div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <button class="cta ghost sm" type="button" data-cal-ics="${escapeHtml(selectedPost.id)}">📆 Calendar</button>
+                  <button class="cta ghost sm" type="button" data-cal-wa="${escapeHtml(selectedPost.id)}">📲 Recordar</button>
                   <button class="cta ghost" type="button" id="btn-cal-toggle-status">Estado: ${escapeHtml(wf.label)} ↻</button>
                   <button class="cta ghost" type="button" id="btn-cal-edit-post">Editar día</button>
                   <button class="cta" type="button" id="btn-cal-open-gen">Editar</button>
@@ -3235,6 +3724,7 @@
     `;
 
     const advOpen = !!state.ui.copilotAdvancedOpen;
+    const postImg = post.customImage || getBeautyImageForPost(post, state.business, 0);
     return `
       <div class="top">
         <div>
@@ -3245,6 +3735,8 @@
           <select id="gen-post-select" style="width:auto;min-width:220px;height:44px">
             ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
           </select>
+          <button class="cta ghost sm" type="button" id="btn-gen-ics">📆 Calendar</button>
+          <button class="cta ghost sm" type="button" id="btn-gen-wa">📲 Recordar</button>
           <button class="cta ghost sm" type="button" id="btn-cop-toggle-adv">${advOpen ? "Ocultar ajustes" : "⚙️ Ajustes avanzados"}</button>
           <button class="cta ghost sm" type="button" id="btn-gen-regen-all">↻ Regenerar</button>
           <button class="cta sm" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
@@ -3304,22 +3796,25 @@
         <div class="card">
           <div class="row" style="margin-bottom:12px">
             <h3 style="margin:0">Vista previa móvil</h3>
-            <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.network)} · ${escapeHtml(post.format)}</span>
+            <button type="button" class="small-link" id="btn-gen-pick-photo">🖼️ Elegir foto del Almacén</button>
           </div>
           <div class="phone">
             <div class="ph-h">
               <span style="display:inline-flex;align-items:center;gap:8px">
                 <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
-                <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + state.business.name.toLowerCase().replace(/\s+/g, "")))}</span>
+                <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + (state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, "")))}</span>
               </span>
               <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
             </div>
-            <div class="ph-img">
-              <b>${escapeHtml(c.titulo)}</b>
-              <span style="font-size:12px">${escapeHtml(c.idea)}</span>
+            <div class="ph-img has-photo">
+              <img src="${escapeHtml(postImg)}" alt="${escapeHtml(c.titulo)}">
+              <div class="ph-img-overlay">
+                <b>${escapeHtml(c.titulo)}</b>
+                <span>${escapeHtml(c.idea)}</span>
+              </div>
             </div>
             <div class="ph-b">
-              <div><b>${escapeHtml(state.business.name.toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
+              <div><b>${escapeHtml((state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
               <div><b>${escapeHtml(c.cta)}</b></div>
               <i>${escapeHtml(c.hashtags)}</i>
             </div>
@@ -3336,19 +3831,24 @@
     const services = ["Todas", ...Array.from(new Set(bank.map((a) => a.service)))];
     const items = assetsFilter === "Todas" ? bank : bank.filter((a) => a.service === assetsFilter);
     const hashtags = localHashtagPack(state.business);
+    const np = getNicheProfile(state.business.type, state.business);
+    const serviceOpts = Array.from(new Set([
+      ...(state.business.servicesCatalog || []).map((s) => s.name),
+      ...(state.thematicLines || []).map((l) => l.title),
+      ...np.lines.map((l) => l.title),
+      "Resultados reales",
+      "Proceso del servicio"
+    ])).filter(Boolean);
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Herramientas visuales · Antes y Después</p>
+          <p class="eyebrow">Herramientas visuales · Fotos de tu negocio</p>
           <h1>Almacén visual</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <select id="act-new-service" style="width:auto;height:42px">
-            <option value="Uñas acrílicas">Uñas acrílicas</option>
-            <option value="Salón / Balayage">Salón / Balayage</option>
-            <option value="Pestañas efecto rímel">Pestañas efecto rímel</option>
-            <option value="Skincare y faciales">Skincare y faciales</option>
+          <select id="act-new-service" style="width:auto;height:42px;max-width:230px">
+            ${serviceOpts.map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join("")}
           </select>
           <input type="hidden" id="act-new-stage" value="Antes y Después">
           <label class="cta sm" style="cursor:pointer">
@@ -3398,21 +3898,25 @@
   }
 
   function renderBio() {
-    const b = state.business;
-    const bank = (state.assetsBank || []).slice(0, 2);
-    const catalog = b.servicesCatalog || [
-      { name: "Servicio estrella", price: "$25" },
-      { name: "Tratamiento completo", price: "$45" }
-    ];
+    const pub = (publicBioSlug && publicBioLoadedData) ? publicBioLoadedData : null;
+    const b = pub ? pub : state.business;
+    const bank = (pub ? pub.assetsBank : state.assetsBank || []).slice(0, 2);
+    const catalog = (b.servicesCatalog && b.servicesCatalog.length)
+      ? b.servicesCatalog
+      : [
+          { name: "Servicio estrella", price: "$25" },
+          { name: "Paquete completo", price: "$45" }
+        ];
+    const typeLabel = pub ? (pub.type || "") : getActiveBusinessTypeLabel(b);
     return `
       ${renderThemeButton("theme-float")}
       <div class="bio-shell">
         <div class="bio-card">
           <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
-            <div class="av" style="width:74px;height:74px;font-size:26px">${renderLogoContent(b.name)}</div>
+            <div class="av" style="width:74px;height:74px;font-size:26px">${b.logoDataUrl ? `<img src="${escapeHtml(b.logoDataUrl)}" alt="${escapeHtml(b.name)}">` : escapeHtml(getInitials(b.name))}</div>
             <div>
               <h2 style="margin:0;font-size:24px">${escapeHtml(b.name || "Mi Estudio")}</h2>
-              <p class="hint" style="margin:4px 0 0">${escapeHtml(b.type)} · ${escapeHtml(b.location || "Ecuador")}</p>
+              <p class="hint" style="margin:4px 0 0">${escapeHtml(typeLabel)}${b.location ? ` · ${escapeHtml(b.location)}` : ""}</p>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
               ${renderSocialIcons(b.networks || ["Instagram", "TikTok", "WhatsApp Business"], 22)}
@@ -3435,21 +3939,23 @@
             </div>
           </div>
 
-          <div>
-            <span class="lbl">Resultados reales (Antes y Después)</span>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-              ${bank.map((item) => `
-                <div class="inspo-card" style="box-shadow:none">
-                  <div class="inspo-img" style="height:105px"><img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}"></div>
-                  <div class="inspo-body" style="padding:8px 10px"><b style="font-size:12px">${escapeHtml(item.title)}</b></div>
-                </div>
-              `).join("")}
+          ${bank.length ? `
+            <div>
+              <span class="lbl">Resultados reales</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+                ${bank.map((item) => `
+                  <div class="inspo-card" style="box-shadow:none">
+                    <div class="inspo-img" style="height:105px"><img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}"></div>
+                    <div class="inspo-body" style="padding:8px 10px"><b style="font-size:12px">${escapeHtml(item.title)}</b></div>
+                  </div>
+                `).join("")}
+              </div>
             </div>
-          </div>
+          ` : ""}
 
           <div class="row" style="padding-top:8px;border-top:1px solid #EAE4FA">
             <span class="hint">Creado con <b>PlanConect</b></span>
-            <a href="#seguimiento" data-nav="seguimiento">Volver al panel</a>
+            ${state.session.loggedIn ? `<a href="#herramientas" data-nav="herramientas">Volver al panel</a>` : `<a href="#bienvenida" data-nav="bienvenida">Conocer PlanConect</a>`}
           </div>
         </div>
       </div>
@@ -3458,50 +3964,75 @@
 
   function renderBioTool() {
     const b = state.business || {};
-    const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
+    const bioUrl = getBioShareUrl(b);
+    const bioHash = `bio/${slugifyBusiness(b.name || "mi-negocio")}`;
     const isCompleted = !!b.profileCompleted && !!b.name;
     const rawWa = (b.socialLinks?.whatsapp || "").replace(/\D/g, "");
+    const catalog = b.servicesCatalog || [];
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Herramienta de conversión · Instagram y TikTok</p>
+          <p class="eyebrow">Herramienta de conversión · Instagram, TikTok y QR en local</p>
           <h1>Mi Link-in-Bio</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="button" class="cta ghost sm" id="btn-tool-copy-bio">Copiar enlace</button>
-          <button type="button" class="cta sm" data-nav="bio">Abrir vista previa ↗</button>
+          <button type="button" class="cta ghost sm" id="btn-tool-copy-bio">Copiar enlace público</button>
+          <button type="button" class="cta sm" id="btn-tool-open-bio" data-open-bio-hash="${escapeHtml(bioHash)}">Abrir vista pública ↗</button>
         </div>
       </div>
 
-      <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-        <div>
-          <h3 style="margin:0 0 6px">Tu enlace único para Instagram y TikTok</h3>
-          <p class="hint" style="margin:0">Pégalo en la biografía de tus redes para que tus clientas vean tus servicios y agenden directo por WhatsApp:</p>
-          <div style="margin-top:10px"><code>${escapeHtml(bioUrl)}</code></div>
-        </div>
-        <div class="acts">
-          <button type="button" class="cta ghost sm" id="btn-tool-copy-bio-2">Copiar link</button>
-          <button type="button" class="cta sm" data-nav="bio">Ver como clienta</button>
-        </div>
-      </section>
+      <section class="bio-tool-grid">
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <h3 style="margin:0">Tu enlace público para Instagram y TikTok</h3>
+            <p class="hint" style="margin:0">Cualquier persona que haga clic verá tus servicios, precios y botón directo a WhatsApp sin iniciar sesión:</p>
+            <code style="word-break:break-all">${escapeHtml(bioUrl)}</code>
+            <div class="acts">
+              <button type="button" class="cta ghost sm" id="btn-tool-copy-bio-2">Copiar enlace</button>
+              <button type="button" class="cta sm" id="btn-tool-open-bio-2" data-open-bio-hash="${escapeHtml(bioHash)}">Ver como cliente</button>
+            </div>
+          </div>
 
-      <section class="cols">
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <h3>Vista rápida de lo que verán tus clientas</h3>
-          <div class="kv"><span>Nombre en bio</span><span><b>${escapeHtml(b.name || "Aún sin configurar")}</b></span></div>
-          <div class="kv"><span>Rubro</span><span>${escapeHtml(b.type || "Sin elegir")}</span></div>
-          <div class="kv"><span>WhatsApp configurado</span><span>${escapeHtml(rawWa ? `+${rawWa}` : "Pendiente en Editar perfil")}</span></div>
-          <div class="kv"><span>Redes vinculadas</span><span>${renderSocialIcons(b.networks || [], 18)}</span></div>
-          <div style="margin-top:6px">
-            <button type="button" class="cta ghost sm" data-nav="mi-negocio">${isCompleted ? "Editar datos del Link-in-Bio" : "Completar perfil para personalizar →"}</button>
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <div class="row">
+              <h3 style="margin:0">Servicios y precios en tu Link-in-Bio</h3>
+              <span class="chip car">${catalog.length} servicios</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${catalog.length ? catalog.map((s, idx) => `
+                <div class="bio-svc" style="gap:10px">
+                  <span style="flex:1">${escapeHtml(s.name)}</span>
+                  <b style="color:#6F4CE0">${escapeHtml(s.price)}</b>
+                  <button type="button" class="small-link" data-bio-del-svc="${idx}" title="Quitar">✕</button>
+                </div>
+              `).join("") : `<p class="hint" style="margin:0">Aún no agregas servicios con precio. Añade el primero abajo.</p>`}
+            </div>
+            <div class="bio-svc-edit-row" style="margin-top:4px">
+              <input type="text" id="bio-svc-name" placeholder="Servicio (ej. Corte fade, Balayage...)" style="height:40px">
+              <input type="text" id="bio-svc-price" placeholder="Precio ($15)" style="height:40px">
+              <button type="button" class="cta sm" id="btn-bio-add-svc">+ Agregar</button>
+            </div>
           </div>
         </div>
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <h3>¿Por qué usarlo?</h3>
-          <p class="hint" style="margin:0">En lugar de perder seguidoras en enlaces genéricos, tu Link-in-Bio muestra tus servicios, tus resultados reales y un botón directo a tu WhatsApp con mensaje prellenado.</p>
-          <div class="kv"><span>Clics registrados en Link-in-Bio</span><span><b>${Number(state.funnel?.linkClicks || 0)}</b></span></div>
-          <div class="kv"><span>Citas iniciadas desde redes</span><span><b>${Number(state.funnel?.whatsappBookings || 0)}</b></span></div>
+
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="bio-qr-box">
+            <b style="font-size:15px">Código QR para tu mostrador o espejo</b>
+            <p class="hint" style="margin:0;font-size:12.5px">Tus clientes escanean el QR con su cámara y abren tu catálogo + WhatsApp al instante.</p>
+            <div class="bio-qr-svg" id="bio-qr-preview">${renderQrSvg(bioUrl, 168)}</div>
+            <div class="acts">
+              <button type="button" class="cta sm" id="btn-download-qr">⬇ Descargar QR (PNG)</button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <h3 style="margin:0">Resumen de conexión</h3>
+            <div class="kv"><span>Nombre público</span><span><b>${escapeHtml(b.name || "Aún sin configurar")}</b></span></div>
+            <div class="kv"><span>WhatsApp</span><span>${escapeHtml(rawWa ? `+${rawWa}` : "Pendiente en Editar perfil")}</span></div>
+            <div class="kv"><span>Clics acumulados</span><span><b>${Number(state.funnel?.linkClicks || 0)}</b> · <span>${Number(state.funnel?.whatsappBookings || 0)} citas</span></span></div>
+            ${!isCompleted ? `<button type="button" class="cta ghost sm" data-nav="mi-negocio">Completar perfil →</button>` : ""}
+          </div>
         </div>
       </section>
     `;
@@ -3624,6 +4155,37 @@
           <button class="cta ghost sm" type="button" id="btn-seg-export" style="display:none"></button>
         </div>
       </section>
+
+      <section class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <p class="eyebrow" style="margin-bottom:4px">Tu experiencia · Soporte</p>
+          <h3 style="margin:0">¿Qué te parece PlanConect hasta ahora?</h3>
+          <p class="hint" style="margin:4px 0 0">Tu opinión nos ayuda a mejorar y también puedes enviar una consulta directa a soporte.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <b style="font-size:13px">¿Qué tan útil te resulta? (1 a 5)</b>
+            <div class="val-stars" style="margin-top:6px" data-val-group="utility">
+              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star ${(state.ui.valUtility || 5) === n ? "on" : ""}" data-val-utility="${n}">${n} ★</button>`).join("")}
+            </div>
+          </div>
+          <div>
+            <b style="font-size:13px">¿Qué tan fácil de usar es? (1 a 5)</b>
+            <div class="val-stars" style="margin-top:6px" data-val-group="ease">
+              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star ${(state.ui.valEase || 5) === n ? "on" : ""}" data-val-ease="${n}">${n} ★</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <label>Comentario o consulta para soporte
+          <textarea id="val-comment" placeholder="Cuéntanos qué mejorarías o escríbenos cualquier duda técnica..." style="min-height:74px"></textarea>
+        </label>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500">
+            <input type="checkbox" id="val-is-ticket" style="width:auto;height:auto"> Enviar también como ticket a Soporte
+          </label>
+          <button type="button" class="cta sm" id="btn-val-submit">Enviar opinión</button>
+        </div>
+      </section>
     `;
   }
 
@@ -3689,6 +4251,33 @@
           ${hasChosen && activeCard ? `<span class="chip car">${escapeHtml(activeCard.badge)}</span>` : ""}
         </div>
       </section>
+
+      ${(() => {
+        const u = ensureUsageState();
+        const lim = getActivePlanLimits();
+        return `
+          <section class="card" style="display:flex;flex-direction:column;gap:12px">
+            <div class="row">
+              <h3 style="margin:0">Tu consumo este mes</h3>
+              <span class="hint">Límites incluidos en ${hasChosen ? escapeHtml(displayPlanName(state.subscription)) : "Free"}</span>
+            </div>
+            <div class="plan-usage-grid">
+              <div class="plan-usage-item">
+                <div class="row"><b style="font-size:13.5px">Ideas</b><span><b>${u.ideas}</b> / ${lim.ideas}</span></div>
+                <div class="pb"><i style="width:${Math.min(100, Math.round((u.ideas / lim.ideas) * 100))}%"></i></div>
+              </div>
+              <div class="plan-usage-item">
+                <div class="row"><b style="font-size:13.5px">Copys y hashtags</b><span><b>${u.copys}</b> / ${lim.copys}</span></div>
+                <div class="pb"><i style="width:${Math.min(100, Math.round((u.copys / lim.copys) * 100))}%"></i></div>
+              </div>
+              <div class="plan-usage-item">
+                <div class="row"><b style="font-size:13.5px">Guiones 0–20 s</b><span><b>${u.scripts}</b> / ${lim.scripts}</span></div>
+                <div class="pb"><i style="width:${Math.min(100, Math.round((u.scripts / lim.scripts) * 100))}%"></i></div>
+              </div>
+            </div>
+          </section>
+        `;
+      })()}
 
       <section class="grid4">
         ${cards.map((c) => {
@@ -3821,6 +4410,9 @@
     let tabHtml = "";
     if (tab === "general") {
       const openTicketsCount = (adm.supportTickets || []).filter((t) => t.status !== "Resuelto").length;
+      const valRows = adm.validationFeedback || [];
+      const avgValUtil = valRows.length ? (valRows.reduce((s, x) => s + Number(x.utility || 5), 0) / valRows.length).toFixed(1) : "—";
+      const avgValEase = valRows.length ? (valRows.reduce((s, x) => s + Number(x.ease || 5), 0) / valRows.length).toFixed(1) : "—";
       tabHtml = `
         <section class="kpi-grid">
           <div class="kpi-card">
@@ -3839,9 +4431,9 @@
             <span class="hint">API $${aiSpend.toFixed(2)}/mes · ${adm.aiControl?.killSwitch ? "IA pausada" : "IA activa"}</span>
           </div>
           <div class="kpi-card">
-            <span class="lbl">Suscriptores y LTV</span>
-            <span class="kpi-val">${activeAccounts.length}/${accounts.length}</span>
-            <span class="hint">LTV $${ltv.toFixed(0)} · LTV:CAC ${(ltv / cac).toFixed(1)}x</span>
+            <span class="lbl">Validación en app (${valRows.length})</span>
+            <span class="kpi-val">${valRows.length ? `${avgValUtil} ★` : `${activeAccounts.length}/${accounts.length}`}</span>
+            <span class="hint">${valRows.length ? `Utilidad ${avgValUtil} · Facilidad ${avgValEase}` : `LTV $${ltv.toFixed(0)} · LTV:CAC ${(ltv / cac).toFixed(1)}x`}</span>
           </div>
         </section>
 
@@ -4591,9 +5183,46 @@
       if (sub === "seguimiento") bindSeguimientoEvents();
       else if (sub === "activos") bindActivosEvents();
       else {
-        const copyBio = () => copyToClipboard(`${window.location.origin}${window.location.pathname}#bio`, "Enlace Link-in-Bio");
+        const bioUrl = getBioShareUrl(state.business);
+        const copyBio = () => copyToClipboard(bioUrl, "Enlace Link-in-Bio");
         document.getElementById("btn-tool-copy-bio")?.addEventListener("click", copyBio);
         document.getElementById("btn-tool-copy-bio-2")?.addEventListener("click", copyBio);
+        document.querySelectorAll("[data-open-bio-hash]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            publicBioSlug = slugifyBusiness(state.business.name || "mi-negocio");
+            publicBioLoadedData = null;
+            currentRoute = "bio";
+            window.location.hash = btn.getAttribute("data-open-bio-hash") || "bio";
+            render();
+          });
+        });
+        document.getElementById("btn-download-qr")?.addEventListener("click", () => {
+          downloadQrPng(bioUrl, `qr-${slugifyBusiness(state.business.name)}.png`);
+        });
+        document.getElementById("btn-bio-add-svc")?.addEventListener("click", () => {
+          const svcName = document.getElementById("bio-svc-name")?.value.trim();
+          const svcPrice = document.getElementById("bio-svc-price")?.value.trim() || "$20";
+          if (!svcName) {
+            showToast("Escribe el nombre del servicio");
+            return;
+          }
+          state.business.servicesCatalog = state.business.servicesCatalog || [];
+          state.business.servicesCatalog.push({ name: svcName, price: svcPrice });
+          saveState();
+          showToast(`Servicio "${svcName}" añadido a tu Link-in-Bio`);
+          render();
+        });
+        document.querySelectorAll("[data-bio-del-svc]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-bio-del-svc"));
+            if (Array.isArray(state.business.servicesCatalog)) {
+              state.business.servicesCatalog.splice(idx, 1);
+              saveState();
+              showToast("Servicio eliminado del Link-in-Bio");
+              render();
+            }
+          });
+        });
       }
     }
     else if (currentRoute === "planes") bindPlanesEvents();
@@ -5285,8 +5914,21 @@
     const alertsBtn = document.getElementById("btn-panel-alerts");
     if (alertsBtn) {
       alertsBtn.addEventListener("click", () => {
-        state.ui.strategySubTab = "estrategia";
-        navigate("estrategia");
+        openRemindersModal();
+      });
+    }
+    const remIcsTop = document.getElementById("btn-rem-ics-top");
+    if (remIcsTop) {
+      remIcsTop.addEventListener("click", () => {
+        const p = plan.posts.find((x) => x.id === remIcsTop.getAttribute("data-rem-post"));
+        if (p) downloadCalendarIcs(plan, p);
+      });
+    }
+    const remWaTop = document.getElementById("btn-rem-wa-top");
+    if (remWaTop) {
+      remWaTop.addEventListener("click", () => {
+        const p = plan.posts.find((x) => x.id === remWaTop.getAttribute("data-rem-post"));
+        if (p) openWhatsAppReminder(p, state.business);
       });
     }
 
@@ -5384,6 +6026,8 @@
     document.querySelectorAll('input[name="mn-type"]').forEach((r) => {
       r.addEventListener("change", () => {
         document.querySelectorAll('input[name="mn-type"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
+        const customWrap = document.getElementById("mn-custom-type-wrap");
+        if (customWrap) customWrap.style.display = r.value === "Otro emprendimiento" ? "" : "none";
       });
     });
     document.querySelectorAll(".mn-net").forEach((c) => {
@@ -5410,7 +6054,11 @@
       const wasCompleted = !!state.business.profileCompleted;
       const prevType = state.business.type;
       state.business.name = nameVal;
+      state.business.slug = slugifyBusiness(nameVal);
       state.business.type = checkedType.value;
+      state.business.customType = checkedType.value === "Otro emprendimiento"
+        ? (document.getElementById("mn-custom-type")?.value.trim() || "Emprendimiento")
+        : "";
       state.business.description = document.getElementById("mn-desc").value.trim();
       state.business.services = document.getElementById("mn-services").value.trim();
       state.business.location = document.getElementById("mn-location").value.trim();
@@ -6101,6 +6749,21 @@
       });
     }
 
+    document.querySelectorAll("[data-cal-ics]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-cal-ics"));
+        if (post) downloadCalendarIcs(plan, post);
+      });
+    });
+    document.querySelectorAll("[data-cal-wa]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const post = plan.posts.find((p) => p.id === btn.getAttribute("data-cal-wa"));
+        if (post) openWhatsAppReminder(post, state.business);
+      });
+    });
+
     const editPostBtn = document.getElementById("btn-cal-edit-post");
     if (editPostBtn) {
       editPostBtn.addEventListener("click", () => {
@@ -6251,10 +6914,10 @@
 
   function generateVariation(post, field) {
     const biz = state.business.name || "Mi Estudio";
-    const loc = state.business.location || "Tu ciudad";
+    const loc = state.business.location || "tu zona";
     const ch = state.business.bookingChannel || "WhatsApp";
-    const np = getNicheProfile(state.business.type);
-    const cleanLoc = loc.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "TuCiudad";
+    const np = getNicheProfile(state.business.type, state.business);
+    const cleanLoc = loc.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "Emprendimiento";
     const cleanBiz = biz.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "PlanConect";
     const variations = {
       idea: [
@@ -6334,13 +6997,55 @@
       render();
     });
 
+    document.getElementById("btn-gen-ics")?.addEventListener("click", () => downloadCalendarIcs(plan, post));
+    document.getElementById("btn-gen-wa")?.addEventListener("click", () => openWhatsAppReminder(post, state.business));
+
+    document.getElementById("btn-gen-pick-photo")?.addEventListener("click", () => {
+      const bank = state.assetsBank || [];
+      openModal("Elegir foto de portada para esta publicación", `
+        ${bank.length ? `
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px">
+            ${bank.map((a) => `
+              <button type="button" class="card" style="padding:8px;text-align:left;cursor:pointer" data-pick-asset="${escapeHtml(a.id)}">
+                <img src="${escapeHtml(a.img)}" alt="${escapeHtml(a.title)}" style="width:100%;height:86px;object-fit:cover;border-radius:10px;display:block">
+                <b style="font-size:12px;display:block;margin-top:6px">${escapeHtml(a.title)}</b>
+              </button>
+            `).join("")}
+          </div>
+        ` : `<p class="lead">Todavía no has subido fotos a tu Almacén visual. Súbelas primero en Herramientas de Negocio → Almacén visual.</p>`}
+        <div class="foot" style="margin-top:14px">
+          ${post.customImage ? `<button type="button" class="cta ghost sm" id="pick-photo-reset">Usar foto automática</button>` : ""}
+          <button type="button" class="cta ghost sm" id="pick-photo-close">Cerrar</button>
+        </div>
+      `, () => {
+        document.getElementById("pick-photo-close").onclick = closeModal;
+        const resetBtn = document.getElementById("pick-photo-reset");
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            delete post.customImage;
+            saveState();
+            closeModal();
+            render();
+          };
+        }
+        document.querySelectorAll("[data-pick-asset]").forEach((btn) => {
+          btn.onclick = () => {
+            const item = bank.find((x) => x.id === btn.getAttribute("data-pick-asset"));
+            if (item) {
+              post.customImage = item.img;
+              saveState();
+              closeModal();
+              showToast("Foto vinculada a la vista previa y al calendario");
+              render();
+            }
+          };
+        });
+      });
+    });
+
     const copApplyBtn = document.getElementById("btn-cop-apply");
     if (copApplyBtn) {
-      copApplyBtn.addEventListener("click", () => {
-        if (state.adminData?.aiControl?.killSwitch) {
-          showToast("IA pausada temporalmente por administración (Kill Switch activo)");
-          return;
-        }
+      copApplyBtn.addEventListener("click", async () => {
         const topic = (document.getElementById("cop-topic")?.value || "").trim();
         const obj = document.getElementById("cop-obj")?.value || post.objective;
         const net = document.getElementById("cop-net")?.value || post.network;
@@ -6351,34 +7056,18 @@
         post.network = net;
         post.format = fmt;
         post.tone = tone;
-        ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
-        if (topic) {
+        const ok = await requestAiGeneration(post, "all");
+        if (ok && topic) {
           post.content.titulo = `${topic} — lo que nadie te cuenta`;
           post.content.idea = `${topic} (${tone.toLowerCase()}) orientado a ${obj.toLowerCase()} en ${net}.`;
+          saveState();
+          render();
         }
-        saveState();
-        showToast(`Estructura generada para ${net} (${fmt})`);
-        render();
       });
     }
 
-    document.getElementById("btn-gen-regen-all").addEventListener("click", () => {
-      if (state.adminData?.aiControl?.killSwitch) {
-        showToast("IA pausada temporalmente por administración (Kill Switch activo)");
-        return;
-      }
-      ["idea", "titulo", "copy", "cta", "guion", "hashtags"].forEach((f) => generateVariation(post, f));
-      const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
-      if (mainAcc) {
-        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + 650;
-        mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + 1;
-      }
-      if (state.adminData?.aiControl) {
-        state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.02).toFixed(2));
-      }
-      saveState();
-      showToast("Contenido regenerado por completo");
-      render();
+    document.getElementById("btn-gen-regen-all").addEventListener("click", async () => {
+      await requestAiGeneration(post, "all");
     });
 
     document.getElementById("btn-gen-save-cal").addEventListener("click", () => {
@@ -6437,18 +7126,9 @@
     }
 
     document.querySelectorAll("[data-gen-regen]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (state.adminData?.aiControl?.killSwitch) {
-          showToast("IA pausada temporalmente por administración (Kill Switch activo)");
-          return;
-        }
+      btn.addEventListener("click", async () => {
         const field = btn.getAttribute("data-gen-regen");
-        generateVariation(post, field);
-        const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
-        if (mainAcc) mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + 180;
-        saveState();
-        showToast("Nueva versión generada");
-        render();
+        await requestAiGeneration(post, field);
       });
     });
 
@@ -6508,6 +7188,7 @@
           format: "Carrusel",
           network: state.business.networks[0] || "Instagram",
           line: "Antes y después",
+          customImage: item.img,
           objective: "Mostrar resultados reales",
           status: "Pendiente",
           metricsRegistered: false,
@@ -6645,6 +7326,55 @@
       });
     });
 
+    document.querySelectorAll("[data-val-utility]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.valUtility = Number(btn.getAttribute("data-val-utility") || 5);
+        render();
+      });
+    });
+    document.querySelectorAll("[data-val-ease]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.valEase = Number(btn.getAttribute("data-val-ease") || 5);
+        render();
+      });
+    });
+    document.getElementById("btn-val-submit")?.addEventListener("click", () => {
+      const utility = Number(state.ui.valUtility || 5);
+      const ease = Number(state.ui.valEase || 5);
+      const comment = (document.getElementById("val-comment")?.value || "").trim();
+      const sendTicket = !!document.getElementById("val-is-ticket")?.checked;
+      state.adminData.validationFeedback = state.adminData.validationFeedback || [];
+      state.adminData.validationFeedback.unshift({
+        id: "VAL-" + Date.now(),
+        businessName: state.business.name || "Emprendimiento nuevo",
+        type: getActiveBusinessTypeLabel(state.business) || "Sin definir",
+        utility,
+        ease,
+        comment,
+        date: "07 dic 2026"
+      });
+      if (sendTicket || comment) {
+        if (sendTicket) {
+          state.adminData.supportTickets = state.adminData.supportTickets || [];
+          state.adminData.supportTickets.unshift({
+            id: "TCK-" + Math.floor(210 + Math.random() * 789),
+            businessName: state.business.name || "Emprendimiento nuevo",
+            owner: state.session.userName || "Usuario",
+            category: "Validación / Consulta",
+            subject: comment.slice(0, 48) || "Consulta desde plataforma",
+            message: comment || `Valoración: ${utility}/5 utilidad, ${ease}/5 facilidad`,
+            date: "07 dic 2026",
+            status: "Abierto",
+            reply: ""
+          });
+        }
+      }
+      saveState();
+      showToast(sendTicket ? "Opinión guardada y ticket enviado a Soporte" : "¡Gracias! Tu valoración quedó registrada");
+      const box = document.getElementById("val-comment");
+      if (box) box.value = "";
+    });
+
     document.querySelectorAll("[data-seg-open-gen]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const post = plan.posts.find((p) => p.id === btn.getAttribute("data-seg-open-gen"));
@@ -6765,9 +7495,10 @@
           showToast(`Ya tienes activo el plan ${planName}`);
           return;
         }
-        const isDowngradeToFree = planName === "Gratis" && state.subscription !== "Gratis";
-        openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Cambiar al plan ${planName}`, `
-          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name)}</b>?</p>
+        const isDowngradeToFree = planName === "Gratis" && state.subscription && state.subscription !== "Gratis";
+        const priceCheck = getPlanPrice(planName);
+        openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Activar plan ${displayPlanName(planName)}`, `
+          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?</p>
           ${isDowngradeToFree ? `
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
               <label class="f">Cuéntanos brevemente por qué cancelas tu plan pago
@@ -6780,7 +7511,18 @@
               </label>
               <label class="f">Comentario opcional<input type="text" id="pl-cancel-detail" placeholder="¿Qué podríamos mejorar para ti?"></label>
             </div>
-          ` : `<p class="hint" style="margin-top:8px">En esta demo local el cambio se aplica al instante sin cobro real.</p>`}
+          ` : priceCheck > 0 ? `
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+              <label class="f">Método de pago ($${priceCheck}/mes)
+                <select id="pl-pay-method">
+                  ${(state.adminData?.paymentMethods || ["Deuna / PayPhone", "Transferencia bancaria", "Tarjeta"]).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="f">Número de comprobante o referencia (opcional)
+                <input type="text" id="pl-pay-ref" placeholder="Ej. Comprobante Deuna #84920">
+              </label>
+            </div>
+          ` : `<p class="hint" style="margin-top:8px">El plan Free se activa al instante sin costo.</p>`}
           <div class="foot" style="margin-top:16px">
             <button type="button" class="cta ghost sm" id="pl-cancel">Cancelar</button>
             <button type="button" class="cta sm" id="pl-confirm">Confirmar plan ${escapeHtml(displayPlanName(planName))}</button>
@@ -6788,7 +7530,7 @@
         `, () => {
           document.getElementById("pl-cancel").onclick = closeModal;
           document.getElementById("pl-confirm").onclick = () => {
-            const prevPlan = state.subscription;
+            const prevPlan = state.subscription || "Sin plan";
             state.subscription = planName;
             const mainAcc = state.adminData.accounts.find((a) => a.isMainDemo || a.businessName === state.business.name);
             if (mainAcc) mainAcc.plan = planName;
@@ -6796,18 +7538,18 @@
             const hhmm = now.toTimeString().slice(0, 5);
             state.adminData.planChanges.unshift({
               id: "CHG-" + Math.floor(400 + Math.random() * 599),
-              date: `03 dic 2026 · ${hhmm}`,
-              businessName: state.business.name,
+              date: `07 dic 2026 · ${hhmm}`,
+              businessName: state.business.name || "Emprendimiento",
               fromPlan: prevPlan,
               toPlan: planName,
-              actor: "Cliente (Planes y precios)"
+              actor: "Cliente (Mi Plan)"
             });
             if (isDowngradeToFree) {
               state.adminData.cancellationSurveys = state.adminData.cancellationSurveys || [];
               state.adminData.cancellationSurveys.unshift({
                 id: "CAN-" + Math.floor(20 + Math.random() * 80),
-                date: "03 dic 2026",
-                businessName: state.business.name,
+                date: "07 dic 2026",
+                businessName: state.business.name || "Emprendimiento",
                 plan: prevPlan,
                 reason: document.getElementById("pl-cancel-reason")?.value || "No especificado",
                 detail: document.getElementById("pl-cancel-detail")?.value.trim() || ""
@@ -6815,14 +7557,17 @@
             }
             const price = getPlanPrice(planName);
             if (price > 0) {
+              const payMethod = document.getElementById("pl-pay-method")?.value || "Deuna / PayPhone";
+              const payRef = document.getElementById("pl-pay-ref")?.value.trim() || "";
               state.adminData.payments.unshift({
                 id: "PAY-" + Math.floor(1100 + Math.random() * 899),
-                date: "03 dic 2026",
-                businessName: state.business.name,
+                invoice: payRef || undefined,
+                date: "07 dic 2026",
+                businessName: state.business.name || "Emprendimiento",
                 plan: planName,
                 amount: price,
-                method: "Deuna / PayPhone",
-                status: "Pendiente"
+                method: payMethod,
+                status: payRef ? "Pagado" : "Pendiente"
               });
             }
             saveState();
