@@ -1,5 +1,5 @@
-(function () {
-  const STORAGE_KEY = "planconect_state_v2";
+﻿(function () {
+  const STORAGE_KEY = "planconect_state_v3";
 
   const ROUTE_META = {
     bienvenida: { title: "Bienvenida", auth: false },
@@ -18,7 +18,7 @@
     generador: { title: "Generador de contenido", auth: true },
     seguimiento: { title: "Seguimiento", auth: true },
     historial: { title: "Historial de planes", auth: true },
-    planes: { title: "Planes y precios", auth: true },
+    planes: { title: "Mi Plan", auth: true },
     herramientas: { title: "Herramientas de Negocio", auth: true },
     activos: { title: "Herramientas de Negocio", auth: true },
     bio: { title: "Perfil y citas", auth: false },
@@ -33,9 +33,10 @@
   }
 
   function displayPlanName(planName) {
+    if (!planName || planName === "Sin plan") return "Sin plan elegido";
     if (planName === "Gratis") return "Free";
     if (planName === "Pro") return "Emprendedor";
-    return planName || "Free";
+    return planName;
   }
 
   function getPlanPrice(planName) {
@@ -147,11 +148,12 @@
 
   const NAV_ITEMS = [
     { id: "panel", label: "Inicio" },
+    { id: "mi-negocio", label: "Editar perfil" },
     { id: "estrategia", label: "Mi Estrategia" },
     { id: "calendario", label: "Calendario Editorial" },
     { id: "generador", label: "Copilot de Guiones" },
     { id: "herramientas", label: "Herramientas de Negocio" },
-    { id: "mi-negocio", label: "Editar perfil" }
+    { id: "planes", label: "Mi Plan" }
   ];
 
   const BUSINESS_TYPES = [
@@ -565,25 +567,49 @@
     return "fot";
   }
 
-  function getBeautyImageForPost(post, biz) {
+  function getBeautyImageForPost(post, biz, indexHint = null) {
     const bizType = (biz?.type || "").toLowerCase();
-    if (bizType.includes("barber")) return "assets/barber.jpg";
-    if (bizType.includes("maquill")) return "assets/makeup.jpg";
-    if (bizType.includes("spa")) return "assets/spa.jpg";
-    if (bizType.includes("uña") || bizType.includes("manic")) return "assets/nails.jpg";
-    if (bizType.includes("pestaña") || bizType.includes("ceja") || bizType.includes("lash")) return "assets/lashes.jpg";
-    if (bizType.includes("skin") || bizType.includes("facial")) return "assets/skincare.jpg";
     const text = `${post?.title || ""} ${post?.line || ""}`.toLowerCase();
+    const rawSeed = indexHint !== null && indexHint !== undefined
+      ? Number(indexHint)
+      : (Number(post?.day || 0) + (post?.title || "").length);
+    const seed = Math.abs(Number.isFinite(rawSeed) ? rawSeed : 0);
+
+    if (bizType.includes("barber")) {
+      const barberImgs = ["assets/barber.jpg", "assets/barber-fade.jpg", "assets/barber-beard.jpg"];
+      if (indexHint === null) {
+        if (text.includes("fade") || text.includes("corte") || text.includes("degrad") || text.includes("antes")) return "assets/barber-fade.jpg";
+        if (text.includes("barba") || text.includes("ritual") || text.includes("cuidado") || text.includes("testimonio")) return "assets/barber-beard.jpg";
+      }
+      return barberImgs[seed % barberImgs.length];
+    }
+    if (bizType.includes("maquill")) {
+      const mkImgs = ["assets/makeup.jpg", "assets/skincare.jpg", "assets/lashes.jpg"];
+      return indexHint !== null ? mkImgs[seed % mkImgs.length] : "assets/makeup.jpg";
+    }
+    if (bizType.includes("spa")) {
+      const spaImgs = ["assets/spa.jpg", "assets/skincare.jpg", "assets/nails.jpg"];
+      return indexHint !== null ? spaImgs[seed % spaImgs.length] : "assets/spa.jpg";
+    }
+    if (bizType.includes("uña") || bizType.includes("manic")) {
+      const nailImgs = ["assets/nails.jpg", "assets/spa.jpg", "assets/skincare.jpg"];
+      return indexHint !== null ? nailImgs[seed % nailImgs.length] : "assets/nails.jpg";
+    }
+    if (bizType.includes("pestaña") || bizType.includes("ceja") || bizType.includes("lash")) {
+      const lashImgs = ["assets/lashes.jpg", "assets/makeup.jpg", "assets/skincare.jpg"];
+      return indexHint !== null ? lashImgs[seed % lashImgs.length] : "assets/lashes.jpg";
+    }
+    if (bizType.includes("skin") || bizType.includes("facial")) {
+      const skinImgs = ["assets/skincare.jpg", "assets/spa.jpg", "assets/makeup.jpg"];
+      return indexHint !== null ? skinImgs[seed % skinImgs.length] : "assets/skincare.jpg";
+    }
     if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails.jpg";
     if (text.includes("pestaña") || text.includes("ceja") || text.includes("lifting")) return "assets/lashes.jpg";
     if (text.includes("skin") || text.includes("facial") || text.includes("cuidado") || text.includes("hidrat") || text.includes("lavar")) return "assets/skincare.jpg";
     if (text.includes("maquill")) return "assets/makeup.jpg";
     if (text.includes("spa") || text.includes("masaje")) return "assets/spa.jpg";
-    const fmt = (post?.format || "").toLowerCase();
-    if (fmt.includes("historia")) return "assets/nails.jpg";
-    if (fmt.includes("carrusel")) return "assets/skincare.jpg";
-    if (text.includes("detrás") || text.includes("equipo") || text.includes("testimonio")) return "assets/lashes.jpg";
-    return "assets/salon.jpg";
+    const salonImgs = ["assets/salon.jpg", "assets/skincare.jpg", "assets/lashes.jpg", "assets/nails.jpg"];
+    return salonImgs[seed % salonImgs.length];
   }
 
   function getPostWorkflowStatus(post) {
@@ -777,197 +803,59 @@
         onboardingStep: 2,
         onboardingDone: true
       },
-      subscription: "Pro",
+      subscription: "",
       business: {
-        name: "Salón Brisa",
+        name: "",
         logoDataUrl: "",
-        type: "Salón de belleza",
-        description: "Salón de belleza especializado en corte, coloración y cuidado capilar.",
-        services: "Corte, color, tratamientos capilares, peinados",
-        location: "Guayaquil",
+        type: "",
+        description: "",
+        services: "",
+        location: "",
         priceTier: "Medio",
         sectorLabel: "Belleza",
         networks: ["Instagram", "TikTok", "WhatsApp Business"],
-        socialLinks: {
-          instagram: "@salonbrisa.ec",
-          tiktok: "@salonbrisa.ec",
-          facebook: "Salón Brisa Studio",
-          whatsapp: "+593990000000"
-        },
-        servicesCatalog: [
-          { name: "Corte y diseño capilar", price: "$25" },
-          { name: "Hidratación profunda", price: "$35" },
-          { name: "Balayage luminoso", price: "$85" }
-        ],
-        tones: ["Cercano", "Profesional"],
-        audience: "Mujeres y clientas que buscan cuidado personal",
-        audienceNeed: "Cuidado capilar de confianza y reservas ágiles",
+        socialLinks: { instagram: "", tiktok: "", facebook: "", whatsapp: "" },
+        servicesCatalog: [],
+        tones: ["Cercano"],
+        audience: "",
+        audienceNeed: "",
         bookingChannel: "WhatsApp",
         peakTime: "Tardes y fines de semana",
-        monthlyGoal: "Llenar agenda",
+        monthlyGoal: "Aumentar las reservas",
         postsPerWeek: 2,
-        preferredFormats: ["Reel", "Carrusel", "Historia", "Foto"]
+        preferredFormats: ["Reel", "Carrusel", "Historia", "Foto"],
+        bookingCount: 0,
+        profileCompleted: false
       },
-      assetsBank: [
-        { id: "ast-1", service: "Salón / Balayage", stage: "Antes y Después", title: "Iluminación cálida sin maltrato", img: "assets/salon.jpg" },
-        { id: "ast-2", service: "Uñas acrílicas", stage: "Resultado final", title: "Set almendra lavanda y rosa", img: "assets/nails.jpg" },
-        { id: "ast-3", service: "Pestañas efecto rímel", stage: "Testimonio", title: "Lifting natural + rutina de cuidado", img: "assets/lashes.jpg" },
-        { id: "ast-4", service: "Skincare y faciales", stage: "Proceso", title: "Limpieza glowy en 3 pasos", img: "assets/skincare.jpg" }
-      ],
-      funnel: {
-        linkClicks: 64,
-        whatsappBookings: 19
-      },
+      assetsBank: [],
+      funnel: { linkClicks: 0, whatsappBookings: 0 },
       diagnosis: {
-        caracteristicas: [
-          "Salón de belleza moderno",
-          "Servicios: corte, color y tratamientos",
-          "Atención personalizada para cada cita"
-        ],
-        publico: [
-          "Mujeres y familias de la zona",
-          "Interesadas en cuidado capilar",
-          "Buscan reservar por WhatsApp"
-        ],
-        necesidades: [
-          "Mostrar resultados reales",
-          "Dar confianza antes de reservar",
-          "Mantener presencia constante"
-        ],
-        diferenciadores: [
-          "Atención cercana y personalizada",
-          "Experiencia del equipo",
-          "Ubicación conveniente en la zona"
-        ],
-        oportunidades: [
-          "Transformaciones antes y después",
-          "Consejos de cuidado en casa",
-          "Testimonios de clientas"
-        ],
+        caracteristicas: [],
+        publico: [],
+        necesidades: [],
+        diferenciadores: [],
+        oportunidades: [],
         competitors: ["", "", ""],
-        competitorNotes: ["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras"],
-        competitorInsights: [
-          "Ofrecen poco contenido educativo: puedes ocupar ese espacio",
-          "Pocos muestran el proceso detrás de cámaras"
-        ]
+        competitorInsights: []
       },
       strategy: {
-        objetivos: [
-          "Conseguir nuevos clientes",
-          "Aumentar las reservas",
-          "Fortalecer la confianza en la marca"
-        ],
-        estrategias: [
-          "Publicar resultados reales cada semana",
-          "Invitar a reservar por WhatsApp en cada publicación",
-          "Mostrar al equipo para generar cercanía"
-        ],
+        objetivos: [],
+        estrategias: [],
         pilares: [
           { tag: "Educativo", chipClass: "car", title: "Cuidado en casa", desc: "Consejos que te posicionan como experta" },
           { tag: "Comercial", chipClass: "his", title: "Promociones", desc: "Servicios y ofertas con fecha límite" },
           { tag: "Entretenimiento", chipClass: "reel", title: "Tendencias", desc: "Videos cortos y novedades del momento" },
-          { tag: "Confianza", chipClass: "fot", title: "Testimonios", desc: "Resultados y opiniones de clientas" }
+          { tag: "Confianza", chipClass: "fot", title: "Testimonios", desc: "Resultados y opiniones de clientes" }
         ],
         recomendacion: "prioriza el contenido educativo y de confianza antes de las promociones."
       },
-      thematicLines: [
-        {
-          id: "l1",
-          title: "Antes y después",
-          active: true,
-          pilar: "Confianza",
-          formats: ["Reel", "Foto"],
-          example: "Transformación de color en 15 segundos.",
-          frequency: "Cada 2 semanas",
-          ideas: [
-            "Antes y después de un corte con movimiento natural",
-            "Transformación de color en 15 segundos",
-            "Cambio de hidratación profunda en cabello seco",
-            "Resultado real de balayage sin maltratar puntas"
-          ]
-        },
-        {
-          id: "l2",
-          title: "Cuidado en casa",
-          active: true,
-          pilar: "Educativo",
-          formats: ["Carrusel", "Reel"],
-          example: "3 cuidados del cabello después de teñirlo.",
-          frequency: "Cada 2 semanas",
-          ideas: [
-            "3 cuidados del cabello después de teñirlo",
-            "Cómo lavar tu cabello sin dañarlo",
-            "Errores comunes al usar plancha o secadora",
-            "Rutina semanal de hidratación según tu tipo de cabello"
-          ]
-        },
-        {
-          id: "l3",
-          title: "Detrás de cámaras",
-          active: true,
-          pilar: "Entretenimiento",
-          formats: ["Reel", "Foto"],
-          example: "Así preparamos el salón antes de abrir.",
-          frequency: "Cada 2 semanas",
-          ideas: [
-            "Detrás de cámaras del salón: un día en 15 segundos",
-            "Presentamos al equipo y su especialidad",
-            "Cómo elegimos el tono ideal junto a cada clienta",
-            "Preparando nuestras estaciones para recibirte"
-          ]
-        },
-        {
-          id: "l4",
-          title: "Testimonios",
-          active: true,
-          pilar: "Confianza",
-          formats: ["Historia", "Foto"],
-          example: "Una clienta cuenta cómo fue su cambio de look.",
-          frequency: "Cada 2 semanas",
-          ideas: [
-            "Testimonio de una clienta tras su primer corte en el salón",
-            "Testimonio: cambio de look para evento especial",
-            "Lo que más valoran nuestras clientas de tu ciudad",
-            "Reseña real + resultado del tratamiento"
-          ]
-        },
-        {
-          id: "l5",
-          title: "Promociones",
-          active: true,
-          pilar: "Comercial",
-          formats: ["Historia", "Foto"],
-          example: "Combo de corte y tratamiento hasta fin de mes.",
-          frequency: "Al final del mes",
-          ideas: [
-            "Promoción de fin de mes: combo de corte y tratamiento",
-            "Cupos disponibles esta semana en tu ciudad",
-            "Paquete especial madre e hija",
-            "Beneficio por reservar tu próxima cita con anticipación"
-          ]
-        },
-        {
-          id: "l6",
-          title: "Tendencias",
-          active: false,
-          pilar: "Entretenimiento",
-          formats: ["Reel"],
-          example: "Colores de temporada que están pidiendo las clientas.",
-          frequency: "Cuando haya novedades",
-          ideas: [
-            "Colores de temporada que están pidiendo las clientas",
-            "Cortes en capas ligeras que son tendencia este mes",
-            "Peinados rápidos para el clima húmedo de la costa",
-            "3 estilos de ondas suaves para el fin de semana"
-          ]
-        }
-      ],
+      thematicLines: [],
       ui: {
         darkMode: false,
         calendarFilter: "Todas",
-        selectedDay: 3,
-        activePostId: "p3",
-        selectedTrackingPostId: "p2",
+        selectedDay: 1,
+        activePostId: "",
+        selectedTrackingPostId: "",
         calendarView: "mes",
         showGeneratorPreview: false,
         editingField: null,
@@ -982,7 +870,7 @@
         copilotAdvancedOpen: false,
         expandedLineId: null,
         strategySubTab: "estrategia",
-        toolsSubTab: "activos"
+        toolsSubTab: "bio-tool"
       },
       adminData: {
         integrations: {
@@ -1054,370 +942,33 @@
           { id: "CAN-09", date: "19 nov 2026", businessName: "Glam Express", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Necesito plantillas todavía más cortas." }
         ]
       },
-      activePlanId: "plan-dic-2026",
-      plans: [
-        {
-          id: "plan-dic-2026",
-          name: "Plan de diciembre 2026",
-          monthLabel: "Diciembre 2026",
-          shortMonth: "dic",
-          year: 2026,
-          startOffset: 1, // Martes 1 de diciembre 2026
-          daysInMonth: 31,
-          todayDay: 3,
-          networks: ["Instagram", "TikTok"],
-          status: "Activo",
-          posts: [
-            {
-              id: "p1",
-              day: 1,
-              weekday: "Martes",
-              title: "Antes y después de un corte",
-              format: "Reel",
-              network: "Instagram",
-              line: "Antes y después",
-              objective: "Mostrar resultados reales",
-              status: "Publicada",
-              metricsRegistered: true,
-              metrics: { reach: 1420, interactions: 138, views: 1890, newFollowers: 19 },
-              content: {
-                idea: "Mostrar la transformación completa de un corte con movimiento natural en 12 segundos.",
-                titulo: "De puntas sin forma a un corte lleno de vida",
-                copy: "Un buen corte cambia cómo te sientes toda la semana. Mira este antes y después pensado para el día a día.",
-                cta: "Escríbenos por WhatsApp para agendar tu valoración.",
-                guion: [
-                  "Escena 1 (0–3 s): Toma inicial del cabello antes del corte con texto 'Así llegó hoy'",
-                  "Escena 2 (3–8 s): Proceso rápido de corte y secado en el salón",
-                  "Escena 3 (8–12 s): Resultado final con movimiento y llamado a reservar"
-                ],
-                hashtags: "#SalonDeBelleza #AntesYDespues #TuCiudad #CorteDeCabello"
-              }
-            },
-            {
-              id: "p2",
-              day: 2,
-              weekday: "Miércoles",
-              title: "3 cuidados del cabello en casa",
-              format: "Carrusel",
-              network: "Instagram",
-              line: "Cuidado en casa",
-              objective: "Educar y posicionar",
-              status: "Publicada",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Carrusel práctico con 3 pasos simples para prolongar la suavidad y el color desde casa.",
-                titulo: "3 cuidados clave después de ir al salón",
-                copy: "Tu rutina en casa hace que el tratamiento dure mucho más. Guarda este carrusel para tenerlo siempre a mano.",
-                cta: "Guarda este post o escríbenos por WhatsApp si quieres saber qué producto te conviene.",
-                guion: [
-                  "Lámina 1: Portada con título atractivo y promesa clara",
-                  "Lámina 2–4: Un cuidado práctico por lámina con explicación breve",
-                  "Lámina 5: Invitación a consultar por WhatsApp según tu tipo de cabello"
-                ],
-                hashtags: "#CuidadoCapilar #TipsDeBelleza #TuCiudad #SalonBrisa"
-              }
-            },
-            {
-              id: "p3",
-              day: 3,
-              weekday: "Jueves",
-              title: "Detrás de cámaras del salón",
-              format: "Reel",
-              network: "Instagram",
-              line: "Detrás de cámaras",
-              objective: "Generar confianza",
-              status: "Pendiente",
-              isToday: true,
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Un día en el salón, en 15 segundos.",
-                titulo: "Así nos preparamos para recibirte",
-                copy: "Detrás de cada cambio de look hay un equipo que te escucha. Reserva tu cita por WhatsApp.",
-                cta: "Escríbenos por WhatsApp y reserva tu cita.",
-                guion: [
-                  "Escena 1 (0–3 s): apertura del salón por la mañana, texto en pantalla",
-                  "Escena 2 (3–10 s): el equipo prepara las estaciones y atiende a una clienta",
-                  "Escena 3 (10–15 s): sonrisa final y llamado a reservar"
-                ],
-                hashtags: "#SalonDeBelleza #TuCiudad #DetrasDeCamaras"
-              }
-            },
-            {
-              id: "p4",
-              day: 7,
-              weekday: "Lunes",
-              title: "Testimonio de una clienta",
-              format: "Historia",
-              network: "Instagram",
-              line: "Testimonios",
-              objective: "Generar confianza",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Compartir la experiencia auténtica de una clienta tras su tratamiento capilar.",
-                titulo: "Lo que nos cuentan después de su cita",
-                copy: "Nada nos alegra más que verte salir tranquila y feliz con tu cabello.",
-                cta: "Toca el botón de WhatsApp y separa tu espacio esta semana.",
-                guion: [
-                  "Historia 1: Foto del resultado con frase textual de la clienta",
-                  "Historia 2: Encuesta rápida '¿Qué servicio te gustaría probar?'",
-                  "Historia 3: Enlace directo a WhatsApp para reservar"
-                ],
-                hashtags: "#TestimonioReal #ClientasFelices #TuCiudad"
-              }
-            },
-            {
-              id: "p5",
-              day: 10,
-              weekday: "Jueves",
-              title: "Transformación de color",
-              format: "Reel",
-              network: "TikTok",
-              line: "Antes y después",
-              objective: "Aumentar reservas",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Transición rápida mostrando cómo logramos un tono luminoso sin maltratar la fibra capilar.",
-                titulo: "Color luminoso y cabello sano al mismo tiempo",
-                copy: "Cada tono se adapta a tu piel y rutina para que luzca natural incluso semanas después.",
-                cta: "Envíanos una foto de tu cabello por WhatsApp y te asesoramos.",
-                guion: [
-                  "Escena 1 (0–3 s): Diagnóstico inicial del tono actual",
-                  "Escena 2 (3–9 s): Aplicación del color y tratamiento protector",
-                  "Escena 3 (9–15 s): Resultado bajo luz natural con CTA"
-                ],
-                hashtags: "#ColoracionCapilar #Balayage #TikTokBelleza #TuCiudad"
-              }
-            },
-            {
-              id: "p6",
-              day: 14,
-              weekday: "Lunes",
-              title: "Cómo lavar tu cabello sin dañarlo",
-              format: "Carrusel",
-              network: "Instagram",
-              line: "Cuidado en casa",
-              objective: "Educar a la audiencia",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Guía paso a paso para lavar el cuero cabelludo sin resecar las puntas.",
-                titulo: "¿Seguro que estás lavando bien tu cabello?",
-                copy: "Pequeños cambios en la ducha evitan el frizz y la resequedad. Desliza para ver los 4 pasos.",
-                cta: "Comenta 'GUÍA' o escríbenos por WhatsApp para recomendarte un tratamiento.",
-                guion: [
-                  "Lámina 1: Pregunta gancho sobre lavado diario",
-                  "Lámina 2: Temperatura del agua y cantidad de shampoo",
-                  "Lámina 3: Masaje suave solo en raíz",
-                  "Lámina 4: Acondicionador de medios a puntas + CTA"
-                ],
-                hashtags: "#CabelloSano #RutinaCapilar #ConsejosDeBelleza"
-              }
-            },
-            {
-              id: "p7",
-              day: 17,
-              weekday: "Jueves",
-              title: "Presentamos al equipo",
-              format: "Reel",
-              network: "Instagram",
-              line: "Detrás de cámaras",
-              objective: "Fortalecer cercanía",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Video breve presentando a las estilistas del salón y qué servicio disfrutan más realizar.",
-                titulo: "Las manos expertas detrás de tu cambio de look",
-                copy: "Queremos que desde antes de llegar sepas quién te va a atender y te sientas como en casa.",
-                cta: "Agenda con tu especialista favorita por WhatsApp.",
-                guion: [
-                  "Escena 1 (0–4 s): Saludo del equipo frente al espejo",
-                  "Escena 2 (4–11 s): Cada estilista dice su nombre y su servicio favorito",
-                  "Escena 3 (11–15 s): Invitación cálida a visitar el salón en tu ciudad"
-                ],
-                hashtags: "#EquipoSalonBrisa #TuCiudad #AtencionPersonalizada"
-              }
-            },
-            {
-              id: "p8",
-              day: 21,
-              weekday: "Lunes",
-              title: "Testimonio: cambio de look",
-              format: "Historia",
-              network: "Instagram",
-              line: "Testimonios",
-              objective: "Generar confianza",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Secuencia de 3 historias con el antes, la opinión de la clienta y los horarios disponibles.",
-                titulo: "Un cambio sutil que ilumina todo el rostro",
-                copy: "Cuando nos dicen 'quedó justo como lo imaginaba', sabemos que valió cada minuto.",
-                cta: "Reserva tu cita de diciembre por WhatsApp.",
-                guion: [
-                  "Historia 1: Antes y después en collage",
-                  "Historia 2: Audio o cita breve de la clienta",
-                  "Historia 3: Sticker de WhatsApp con horarios de la semana"
-                ],
-                hashtags: "#CambioDeLook #Testimonio #SalonDeBelleza"
-              }
-            },
-            {
-              id: "p9",
-              day: 28,
-              weekday: "Lunes",
-              title: "Promoción de fin de año",
-              format: "Historia",
-              network: "Instagram",
-              line: "Promociones",
-              objective: "Convertir reservas",
-              status: "Pendiente",
-              metricsRegistered: false,
-              metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-              content: {
-                idea: "Oferta clara con fecha límite: combo de corte + hidratación profunda para cerrar diciembre.",
-                titulo: "Últimos días de diciembre: combo corte + hidratación",
-                copy: "Regálate un momento para ti antes de que termine el año. Cupos limitados hasta el 31 de diciembre.",
-                cta: "Escríbenos 'COMBO' por WhatsApp y aparta tu horario hoy.",
-                guion: [
-                  "Historia 1: Placa limpia con qué incluye el combo y hasta qué día aplica",
-                  "Historia 2: Foto de resultado de hidratación",
-                  "Historia 3: Botón directo a WhatsApp con pocos cupos"
-                ],
-                hashtags: "#PromocionDiciembre #TuCiudad #CuidadoCapilar"
-              }
-            }
-          ]
-        },
-        {
-          id: "plan-nov-2026",
-          name: "Plan de noviembre 2026",
-          monthLabel: "Noviembre 2026",
-          shortMonth: "nov",
-          year: 2026,
-          startOffset: 6, // Domingo 1 de noviembre 2026
-          daysInMonth: 30,
-          todayDay: null,
-          networks: ["Instagram"],
-          status: "Archivado",
-          posts: [
-            {
-              id: "np1",
-              day: 5,
-              weekday: "Jueves",
-              title: "Bienvenida de noviembre en el salón",
-              format: "Foto",
-              network: "Instagram",
-              line: "Detrás de cámaras",
-              objective: "Mantener presencia",
-              status: "Publicada",
-              metricsRegistered: true,
-              metrics: { reach: 980, interactions: 84, views: 980, newFollowers: 11 },
-              content: {
-                idea: "Foto luminosa del salón listo para iniciar el mes.",
-                titulo: "Empezamos noviembre cuidando tu cabello",
-                copy: "Nuevo mes, misma dedicación en cada cita. Te esperamos en tu ciudad.",
-                cta: "Reserva por WhatsApp.",
-                guion: [
-                  "Foto principal: Espacio ordenado con luz natural",
-                  "Texto breve de bienvenida y horarios de atención"
-                ],
-                hashtags: "#SalonBrisa #TuCiudad #Noviembre"
-              }
-            },
-            {
-              id: "np2",
-              day: 12,
-              weekday: "Jueves",
-              title: "Hidratación profunda paso a paso",
-              format: "Reel",
-              network: "Instagram",
-              line: "Cuidado en casa",
-              objective: "Educar y generar reservas",
-              status: "Publicada",
-              metricsRegistered: true,
-              metrics: { reach: 1650, interactions: 162, views: 2100, newFollowers: 24 },
-              content: {
-                idea: "Mostrar cómo funciona nuestro ritual de hidratación en el salón.",
-                titulo: "Así recuperamos el brillo en una sola sesión",
-                copy: "Si sientes tus puntas secas, este tratamiento devuelve suavidad desde la primera aplicación.",
-                cta: "Agenda tu sesión por WhatsApp.",
-                guion: [
-                  "Escena 1: Cabello antes del ritual",
-                  "Escena 2: Aplicación del tratamiento y masaje",
-                  "Escena 3: Cabello suelto y brillante"
-                ],
-                hashtags: "#HidratacionCapilar #SalonDeBelleza #TuCiudad"
-              }
-            },
-            {
-              id: "np3",
-              day: 19,
-              weekday: "Jueves",
-              title: "Antes y después de iluminación suave",
-              format: "Carrusel",
-              network: "Instagram",
-              line: "Antes y después",
-              objective: "Mostrar resultados",
-              status: "Publicada",
-              metricsRegistered: true,
-              metrics: { reach: 1290, interactions: 115, views: 1290, newFollowers: 14 },
-              content: {
-                idea: "Comparativa clara en carrusel del antes, el proceso y el acabado final.",
-                titulo: "Iluminación sutil sin perder naturalidad",
-                copy: "Ideal si quieres darle luz a tu rostro con bajo mantenimiento.",
-                cta: "Escríbenos para asesorarte.",
-                guion: [
-                  "Lámina 1: Antes",
-                  "Lámina 2: Durante",
-                  "Lámina 3: Resultado final"
-                ],
-                hashtags: "#IluminacionCapilar #AntesYDespues #TuCiudad"
-              }
-            },
-            {
-              id: "np4",
-              day: 26,
-              weekday: "Jueves",
-              title: "Promo cierre de noviembre",
-              format: "Historia",
-              network: "Instagram",
-              line: "Promociones",
-              objective: "Generar citas",
-              status: "Publicada",
-              metricsRegistered: true,
-              metrics: { reach: 740, interactions: 53, views: 740, newFollowers: 8 },
-              content: {
-                idea: "Recordatorio en historias con los últimos turnos disponibles del mes.",
-                titulo: "Últimos cupos de noviembre",
-                copy: "Aprovecha el paquete de corte + cepillado antes del sábado.",
-                cta: "Aparta tu cita por WhatsApp.",
-                guion: [
-                  "Historia única con oferta y enlace a WhatsApp"
-                ],
-                hashtags: "#TuCiudad #Promocion"
-              }
-            }
-          ]
-        }
-      ]
+      activePlanId: "",
+      plans: []
     };
   }
 
+  function resetNewUserWorkspace(userName = "", email = "") {
+    const clean = defaultState();
+    clean.adminData = state.adminData || clean.adminData;
+    clean.ui.darkMode = !!(state.ui && state.ui.darkMode);
+    clean.session.userName = userName || "";
+    clean.session.email = email || "";
+    clean.session.emailVerified = true;
+    clean.session.loggedIn = true;
+    clean.session.role = isAdminEmail(email) ? "admin" : "user";
+    state = clean;
+  }
   function sanitizeLocationData(st) {
     if (!st || typeof st !== "object") return st;
     if (st.business) {
-      if (/v[ií]a a la costa/i.test(st.business.location || "")) st.business.location = "Tu ciudad";
+      if (/v[ií]a a la costa/i.test(st.business.location || "")) st.business.location = "";
       if (/v[ií]a a la costa/i.test(st.business.description || "")) {
-        st.business.description = String(st.business.description).replace(/v[ií]a a la costa/gi, "tu ciudad");
+        st.business.description = String(st.business.description).replace(/v[ií]a a la costa/gi, "tu zona");
+      }
+      if (!st.business.name || !st.business.type) {
+        st.business.profileCompleted = false;
+      } else if (st.business.profileCompleted === undefined) {
+        st.business.profileCompleted = true;
       }
     }
     return st;
@@ -1609,7 +1160,22 @@
   }
 
   function getActivePlan() {
-    return state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+    if (state.plans && state.plans.length) {
+      return state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+    }
+    return {
+      id: "",
+      name: "",
+      monthLabel: "Diciembre 2026",
+      shortMonth: "dic",
+      year: 2026,
+      startOffset: 1,
+      daysInMonth: 31,
+      todayDay: 3,
+      networks: (state.business && state.business.networks) || ["Instagram"],
+      status: "Sin configurar",
+      posts: []
+    };
   }
 
   function getWeekdayName(plan, day) {
@@ -1795,17 +1361,18 @@
 
   function regenerateDiagnosisFromBusiness() {
     const b = state.business;
-    const np = getNicheProfile(b.type);
+    const np = getNicheProfile(b.type || "Salón de belleza");
     const servicesList = b.services ? b.services : np.servicesText;
     const netText = b.networks.length ? b.networks.join(", ") : "Instagram y WhatsApp";
+    const typeLabel = b.type || np.label;
     state.diagnosis.caracteristicas = [
-      `${b.type} con atención cercana`,
+      `${typeLabel} con atención cercana`,
       `Servicios: ${servicesList}`,
-      `Ubicado en ${b.location || "Tu ciudad"}`
+      b.location ? `Ubicado en ${b.location}` : `Atención personalizada de ${typeLabel.toLowerCase()}`
     ];
     state.diagnosis.publico = [
       b.audience || np.audienceText,
-      `Interesados en ${b.type.toLowerCase()}`,
+      `Interesados en ${typeLabel.toLowerCase()}`,
       `Buscan reservar por ${b.bookingChannel || "WhatsApp"}`
     ];
     state.diagnosis.necesidades = [
@@ -1816,7 +1383,7 @@
     state.diagnosis.diferenciadores = [
       `Tono ${b.tones.join(" y ").toLowerCase() || "cercano"} en cada interacción`,
       `Especialidad en ${np.label.toLowerCase()}`,
-      `Ubicación conveniente en ${b.location || "la zona"}`
+      `Canal ágil de reservas por ${b.bookingChannel || "WhatsApp"}`
     ];
     state.diagnosis.oportunidades = [
       np.recommendations[0]?.what || "Transformaciones antes y después",
@@ -1827,9 +1394,10 @@
 
   function applyNicheToWorkspace(overwriteDefaults = true) {
     const b = state.business;
-    const np = getNicheProfile(b.type);
+    const np = getNicheProfile(b.type || "Salón de belleza");
     if (overwriteDefaults || !b.services) b.services = np.servicesText;
     if (overwriteDefaults || !b.audience) b.audience = np.audienceText;
+    if (!b.description) b.description = `${np.label} enfocado en ${np.servicesText.toLowerCase()}.`;
     b.servicesCatalog = np.servicesCatalog.map((s) => ({ ...s }));
     state.thematicLines = np.lines.map((l) => ({
       ...l,
@@ -1839,7 +1407,7 @@
     state.strategy.objetivos = [
       b.monthlyGoal || "Aumentar reservas cada semana",
       `Convertir vistas de ${np.label.toLowerCase()} en citas por ${b.bookingChannel || "WhatsApp"}`,
-      `Posicionar a ${b.name} en ${b.location || "Tu ciudad"}`
+      `Posicionar a ${b.name || "tu marca"} frente a tu público ideal`
     ];
     state.strategy.estrategias = [
       np.recommendations[0]?.what || `Publicar transformaciones de ${np.label.toLowerCase()}`,
@@ -1851,8 +1419,25 @@
       service: l.title,
       stage: l.pilar === "Prueba social" ? "Antes y Después" : l.pilar === "Educativo" ? "Proceso y tips" : "Promoción directa",
       title: l.example || l.ideas?.[0] || l.title,
-      img: getBeautyImageForPost({ title: l.title, line: l.title }, b)
+      img: getBeautyImageForPost({ title: l.title, line: l.title, day: idx + 1 }, b, idx)
     }));
+    if (!state.plans || !state.plans.length) {
+      const firstPlan = {
+        id: "plan-dic-2026",
+        name: "Plan de diciembre 2026",
+        monthLabel: "Diciembre 2026",
+        shortMonth: "dic",
+        year: 2026,
+        startOffset: 1,
+        daysInMonth: 31,
+        todayDay: 3,
+        networks: (b.networks || []).filter((n) => n !== "WhatsApp Business"),
+        status: "Activo",
+        posts: []
+      };
+      state.plans = [firstPlan];
+      state.activePlanId = firstPlan.id;
+    }
     regenerateDiagnosisFromBusiness();
     buildCalendarFromLines(getActivePlan());
   }
@@ -1948,7 +1533,8 @@
       calendario: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
       generador: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>`,
       herramientas: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>`,
-      "mi-negocio": `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
+      "mi-negocio": `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      planes: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
     };
     const inAdminMode = isAdmin && currentRoute === "admin";
     let admTab = state.ui.adminTab || "general";
@@ -1978,7 +1564,7 @@
               <span class="badge-admin" style="margin:0">Admin</span>
             </div>
           ` : `
-            <div class="sub">${escapeHtml(b.sectorLabel || b.type)} · ${escapeHtml(b.location || "Tu ciudad")}</div>
+            <div class="sub">Tu estudio de marketing digital</div>
           `}
         </div>
         <nav>
@@ -2005,7 +1591,7 @@
             <div class="account-popover" role="menu" aria-label="Menú de cuenta">
               ${inAdminMode ? `<button type="button" class="account-pop-item" data-nav="panel">🌸 Ver app como salón</button>` : ""}
               <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Editar perfil</button>
-              <button type="button" class="account-pop-item" data-nav="planes">✨ Cambiar plan (${escapeHtml(displayPlanName(state.subscription))})</button>
+              <button type="button" class="account-pop-item" data-nav="planes">✨ Mi Plan (${escapeHtml(displayPlanName(state.subscription))})</button>
               <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
               ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
               <div class="account-pop-sep"></div>
@@ -2014,10 +1600,10 @@
           ` : ""}
           <button type="button" class="biz-profile-trigger" id="btn-account-menu" aria-expanded="${popOpen ? "true" : "false"}" title="Opciones de cuenta y negocio">
             <span class="biz-profile-main">
-              <span class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : b.name)}</span>
+              <span class="biz-logo">${renderLogoContent(isAdmin ? state.session.userName : (b.name || state.session.userName))}</span>
               <span class="biz-profile-meta">
-                <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || "Salón Brisa"))}</b>
-                <span>Plan ${escapeHtml(displayPlanName(state.subscription))}</span>
+                <b>${escapeHtml(isAdmin ? `${state.session.userName} (Admin)` : (b.name || state.session.userName || "Tu negocio"))}</b>
+                <span>${state.subscription ? `Plan ${escapeHtml(displayPlanName(state.subscription))}` : "Sin plan elegido"}</span>
               </span>
             </span>
             <span class="biz-gear" aria-hidden="true">${gearSvg}</span>
@@ -2036,7 +1622,7 @@
     const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     return `
-      <div class="welcome">
+      <div class="welcome-v2">
         <div class="w-wrap">
           <header class="w-nav">
             <div class="w-brand-group">
@@ -2050,67 +1636,72 @@
             </div>
           </header>
 
-          <section class="w-hero">
-            <div class="w-hero-copy">
-              <h1>Tu agenda de belleza llena, <span class="w-grad">cada semana</span></h1>
-              <p class="lead">Ideas por rubro, guiones listos y Link-in-Bio directo a tu WhatsApp.</p>
+          <section class="w2-hero">
+            <div class="w2-copy">
+              <span class="w2-badge">✨ Diseñado exclusivamente para estética y belleza</span>
+              <h1>Convierte tus redes en <span class="w-grad">clientas reales</span></h1>
+              <p class="lead">Crea la estrategia de tu salón, barbería, estudio de uñas o spa, organiza tu calendario y recibe citas por WhatsApp desde tu Link-in-Bio.</p>
               <div class="w-ctas">
-                <button class="cta" type="button" data-nav="registro">Crear cuenta gratis</button>
+                <button class="cta" type="button" data-nav="registro">Empezar ahora</button>
                 <button class="cta ghost" type="button" data-nav="login">Iniciar sesión</button>
               </div>
-              <div style="margin-top:4px">${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}</div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap">
+                ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
+                <span class="hint">Todo conectado en un solo lugar</span>
+              </div>
             </div>
 
-            <div class="w-mockup">
-              <div class="w-mockup-top">
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="width:10px;height:10px;border-radius:50%;background:#6F4CE0;display:inline-block"></span>
-                  <b>Salón Brisa · Diciembre 2026</b>
+            <div class="w2-collage">
+              <div class="w2-photo-grid">
+                <div class="w2-photo-card">
+                  <img src="assets/salon.jpg" alt="Salón de belleza">
+                  <span class="w2-photo-chip">💇‍♀️ Salón & Color</span>
                 </div>
-                <span class="chip reel">Calendario listo</span>
-              </div>
-              <div class="w-mockup-grid">
-                <div class="w-mini-cal">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
-                    <b style="font-size:13px">Tu semana visual</b>
-                    ${renderSocialIcons(["Instagram", "TikTok"], 16)}
-                  </div>
-                  <div class="w-cal-days">
-                    <div class="w-cal-cell lav"><span>Mar 1</span><b>Reel</b></div>
-                    <div class="w-cal-cell blue"><span>Mié 2</span><b>Carrusel</b></div>
-                    <div class="w-cal-cell pink"><span>Jue 3</span><b>Historia</b></div>
-                    <div class="w-cal-cell"><span>Vie 4</span><b>Libre</b></div>
-                    <div class="w-cal-cell blue"><span>Lun 7</span><b>Tips</b></div>
-                    <div class="w-cal-cell lav"><span>Jue 10</span><b>Antes/D.</b></div>
-                    <div class="w-cal-cell pink"><span>Lun 14</span><b>Promo</b></div>
-                    <div class="w-cal-cell"><span>Jue 17</span><b>Equipo</b></div>
-                  </div>
+                <div class="w2-photo-card">
+                  <img src="assets/nails.jpg" alt="Estudio de uñas">
+                  <span class="w2-photo-chip">💅 Uñas & Spa</span>
                 </div>
-                <div class="w-mini-reel">
-                  <img src="assets/salon.jpg" alt="Ejemplo visual de salón">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
-                    <span class="chip reel">Reel listo</span>
-                    ${renderSocialIcon("Instagram", 16)}
-                  </div>
-                  <b style="font-size:13px;line-height:1.25">Transformación en 15 s</b>
-                  <span class="hint" style="font-size:12px">Guion + copy + CTA directo</span>
+                <div class="w2-photo-card">
+                  <img src="assets/barber-fade.jpg" alt="Barbería moderna">
+                  <span class="w2-photo-chip">💈 Barbería</span>
                 </div>
-                <div class="w-mini-stat">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
-                    <b style="font-size:13px">Resultados</b>
-                    <span class="chip car">+38%</span>
-                  </div>
-                  <div class="w-stat-bars">
-                    <span style="height:38%"></span>
-                    <span class="pk" style="height:56%"></span>
-                    <span style="height:48%"></span>
-                    <span class="hi" style="height:82%"></span>
-                    <span class="pk" style="height:68%"></span>
-                    <span class="hi" style="height:96%"></span>
-                  </div>
-                  <span class="hint" style="font-size:12px">Más citas desde tus redes</span>
+                <div class="w2-photo-card">
+                  <img src="assets/makeup.jpg" alt="Estudio de maquillaje">
+                  <span class="w2-photo-chip">💄 Maquillaje</span>
                 </div>
               </div>
+              <div class="w2-float-pill">
+                <div>
+                  <b>📅 Calendario + Guiones + Link-in-Bio</b>
+                  <span class="hint" style="display:block;font-size:12px">Se adapta a tu negocio desde el minuto uno</span>
+                </div>
+                <span class="chip reel">Listo</span>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="w-sec-head">
+              <div>
+                <h2>Cómo funciona en 3 pasos</h2>
+              </div>
+            </div>
+            <div class="w2-steps-band">
+              <article class="w2-step-card">
+                <div class="w2-step-num">1</div>
+                <h3 style="margin:2px 0 0;font-size:18px">Edita tu perfil</h3>
+                <p class="lead" style="font-size:14px">Indica tu rubro, servicios y cómo reservas citas para conocer tu marca.</p>
+              </article>
+              <article class="w2-step-card">
+                <div class="w2-step-num">2</div>
+                <h3 style="margin:2px 0 0;font-size:18px">Recibe tu plan visual</h3>
+                <p class="lead" style="font-size:14px">Genera automáticamente tus pilares, ideas de publicaciones y guiones cortos.</p>
+              </article>
+              <article class="w2-step-card">
+                <div class="w2-step-num">3</div>
+                <h3 style="margin:2px 0 0;font-size:18px">Publica y agenda citas</h3>
+                <p class="lead" style="font-size:14px">Comparte tu Link-in-Bio en Instagram y TikTok para recibir mensajes en WhatsApp.</p>
+              </article>
             </div>
           </section>
 
@@ -2703,25 +2294,75 @@
   }
 
   function renderPanel() {
+    const b = state.business || {};
+    const userFirst = escapeHtml(state.session.userName || "bienvenida");
+    const isConfigured = !!b.profileCompleted && !!b.name && !!b.type;
+
+    if (!isConfigured) {
+      return `
+        <header class="bt-topbar">
+          <div>
+            <h1 class="bt-greeting">Buenos días, <span>${userFirst}</span> ✨</h1>
+            <p class="lead" style="margin:6px 0 0">Antes de mostrarte ideas o métricas, cuéntanos un poco sobre tu negocio.</p>
+          </div>
+          <div class="bt-topbar-tools">
+            <button type="button" class="cta sm" data-nav="mi-negocio">Editar tu perfil →</button>
+          </div>
+        </header>
+
+        <section class="bt-onboard-hero">
+          <div style="max-width:620px;display:flex;flex-direction:column;gap:8px">
+            <span class="bt-opp-tag" style="align-self:flex-start;margin:0">Paso 1 · Conoce PlanConect</span>
+            <h2>Personaliza tu perfil para activar tu estrategia</h2>
+            <p class="lead" style="font-size:15px">Todavía no conocemos el nombre ni el rubro de tu negocio, así que tu meta está en <b>0 publicaciones</b> y <b>0 reservas</b>. Completa tu perfil y al instante generaremos tu calendario, estrategia e imágenes reales.</p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="cta" data-nav="mi-negocio">Editar tu perfil ahora →</button>
+              <button type="button" class="cta ghost" data-nav="planes">Ver en Mi Plan</button>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3 style="margin:0 0 14px">Conoce cómo usar la plataforma</h3>
+          <div class="w2-steps-band">
+            <article class="w2-step-card">
+              <div class="w2-step-num">1</div>
+              <h3 style="margin:0;font-size:17px">Editar perfil</h3>
+              <p class="hint" style="margin:0">Define si eres salón, barbería, estudio de uñas, spa, pestañas o maquillaje y agrega tu WhatsApp.</p>
+              <button type="button" class="small-link" data-nav="mi-negocio" style="align-self:flex-start;margin-top:auto">Ir a Editar perfil →</button>
+            </article>
+            <article class="w2-step-card">
+              <div class="w2-step-num">2</div>
+              <h3 style="margin:0;font-size:17px">Mi Plan</h3>
+              <p class="hint" style="margin:0">${state.subscription ? `Plan elegido: <b>${escapeHtml(displayPlanName(state.subscription))}</b>.` : "Todavía no has elegido ningún plan. Revisa las opciones y escoge el ideal para tu negocio."}</p>
+              <button type="button" class="small-link" data-nav="planes" style="align-self:flex-start;margin-top:auto">Ir a Mi Plan →</button>
+            </article>
+            <article class="w2-step-card">
+              <div class="w2-step-num">3</div>
+              <h3 style="margin:0;font-size:17px">Herramientas y Calendario</h3>
+              <p class="hint" style="margin:0">Al guardar tu perfil se activan tu meta real (0/15), tu semana de contenido, tu calendario y tu Link-in-Bio.</p>
+              <button type="button" class="small-link" data-nav="herramientas" style="align-self:flex-start;margin-top:auto">Ver Herramientas →</button>
+            </article>
+          </div>
+        </section>
+      `;
+    }
+
     const plan = getActivePlan();
-    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
-    const publishedCount = posts.filter((p) => p.status === "Publicada").length;
+    const posts = (plan.posts || []).slice().sort((a, b2) => a.day - b2.day);
     const pendingToday = posts.filter((p) => p.isToday && p.status !== "Publicada");
     const todayOrNext = pendingToday[0] || posts.find((p) => p.status !== "Publicada") || posts[0];
     const weekPosts = posts.filter((p) => p.day >= (plan.todayDay || 1)).slice(0, 3);
-    const ideasCount = (state.thematicLines || []).reduce((sum, l) => sum + (l.ideas ? l.ideas.length : 3), 0);
-    const bookingsCount = Number(state.business.bookingCount || 8);
-    const engagementRate = "4,8%";
-    const mix = computeStrategyMix(state.business);
-    const opp = getWeeklyOpportunity(state.business);
-    const userFirst = escapeHtml(state.session.userName || "Camila");
+    const bookingsCount = Number(b.bookingCount || 0);
+    const mix = computeStrategyMix(b);
+    const opp = getWeeklyOpportunity(b);
     const donutStyle = `background:conic-gradient(#6F4CE0 0% ${mix.education}%, #E5A6C5 ${mix.education}% ${mix.education + mix.socialProof}%, #F2D8CA ${mix.education + mix.socialProof}% 100%)`;
 
     return `
       <header class="bt-topbar">
         <div>
           <h1 class="bt-greeting">Buenos días, <span>${userFirst}</span> ✨</h1>
-          <p class="lead" style="margin:6px 0 0">Tu estrategia de contenido y nuevas oportunidades, en un solo lugar.</p>
+          <p class="lead" style="margin:6px 0 0">Tu estrategia de contenido y nuevas oportunidades para <b>${escapeHtml(b.name)}</b>.</p>
         </div>
         <div class="bt-topbar-tools">
           <button type="button" class="bt-pill-date" data-nav="calendario" title="Ver calendario editorial">📅 ${escapeHtml(plan.monthLabel)} ⌄</button>
@@ -2729,8 +2370,8 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span class="bt-icon-dot"></span>
           </button>
-          <button type="button" class="bt-icon-btn" data-nav="mi-negocio" title="Perfil de ${escapeHtml(state.business.name)}">
-            <b>${escapeHtml((state.session.userName || "C").charAt(0).toUpperCase())}</b>
+          <button type="button" class="bt-icon-btn" data-nav="mi-negocio" title="Perfil de ${escapeHtml(b.name)}">
+            <b>${escapeHtml((state.session.userName || b.name || "U").charAt(0).toUpperCase())}</b>
           </button>
         </div>
       </header>
@@ -2744,7 +2385,7 @@
           <button type="button" class="cta sm bt-btn-plum" id="btn-add-opp">📅 Añadir al calendario →</button>
         </div>
         <div class="bt-opp-photo">
-          <img src="${opp.img}" alt="${escapeHtml(state.business.type)}">
+          <img src="${opp.img}" alt="${escapeHtml(b.type)}">
         </div>
       </section>
 
@@ -2752,7 +2393,7 @@
         <div class="bt-goal-head">
           <div>
             <b style="font-size:15px;color:#362149">Tu meta de ${escapeHtml(plan.monthLabel.toLowerCase())}: ${bookingsCount} reservas de 15 estimadas</b>
-            <span class="hint" style="display:block;margin-top:2px">¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda.</span>
+            <span class="hint" style="display:block;margin-top:2px">${bookingsCount === 0 ? "Tu contador inicia en 0. Registra tus primeras publicaciones y citas en Vistas y citas." : "¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda."}</span>
           </div>
           <span class="chip reel">${Math.min(100, Math.round((bookingsCount / 15) * 100))}%</span>
         </div>
@@ -2768,8 +2409,8 @@
             <button type="button" class="small-link" data-nav="calendario">Ver calendario →</button>
           </div>
           <div class="bt-week-cards">
-            ${weekPosts.map((p) => {
-              const img = getBeautyImageForPost(p, state.business);
+            ${weekPosts.map((p, idx) => {
+              const img = getBeautyImageForPost(p, b, idx);
               const wf = getPostWorkflowStatus(p);
               return `
                 <article class="bt-post-card" data-open-post="${p.id}">
@@ -2828,26 +2469,26 @@
 
   function renderMiNegocio() {
     const b = state.business;
+    const isCompleted = !!b.profileCompleted && !!b.name && !!b.type;
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Mi negocio</p>
-          <h1>Perfil de ${escapeHtml(b.name)}</h1>
+          <p class="eyebrow">Editar perfil</p>
+          <h1>${isCompleted ? `Perfil de ${escapeHtml(b.name)}` : "Cuéntanos sobre tu negocio"}</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" id="btn-open-wizard">Asistente inicial</button>
-          <button class="cta ghost" type="button" id="btn-adapt-niche">✨ Adaptar generadores a mi rubro</button>
-          <button class="cta" type="button" id="btn-save-business">Guardar cambios</button>
+          ${isCompleted ? `<button class="cta ghost" type="button" id="btn-adapt-niche">✨ Actualizar ideas por rubro</button>` : ""}
+          <button class="cta" type="button" id="btn-save-business">${isCompleted ? "Guardar cambios" : "Guardar perfil y activar panel"}</button>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Actualiza la información de tu marca. El diagnóstico, la estrategia y el generador se adaptan automáticamente.</p>
+      <p class="lead" style="margin-top:-16px">${isCompleted ? "Actualiza tu marca cuando quieras. Tu estrategia, tus imágenes y tu calendario se adaptan automáticamente." : "Llena estos datos básicos para personalizar tu Inicio, tus líneas temáticas y tu calendario."}</p>
       <section class="cols">
         <div class="card" style="display:flex;flex-direction:column;gap:18px">
           <h3>Datos del emprendimiento</h3>
           <div>
-            <b style="font-size:14px">Logo del negocio</b>
+            <b style="font-size:14px">Logo del negocio (opcional)</b>
             <div class="logo-upload" style="margin-top:8px">
-              <div class="logo-preview" id="mn-logo-preview">${renderLogoContent(b.name)}</div>
+              <div class="logo-preview" id="mn-logo-preview">${renderLogoContent(b.name || state.session.userName)}</div>
               <div class="acts">
                 <label class="cta ghost sm" style="cursor:pointer">
                   Subir logo
@@ -2857,11 +2498,11 @@
               </div>
             </div>
           </div>
-          <label>Nombre del negocio
-            <input type="text" id="mn-name" value="${escapeHtml(b.name)}">
+          <label>Nombre del negocio *
+            <input type="text" id="mn-name" placeholder="Ej. Estudio Brisa, Barbería Central, Glow Nails" value="${escapeHtml(b.name)}">
           </label>
           <div>
-            <b style="font-size:14px">Tipo de negocio</b>
+            <b style="font-size:14px">Tipo de negocio *</b>
             <div class="opts" style="margin-top:8px">
               ${BUSINESS_TYPES.map((t) => `
                 <label class="opt ${b.type === t ? "on" : ""}">
@@ -2870,14 +2511,14 @@
               `).join("")}
             </div>
           </div>
-          <label>Descripción del negocio
-            <textarea id="mn-desc">${escapeHtml(b.description)}</textarea>
+          <label>Descripción breve
+            <textarea id="mn-desc" placeholder="¿Qué hace especial a tu negocio?">${escapeHtml(b.description)}</textarea>
           </label>
-          <label>Servicios o productos que ofreces
-            <input type="text" id="mn-services" value="${escapeHtml(b.services)}">
+          <label>Servicios principales que ofreces
+            <input type="text" id="mn-services" placeholder="Ej. Cortes fade, barba, limpieza facial..." value="${escapeHtml(b.services)}">
           </label>
-          <label>Ciudad o zona
-            <input type="text" id="mn-location" value="${escapeHtml(b.location)}">
+          <label>Ciudad o sector (opcional)
+            <input type="text" id="mn-location" placeholder="Ej. Quito, Urdesa, Centro..." value="${escapeHtml(b.location)}">
           </label>
           <div>
             <b style="font-size:14px">Redes donde publicas</b>
@@ -2901,29 +2542,28 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:24px">
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Cuenta y audiencia</h3>
+            <h3>Tu cuenta y reservas</h3>
             <label>Tu nombre
               <input type="text" id="mn-user" value="${escapeHtml(state.session.userName)}">
             </label>
             <label>Correo electrónico
               <input type="email" id="mn-email" value="${escapeHtml(state.session.email)}">
             </label>
-            <label>Público objetivo
-              <input type="text" id="mn-audience" value="${escapeHtml(b.audience)}">
+            <label>¿A quién quieres atraer?
+              <input type="text" id="mn-audience" placeholder="Ej. Hombres jóvenes, clientas de uñas, etc." value="${escapeHtml(b.audience)}">
             </label>
             <label>Canal de reserva principal
-              <input type="text" id="mn-channel" value="${escapeHtml(b.bookingChannel)}">
+              <input type="text" id="mn-channel" placeholder="WhatsApp" value="${escapeHtml(b.bookingChannel || "WhatsApp")}">
             </label>
-            <div class="kv"><span>Plan contratado</span><span><b>${escapeHtml(state.subscription)}</b></span></div>
+            <div class="kv"><span>Plan actual</span><span><b>${escapeHtml(displayPlanName(state.subscription))}</b></span></div>
             <div class="acts">
-              <button class="cta ghost sm" type="button" data-nav="planes">Cambiar plan</button>
-              <button class="cta ghost sm" type="button" id="btn-reset-demo">Restablecer demo</button>
+              <button class="cta ghost sm" type="button" data-nav="planes">Ir a Mi Plan</button>
               <button class="cta ghost sm" type="button" id="btn-mn-logout">Cerrar sesión</button>
             </div>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Vincular tus redes sociales</h3>
-            <p class="hint" style="margin:0">Guarda tus usuarios y enlaces para usarlos en tu vista previa y llamados a la acción.</p>
+            <h3>Vincular tus redes y WhatsApp</h3>
+            <p class="hint" style="margin:0">Estos enlaces alimentan automáticamente tu Link-in-Bio y botones de cita.</p>
             <label>
               <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Usuario o URL de Instagram</span>
               <input type="text" id="mn-ig" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.instagram || "")}">
@@ -3031,6 +2671,18 @@
 
   function renderEstrategia() {
     const b = state.business;
+    if (!b.profileCompleted || !b.name || !b.type) {
+      return `
+        <div class="top"><div><p class="eyebrow">Mi estrategia</p><h1>Primero completa tu perfil</h1></div></div>
+        <section class="bt-onboard-hero">
+          <div style="max-width:600px">
+            <h2>Aún no conocemos tu negocio</h2>
+            <p class="lead">Completa tu perfil con el nombre y rubro de tu emprendimiento para generar tu mezcla recomendada y tus líneas temáticas.</p>
+            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Editar perfil →</button></div>
+          </div>
+        </section>
+      `;
+    }
     const mix = computeStrategyMix(b);
     const trends = getTrendAlertsForBusiness(b);
     const expandedId = state.ui.expandedLineId || null;
@@ -3242,6 +2894,18 @@
 
   function renderCalendario() {
     const plan = getActivePlan();
+    if (!state.business.profileCompleted || !plan.posts.length) {
+      return `
+        <div class="top"><div><p class="eyebrow">Calendario editorial</p><h1>Tu calendario está listo para crearse</h1></div></div>
+        <section class="bt-onboard-hero">
+          <div style="max-width:600px">
+            <h2>Completa tu perfil para generar tus publicaciones</h2>
+            <p class="lead">Aún no tienes publicaciones programadas. Cuéntanos sobre tu negocio en Editar perfil para armar tu calendario mensual personalizado.</p>
+            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Editar perfil →</button></div>
+          </div>
+        </section>
+      `;
+    }
     const filter = state.ui.calendarFilter || "Todas";
     const showFullMonth = !!state.ui.showFullMonthCal;
     const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
@@ -3318,9 +2982,9 @@
 
       ${!showFullMonth ? `
         <section class="bt-week-cal-grid">
-          ${weeklyFiltered.map((p) => {
+          ${weeklyFiltered.map((p, idx) => {
             const wf = getPostWorkflowStatus(p);
-            const img = getBeautyImageForPost(p, state.business);
+            const img = getBeautyImageForPost(p, state.business, idx);
             return `
               <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
                 <div class="bt-post-cover">
@@ -3704,22 +3368,74 @@
     `;
   }
 
+  function renderBioTool() {
+    const b = state.business || {};
+    const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
+    const isCompleted = !!b.profileCompleted && !!b.name;
+    const rawWa = (b.socialLinks?.whatsapp || "").replace(/\D/g, "");
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Herramienta de conversión · Instagram y TikTok</p>
+          <h1>Mi Link-in-Bio</h1>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="cta ghost sm" id="btn-tool-copy-bio">Copiar enlace</button>
+          <button type="button" class="cta sm" data-nav="bio">Abrir vista previa ↗</button>
+        </div>
+      </div>
+
+      <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 6px">Tu enlace único para Instagram y TikTok</h3>
+          <p class="hint" style="margin:0">Pégalo en la biografía de tus redes para que tus clientas vean tus servicios y agenden directo por WhatsApp:</p>
+          <div style="margin-top:10px"><code>${escapeHtml(bioUrl)}</code></div>
+        </div>
+        <div class="acts">
+          <button type="button" class="cta ghost sm" id="btn-tool-copy-bio-2">Copiar link</button>
+          <button type="button" class="cta sm" data-nav="bio">Ver como clienta</button>
+        </div>
+      </section>
+
+      <section class="cols">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <h3>Vista rápida de lo que verán tus clientas</h3>
+          <div class="kv"><span>Nombre en bio</span><span><b>${escapeHtml(b.name || "Aún sin configurar")}</b></span></div>
+          <div class="kv"><span>Rubro</span><span>${escapeHtml(b.type || "Sin elegir")}</span></div>
+          <div class="kv"><span>WhatsApp configurado</span><span>${escapeHtml(rawWa ? `+${rawWa}` : "Pendiente en Editar perfil")}</span></div>
+          <div class="kv"><span>Redes vinculadas</span><span>${renderSocialIcons(b.networks || [], 18)}</span></div>
+          <div style="margin-top:6px">
+            <button type="button" class="cta ghost sm" data-nav="mi-negocio">${isCompleted ? "Editar datos del Link-in-Bio" : "Completar perfil para personalizar →"}</button>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <h3>¿Por qué usarlo?</h3>
+          <p class="hint" style="margin:0">En lugar de perder seguidoras en enlaces genéricos, tu Link-in-Bio muestra tus servicios, tus resultados reales y un botón directo a tu WhatsApp con mensaje prellenado.</p>
+          <div class="kv"><span>Clics registrados en Link-in-Bio</span><span><b>${Number(state.funnel?.linkClicks || 0)}</b></span></div>
+          <div class="kv"><span>Citas iniciadas desde redes</span><span><b>${Number(state.funnel?.whatsappBookings || 0)}</b></span></div>
+        </div>
+      </section>
+    `;
+  }
+
   function renderSeguimiento() {
     const plan = getActivePlan();
-    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
+    const posts = (plan.posts || []).slice().sort((a, b) => a.day - b.day);
     const totalViews = posts.reduce((acc, p) => acc + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0);
-    const funnel = state.funnel || { linkClicks: 64, whatsappBookings: 19 };
-    const linkClicks = Number(funnel.linkClicks || 64);
-    const bookingsGot = Number(funnel.whatsappBookings || state.business.bookingCount || 8);
+    const funnel = state.funnel || { linkClicks: 0, whatsappBookings: 0 };
+    const linkClicks = Number(funnel.linkClicks || 0);
+    const bookingsGot = Number(funnel.whatsappBookings ?? state.business.bookingCount ?? 0);
     const bioUrl = `${window.location.origin}${window.location.pathname}#bio`;
 
-    const chartPosts = posts.slice(0, 6).map((p, idx) => ({
-      label: `${p.day} ${plan.shortMonth}`,
-      views: Number(p.metrics?.views || p.metrics?.reach) || (320 + idx * 95)
-    }));
-    const maxViews = Math.max(100, ...chartPosts.map((c) => c.views));
-    const displayViews = totalViews || chartPosts.reduce((a, c) => a + c.views, 0);
-    const maxFunnel = Math.max(10, displayViews, linkClicks, bookingsGot);
+    const chartPosts = posts.length
+      ? posts.slice(0, 6).map((p) => ({
+          label: `${p.day} ${plan.shortMonth}`,
+          views: Number(p.metrics?.views || p.metrics?.reach) || 0
+        }))
+      : [{ label: "Sin posts", views: 0 }];
+    const maxViews = Math.max(10, ...chartPosts.map((c) => c.views));
+    const maxFunnel = Math.max(10, totalViews, linkClicks, bookingsGot);
 
     return `
       <div class="top">
@@ -3778,18 +3494,18 @@
           </div>
           <div class="bt-vchart-bars">
             <div class="bt-vchart-col">
-              <span class="bt-vchart-val">${displayViews.toLocaleString("es-EC")}</span>
-              <div class="bt-vchart-bar" style="height:${Math.max(24, Math.round((displayViews / maxFunnel) * 100))}%"></div>
+              <span class="bt-vchart-val">${totalViews.toLocaleString("es-EC")}</span>
+              <div class="bt-vchart-bar" style="height:${totalViews > 0 ? Math.max(20, Math.round((totalViews / maxFunnel) * 100)) : 8}%"></div>
               <span class="bt-vchart-lbl">Vistas</span>
             </div>
             <div class="bt-vchart-col">
               <span class="bt-vchart-val">${linkClicks}</span>
-              <div class="bt-vchart-bar rose" style="height:${Math.max(22, Math.round((linkClicks / maxFunnel) * 100))}%"></div>
+              <div class="bt-vchart-bar rose" style="height:${linkClicks > 0 ? Math.max(18, Math.round((linkClicks / maxFunnel) * 100)) : 8}%"></div>
               <span class="bt-vchart-lbl">Link-in-Bio</span>
             </div>
             <div class="bt-vchart-col">
               <span class="bt-vchart-val">${bookingsGot}</span>
-              <div class="bt-vchart-bar" style="height:${Math.max(16, Math.round((bookingsGot / maxFunnel) * 100))}%"></div>
+              <div class="bt-vchart-bar" style="height:${bookingsGot > 0 ? Math.max(16, Math.round((bookingsGot / maxFunnel) * 100)) : 8}%"></div>
               <span class="bt-vchart-lbl">Citas</span>
             </div>
           </div>
@@ -3864,15 +3580,28 @@
   function renderPlanes() {
     const cards = getPlansCatalog();
     const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const hasChosen = !!state.subscription && state.subscription !== "Sin plan";
+    const activeCard = hasChosen ? cards.find((c) => c.id === state.subscription) : null;
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Planes y precios</p>
-          <h1>Elige el plan para tu negocio</h1>
+          <p class="eyebrow">Mi Plan</p>
+          <h1>${hasChosen ? `Plan actual: ${escapeHtml(displayPlanName(state.subscription))}` : "Elige tu plan en PlanConect"}</h1>
         </div>
       </div>
-      <p class="lead" style="margin-top:-16px">Plan activo actual: <b>${escapeHtml(displayPlanName(state.subscription))}</b>.</p>
+
+      <section class="bt-onboard-hero" style="padding:22px 26px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;width:100%">
+          <div>
+            <span class="chip ${hasChosen ? "reel" : "his"}">${hasChosen ? "Suscripción activa" : "Sin plan seleccionado"}</span>
+            <h3 style="margin:8px 0 4px">${hasChosen ? `Tienes activo el plan ${escapeHtml(displayPlanName(state.subscription))} (${activeCard ? activeCard.price + " " + activeCard.period : ""})` : "Todavía no has elegido un plan"}</h3>
+            <p class="hint" style="margin:0">${hasChosen ? "Puedes cambiar o mejorar tu plan en cualquier momento desde las opciones de abajo." : "Como usuario nuevo aún no tienes ningún plan asignado. Selecciona abajo el plan que mejor se adapte a tu negocio."}</p>
+          </div>
+          ${hasChosen && activeCard ? `<span class="chip car">${escapeHtml(activeCard.badge)}</span>` : ""}
+        </div>
+      </section>
+
       <section class="grid4">
         ${cards.map((c) => {
           const isCurrent = state.subscription === c.id;
@@ -4609,13 +4338,13 @@
   }
 
   function renderHerramientas() {
-    const sub = state.ui.toolsSubTab || "activos";
-    if (sub === "historial") return renderHistorial();
+    const sub = (!state.ui.toolsSubTab || state.ui.toolsSubTab === "historial") ? "bio-tool" : state.ui.toolsSubTab;
     const tabs = [
+      { id: "bio-tool", label: "Mi Link-in-Bio" },
       { id: "activos", label: "Almacén visual" },
       { id: "seguimiento", label: "Vistas y citas" }
     ];
-    const subBody = sub === "seguimiento" ? renderSeguimiento() : renderActivos();
+    const subBody = sub === "seguimiento" ? renderSeguimiento() : sub === "activos" ? renderActivos() : renderBioTool();
     return `
       <div class="subtabs">
         ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-tools-subtab="${t.id}">${t.label}</button>`).join("")}
@@ -4631,8 +4360,10 @@
     const app = document.getElementById("app");
     if (currentRoute === "diagnostico" || currentRoute === "lineas") {
       state.ui.strategySubTab = currentRoute;
-    } else if (currentRoute === "activos" || currentRoute === "seguimiento" || currentRoute === "historial") {
+    } else if (currentRoute === "activos" || currentRoute === "seguimiento") {
       state.ui.toolsSubTab = currentRoute;
+    } else if (currentRoute === "historial") {
+      currentRoute = "planes";
     }
     const meta = ROUTE_META[currentRoute] || ROUTE_META.panel;
     document.title = `${meta.title} · PlanConect`;
@@ -4670,7 +4401,7 @@
         case "admin": body = renderAdmin(); break;
         default: body = renderPanel();
       }
-      const showGoPro = currentRoute !== "planes" && currentRoute !== "admin" && state.subscription !== "Premium";
+      const showGoPro = !!state.business?.profileCompleted && currentRoute !== "planes" && currentRoute !== "admin" && state.subscription !== "Premium";
       const fabHtml = showGoPro ? `<button type="button" class="go-pro-fab" id="btn-go-pro" data-nav="planes">✨ Mejorar plan (Go Pro)</button>` : "";
       app.innerHTML = `<div class="shell">${renderSidebar()}<main class="main">${body}</main></div>${fabHtml}`;
     }
@@ -4767,11 +4498,15 @@
     else if (currentRoute === "calendario") bindCalendarioEvents();
     else if (currentRoute === "generador") bindGeneradorEvents();
     else if (currentRoute === "bio") bindBioEvents();
-    else if (currentRoute === "herramientas" || currentRoute === "activos" || currentRoute === "seguimiento" || currentRoute === "historial") {
-      const sub = state.ui.toolsSubTab || "activos";
+    else if (currentRoute === "herramientas" || currentRoute === "activos" || currentRoute === "seguimiento") {
+      const sub = (!state.ui.toolsSubTab || state.ui.toolsSubTab === "historial") ? "bio-tool" : state.ui.toolsSubTab;
       if (sub === "seguimiento") bindSeguimientoEvents();
-      else if (sub === "historial") bindHistorialEvents();
-      else bindActivosEvents();
+      else if (sub === "activos") bindActivosEvents();
+      else {
+        const copyBio = () => copyToClipboard(`${window.location.origin}${window.location.pathname}#bio`, "Enlace Link-in-Bio");
+        document.getElementById("btn-tool-copy-bio")?.addEventListener("click", copyBio);
+        document.getElementById("btn-tool-copy-bio-2")?.addEventListener("click", copyBio);
+      }
     }
     else if (currentRoute === "planes") bindPlanesEvents();
     else if (currentRoute === "admin") bindAdminEvents();
@@ -4815,7 +4550,11 @@
       }
       const cleanEmail = (verifiedUser ? verifiedUser.email : payload.email || "").trim().toLowerCase();
       const cleanName = (verifiedUser ? verifiedUser.name : (payload.name || payload.given_name || "")).trim() || cleanEmail.split("@")[0];
-      state.session.userName = cleanName.split(/\s+/)[0];
+      const firstName = cleanName.split(/\s+/)[0];
+      if (state.session.email && state.session.email !== cleanEmail) {
+        resetNewUserWorkspace(firstName, cleanEmail);
+      }
+      state.session.userName = firstName;
       state.session.email = cleanEmail;
       state.session.emailVerified = true;
       state.session.role = verifiedUser ? verifiedUser.role : (isAdminEmail(cleanEmail) ? "admin" : "user");
@@ -4825,12 +4564,11 @@
       showToast(`Sesión iniciada con Google (${cleanEmail})`);
       if (state.session.role === "admin") {
         navigate("admin");
-      } else if (isRegisterFlow && !loaded) {
-        state.session.onboardingStep = 2;
-        state.session.onboardingDone = false;
-        saveState();
-        navigate("onboarding");
       } else {
+        if (isRegisterFlow && !loaded) {
+          resetNewUserWorkspace(firstName, cleanEmail);
+          saveState();
+        }
         navigate("panel");
       }
     } catch {
@@ -4917,17 +4655,26 @@
         }
       }
 
-      state.session.email = serverAuthUser ? serverAuthUser.email : email;
-      state.session.role = serverAuthUser ? serverAuthUser.role : (isAdminEmail(email) ? "admin" : "user");
-      state.session.password = pass;
+      const prevEmail = state.session.email;
+      const targetRole = serverAuthUser ? serverAuthUser.role : (isAdminEmail(email) ? "admin" : "user");
+      let nextUserName = state.session.userName;
       if (serverAuthUser && serverAuthUser.name) {
-        state.session.userName = serverAuthUser.name.split(/\s+/)[0];
-      } else if (state.session.role === "admin") {
-        state.session.userName = "María José";
-      } else if (!state.session.userName || state.session.userName === "Camila" || state.session.userName === "María José") {
+        nextUserName = serverAuthUser.name.split(/\s+/)[0];
+      } else if (targetRole === "admin") {
+        nextUserName = "María José";
+      } else if (!nextUserName || nextUserName === "Camila" || nextUserName === "María José" || (prevEmail && prevEmail !== email)) {
         const guess = email.split("@")[0].replace(/[._-]+/g, " ");
-        state.session.userName = guess.charAt(0).toUpperCase() + guess.slice(1);
+        nextUserName = guess.charAt(0).toUpperCase() + guess.slice(1);
       }
+
+      if (targetRole !== "admin" && prevEmail && prevEmail !== email) {
+        resetNewUserWorkspace(nextUserName, email);
+      }
+
+      state.session.email = serverAuthUser ? serverAuthUser.email : email;
+      state.session.role = targetRole;
+      state.session.password = pass;
+      state.session.userName = nextUserName;
       if (serverAuthUser && serverAuthUser.subscription) {
         state.subscription = serverAuthUser.subscription;
       }
@@ -4940,7 +4687,7 @@
         showToast("Bienvenida al panel de administración");
         navigate("admin");
       } else {
-        showToast(`Bienvenida de nuevo, ${state.session.userName}`);
+        showToast(`Bienvenida, ${state.session.userName}`);
         navigate("panel");
       }
     });
@@ -5030,11 +4777,12 @@
         showToast(`Correo verificado · Bienvenida administradora`);
         navigate("admin");
       } else {
-        state.session.onboardingStep = 2;
-        state.session.onboardingDone = false;
+        resetNewUserWorkspace(pv.name.split(/\s+/)[0], pv.email);
+        state.session.password = pv.pass || state.session.password;
+        state.session.onboardingDone = true;
         saveState();
-        showToast(`Correo ${pv.email} verificado correctamente`);
-        navigate("onboarding");
+        showToast(`¡Cuenta verificada! Cuéntanos sobre tu negocio en Editar perfil`);
+        navigate("panel");
       }
     });
 
@@ -5553,13 +5301,24 @@
     });
 
     const saveBusinessForm = (forceAdapt = false) => {
-      const prevType = state.business.type;
-      state.business.name = document.getElementById("mn-name").value.trim() || "Mi Estudio";
+      const nameVal = document.getElementById("mn-name").value.trim();
       const checkedType = document.querySelector('input[name="mn-type"]:checked');
-      if (checkedType) state.business.type = checkedType.value;
+      if (!nameVal) {
+        showToast("Escribe el nombre de tu negocio");
+        document.getElementById("mn-name").focus();
+        return;
+      }
+      if (!checkedType) {
+        showToast("Selecciona el tipo de negocio");
+        return;
+      }
+      const wasCompleted = !!state.business.profileCompleted;
+      const prevType = state.business.type;
+      state.business.name = nameVal;
+      state.business.type = checkedType.value;
       state.business.description = document.getElementById("mn-desc").value.trim();
       state.business.services = document.getElementById("mn-services").value.trim();
-      state.business.location = document.getElementById("mn-location").value.trim() || "Tu ciudad";
+      state.business.location = document.getElementById("mn-location").value.trim();
       const nets = Array.from(document.querySelectorAll(".mn-net:checked")).map((c) => c.value);
       if (nets.length) state.business.networks = nets;
       const tones = Array.from(document.querySelectorAll(".mn-tone.on")).map((b) => b.getAttribute("data-tone"));
@@ -5567,60 +5326,39 @@
       state.session.userName = document.getElementById("mn-user").value.trim() || state.session.userName;
       state.session.email = document.getElementById("mn-email").value.trim() || state.session.email;
       state.business.audience = document.getElementById("mn-audience").value.trim();
-      state.business.bookingChannel = document.getElementById("mn-channel").value.trim();
+      state.business.bookingChannel = document.getElementById("mn-channel").value.trim() || "WhatsApp";
       state.business.socialLinks = {
         instagram: document.getElementById("mn-ig")?.value.trim() || "",
         tiktok: document.getElementById("mn-tt")?.value.trim() || "",
         facebook: document.getElementById("mn-fb")?.value.trim() || "",
         whatsapp: document.getElementById("mn-wa")?.value.trim() || ""
       };
+      state.business.profileCompleted = true;
       const changedNiche = state.business.type !== prevType;
-      if (changedNiche || forceAdapt) {
+      if (!wasCompleted || changedNiche || forceAdapt || !state.plans.length) {
         applyNicheToWorkspace(true);
         saveState();
-        showToast(`Generadores adaptados automáticamente a ${state.business.type}`);
+        showToast(`¡Listo! Panel y calendario actualizados para ${state.business.type}`);
       } else {
         regenerateDiagnosisFromBusiness();
         saveState();
         showToast("Cambios de tu negocio guardados");
       }
-      render();
+      if (!wasCompleted) {
+        navigate("panel");
+      } else {
+        render();
+      }
     };
 
     document.getElementById("btn-save-business").addEventListener("click", () => saveBusinessForm(false));
     const adaptBtn = document.getElementById("btn-adapt-niche");
     if (adaptBtn) adaptBtn.addEventListener("click", () => saveBusinessForm(true));
 
-    document.getElementById("btn-open-wizard").addEventListener("click", () => {
-      state.session.onboardingStep = 2;
-      saveState();
-      navigate("onboarding");
-    });
-
     document.getElementById("btn-mn-logout").addEventListener("click", () => {
       state.session.loggedIn = false;
       saveState();
       navigate("login");
-    });
-
-    document.getElementById("btn-reset-demo").addEventListener("click", () => {
-      openModal("Restablecer datos de ejemplo", `
-        <p class="lead">Se restaurará el perfil de Salón Brisa, el calendario de diciembre 2026 y todas las métricas iniciales.</p>
-        <div class="foot" style="margin-top:16px">
-          <button type="button" class="cta ghost sm" id="reset-cancel">Cancelar</button>
-          <button type="button" class="cta sm" id="reset-confirm">Restablecer</button>
-        </div>
-      `, () => {
-        document.getElementById("reset-cancel").onclick = closeModal;
-        document.getElementById("reset-confirm").onclick = () => {
-          state = defaultState();
-          state.session.loggedIn = true;
-          saveState();
-          closeModal();
-          showToast("Datos demo restablecidos");
-          navigate("panel");
-        };
-      });
     });
   }
 
@@ -5733,7 +5471,7 @@
   }
 
   function bindEstrategiaEvents() {
-    document.getElementById("btn-regen-strategy").addEventListener("click", () => {
+    document.getElementById("btn-regen-strategy")?.addEventListener("click", () => {
       const b = state.business;
       state.strategy.objetivos = [
         b.monthlyGoal || "Conseguir nuevos clientes",
@@ -5750,7 +5488,7 @@
       render();
     });
 
-    document.getElementById("btn-strat-gen-cal").addEventListener("click", () => {
+    document.getElementById("btn-strat-gen-cal")?.addEventListener("click", () => {
       buildCalendarFromLines(getActivePlan());
       showToast("Calendario generado según tu estrategia");
       navigate("calendario");
@@ -6214,13 +5952,13 @@
       });
     }
 
-    document.getElementById("btn-cal-regen").addEventListener("click", () => {
+    document.getElementById("btn-cal-regen")?.addEventListener("click", () => {
       buildCalendarFromLines(plan);
       showToast("Calendario regenerado con tus líneas activas");
       render();
     });
 
-    document.getElementById("btn-cal-export").addEventListener("click", () => {
+    document.getElementById("btn-cal-export")?.addEventListener("click", () => {
       openModal(`Exportar · ${plan.name}`, `
         <p class="lead">Descarga tu calendario editorial o compártelo con tu equipo.</p>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
@@ -6778,7 +6516,7 @@
         plan.posts[0].metrics.views = Math.max(0, viewsVal - plan.posts.slice(1).reduce((s, p) => s + (Number(p.metrics?.views || p.metrics?.reach) || 0), 0));
       }
       state.funnel = {
-        linkClicks: Math.max(bookingsVal * 2, Number(state.funnel?.linkClicks || 64)),
+        linkClicks: Math.max(bookingsVal * 2, Number(state.funnel?.linkClicks || 0)),
         whatsappBookings: bookingsVal
       };
       state.business.bookingCount = bookingsVal;
