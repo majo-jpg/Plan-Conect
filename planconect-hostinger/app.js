@@ -1620,67 +1620,155 @@
   function renderBienvenida() {
     const plansCatalog = getPlansCatalog();
     const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const lotusSvg = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20c4.5 0 7.5-3 7.5-7-2.5 0-4.8 1-7.5 3.5C9.3 14 7 13 4.5 13c0 4 3 7 7.5 7z"/><path d="M12 16.5c2.2-2.8 3-6.5 0-11-3 4.5-2.2 8.2 0 11z"/></svg>`;
 
     return `
-      <div class="welcome-v2">
-        <div class="w-wrap">
-          <header class="w-nav">
-            <div class="w-brand-group">
-              <div class="w-logo-mark">P</div>
-              <span class="brand" data-nav="bienvenida">PlanConect</span>
+      <div class="welcome-v3">
+        <div class="w3-wrap">
+          <header class="w3-nav">
+            <div class="w3-brand-wrap" data-nav="bienvenida">
+              <div class="w3-brand-emblem">${lotusSvg}</div>
+              <div class="w3-brand-txt">
+                <b>PlanConect</b>
+                <span>Planifica · Crea · Conecta</span>
+              </div>
             </div>
+            <nav class="w3-nav-links" aria-label="Navegación principal">
+              <button type="button" class="w3-nav-link on" data-w-scroll="w-hero">Inicio</button>
+              <button type="button" class="w3-nav-link" data-w-scroll="w-features">Funcionalidades</button>
+              <button type="button" class="w3-nav-link" data-w-scroll="w-steps">Cómo funciona</button>
+              <button type="button" class="w3-nav-link" data-w-scroll="w-plans">Plan</button>
+            </nav>
             <div class="w-nav-acts">
               ${renderThemeButton("")}
               <button class="cta ghost sm" type="button" data-nav="login">Iniciar sesión</button>
-              <button class="cta sm" type="button" data-nav="registro">Registrarse</button>
+              <button class="cta sm" type="button" data-nav="registro">Crear cuenta →</button>
             </div>
           </header>
 
-          <section class="w2-hero">
-            <div class="w2-copy">
-              <span class="w2-badge">✨ Diseñado exclusivamente para estética y belleza</span>
-              <h1>Convierte tus redes en <span class="w-grad">clientas reales</span></h1>
-              <p class="lead">Crea la estrategia de tu salón, barbería, estudio de uñas o spa, organiza tu calendario y recibe citas por WhatsApp desde tu Link-in-Bio.</p>
+          <section class="w3-hero" id="w-hero">
+            <div class="w3-copy">
+              <span class="w3-pill">✦ Tu aliada en marketing digital</span>
+              <h1>Crea, planifica y haz crecer tu negocio <span class="w3-script">todos los días</span></h1>
+              <p class="lead">PlanConect te ayuda a generar ideas, organizar tu contenido y atraer más clientes con estrategias diseñadas para tu emprendimiento.</p>
               <div class="w-ctas">
-                <button class="cta" type="button" data-nav="registro">Empezar ahora</button>
-                <button class="cta ghost" type="button" data-nav="login">Iniciar sesión</button>
+                <button class="w3-cta-primary" type="button" data-nav="registro">Comienza gratis →</button>
+                <button class="w3-cta-ghost" type="button" data-w-scroll="w-features">▷ Conoce más</button>
               </div>
-              <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:12px;margin-top:2px;flex-wrap:wrap">
                 ${renderSocialIcons(["Instagram", "TikTok", "Facebook", "WhatsApp Business"], 22)}
                 <span class="hint">Todo conectado en un solo lugar</span>
               </div>
             </div>
 
-            <div class="w2-collage">
-              <div class="w2-photo-grid">
-                <div class="w2-photo-card">
-                  <img src="assets/salon.jpg" alt="Salón de belleza">
-                  <span class="w2-photo-chip">💇‍♀️ Salón & Color</span>
-                </div>
-                <div class="w2-photo-card">
-                  <img src="assets/nails.jpg" alt="Estudio de uñas">
-                  <span class="w2-photo-chip">💅 Uñas & Spa</span>
-                </div>
-                <div class="w2-photo-card">
-                  <img src="assets/barber-fade.jpg" alt="Barbería moderna">
-                  <span class="w2-photo-chip">💈 Barbería</span>
-                </div>
-                <div class="w2-photo-card">
-                  <img src="assets/makeup.jpg" alt="Estudio de maquillaje">
-                  <span class="w2-photo-chip">💄 Maquillaje</span>
-                </div>
+            <div class="w3-stage">
+              <div class="w3-stage-glow"></div>
+
+              <div class="w3-float-card w3-fc-tl">
+                <div class="w3-float-ico">✨</div>
+                <b>Ideas con IA</b>
+                <span>por especialidad</span>
               </div>
-              <div class="w2-float-pill">
-                <div>
-                  <b>📅 Calendario + Guiones + Link-in-Bio</b>
-                  <span class="hint" style="display:block;font-size:12px">Se adapta a tu negocio desde el minuto uno</span>
+              <div class="w3-float-card w3-fc-bl">
+                <div class="w3-float-ico">📅</div>
+                <b>Calendario</b>
+                <span>inteligente</span>
+              </div>
+              <div class="w3-float-card w3-fc-tr">
+                <div class="w3-float-ico">🖼️</div>
+                <b>Banco con</b>
+                <span>tus fotos reales</span>
+              </div>
+              <div class="w3-float-card w3-fc-br">
+                <div class="w3-float-ico">📈</div>
+                <b>Analíticas y</b>
+                <span>Link-in-Bio</span>
+              </div>
+
+              <div class="w3-laptop">
+                <div class="w3-lid">
+                  <div class="w3-screen">
+                    <div class="w3-scr-side">
+                      <div class="w3-scr-brand">${lotusSvg}<span>PlanConect</span></div>
+                      <div class="w3-scr-nav">
+                        <span class="on">Inicio</span>
+                        <span>Editar perfil</span>
+                        <span>Calendario</span>
+                        <span>Copilot</span>
+                        <span>Link-in-Bio</span>
+                        <span>Mi Plan</span>
+                      </div>
+                      <div class="w3-scr-foot">Tu negocio crece con PlanConect ♡</div>
+                    </div>
+                    <div class="w3-scr-main">
+                      <div>
+                        <b style="font-size:15px;color:#2B1A42;display:block">¡Hola! 👋</b>
+                        <span style="font-size:10.5px;color:#6E617C">Aquí tienes tu plan de contenido para esta semana ✨</span>
+                      </div>
+                      <div class="w3-scr-kpis">
+                        <div class="w3-scr-kpi"><b>7</b><span>Publicaciones</span></div>
+                        <div class="w3-scr-kpi"><b>+120%</b><span>Alcance</span></div>
+                        <div class="w3-scr-kpi"><b>1.2K</b><span>Clientes</span></div>
+                      </div>
+                      <div class="w3-scr-cal">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                          <b style="font-size:11px;color:#2B1A42">Tu calendario visual</b>
+                          <span style="font-size:9.5px;color:#6F4CE0;font-weight:700">Ver calendario →</span>
+                        </div>
+                        <div class="w3-scr-days">
+                          <div class="w3-scr-day"><b>Lun 8</b><span class="w3-scr-tag">Educativo</span><img src="assets/salon.jpg" alt="Ejemplo 1"></div>
+                          <div class="w3-scr-day"><b>Mar 9</b><span class="w3-scr-tag pk">Proceso</span><img src="assets/barber-fade.jpg" alt="Ejemplo 2"></div>
+                          <div class="w3-scr-day"><b>Mié 10</b><span class="w3-scr-tag bl">Oferta</span><img src="assets/nails.jpg" alt="Ejemplo 3"></div>
+                          <div class="w3-scr-day"><b>Jue 11</b><span class="w3-scr-tag">Tendencia</span><img src="assets/makeup.jpg" alt="Ejemplo 4"></div>
+                          <div class="w3-scr-day"><b>Vie 12</b><span class="w3-scr-tag pk">Testimonio</span><img src="assets/spa.jpg" alt="Ejemplo 5"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <span class="chip reel">Listo</span>
+                <div class="w3-base"></div>
               </div>
             </div>
           </section>
 
-          <section>
+          <section class="w3-strip-row">
+            <div class="w3-strip">
+              <div class="w3-strip-item"><span class="w3-strip-ico">⚡</span><span>Ahorra tiempo con herramientas inteligentes</span></div>
+              <div class="w3-strip-item"><span class="w3-strip-ico">💎</span><span>Mejora tu estrategia de contenido</span></div>
+              <div class="w3-strip-item"><span class="w3-strip-ico">👥</span><span>Atrae más clientes reales</span></div>
+              <div class="w3-strip-item"><span class="w3-strip-ico">📈</span><span>Haz crecer tu negocio</span></div>
+            </div>
+            <div class="w3-hand-badge">Tu negocio,<br>en tus manos ♡</div>
+          </section>
+
+          <section id="w-features">
+            <div class="w-sec-head">
+              <div>
+                <h2>Inspiración visual adaptada a tu rubro</h2>
+                <p class="lead" style="margin:6px 0 0">Personaliza tu perfil para cualquier emprendimiento de servicios o productos visuales.</p>
+              </div>
+            </div>
+            <div class="w3-gallery">
+              <article class="w3-gal-card">
+                <img src="assets/salon.jpg" alt="Estudio creativo">
+                <div class="w3-gal-cap"><span>Estudios y Salones</span><span class="chip reel">Reel</span></div>
+              </article>
+              <article class="w3-gal-card">
+                <img src="assets/barber-fade.jpg" alt="Barberías modernas">
+                <div class="w3-gal-cap"><span>Barberías</span><span class="chip car">Antes/Después</span></div>
+              </article>
+              <article class="w3-gal-card">
+                <img src="assets/nails.jpg" alt="Cuidado y diseño">
+                <div class="w3-gal-cap"><span>Cuidado y Diseño</span><span class="chip his">Carrusel</span></div>
+              </article>
+              <article class="w3-gal-card">
+                <img src="assets/spa.jpg" alt="Bienestar y servicios">
+                <div class="w3-gal-cap"><span>Bienestar y Spa</span><span class="chip reel">Guion 15 s</span></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="w-steps">
             <div class="w-sec-head">
               <div>
                 <h2>Cómo funciona en 3 pasos</h2>
@@ -1690,7 +1778,7 @@
               <article class="w2-step-card">
                 <div class="w2-step-num">1</div>
                 <h3 style="margin:2px 0 0;font-size:18px">Edita tu perfil</h3>
-                <p class="lead" style="font-size:14px">Indica tu rubro, servicios y cómo reservas citas para conocer tu marca.</p>
+                <p class="lead" style="font-size:14px">Indica tu especialidad, servicios y cómo reservas citas para conocer tu marca.</p>
               </article>
               <article class="w2-step-card">
                 <div class="w2-step-num">2</div>
@@ -1708,7 +1796,7 @@
           <section>
             <div class="w-sec-head">
               <div>
-                <h2>Todo lo que tu negocio de belleza necesita</h2>
+                <h2>Todo lo que tu negocio necesita</h2>
               </div>
             </div>
             <div class="grid4" style="margin-top:0">
@@ -1716,8 +1804,8 @@
                 <div class="w-benefit-ico">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
                 </div>
-                <h3 style="margin:0;font-size:18px">Estrategia por rubro</h3>
-                <p class="lead" style="font-size:14px">Peluquería, barbería, uñas, spa o maquillaje adaptados al instante.</p>
+                <h3 style="margin:0;font-size:18px">Estrategia a medida</h3>
+                <p class="lead" style="font-size:14px">Tus pilares, tono y recomendaciones adaptadas a tu tipo de negocio.</p>
               </article>
               <article class="card w-benefit pink">
                 <div class="w-benefit-ico">
@@ -1731,7 +1819,7 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                 </div>
                 <h3 style="margin:0;font-size:18px">Banco visual</h3>
-                <p class="lead" style="font-size:14px">Tus antes y después ordenados con hashtags listos para copiar.</p>
+                <p class="lead" style="font-size:14px">Tus fotos reales ordenadas con hashtags listos para copiar.</p>
               </article>
               <article class="card w-benefit">
                 <div class="w-benefit-ico">
@@ -1743,7 +1831,7 @@
             </div>
           </section>
 
-          <section>
+          <section id="w-plans">
             <div class="w-sec-head">
               <div>
                 <p class="eyebrow">Plan</p>
@@ -4513,6 +4601,13 @@
   }
 
   function bindBienvenidaEvents() {
+    document.querySelectorAll("[data-w-scroll]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-w-scroll");
+        const target = id ? document.getElementById(id) : null;
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
     document.querySelectorAll("[data-inspo-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
         welcomeInspoFilter = btn.getAttribute("data-inspo-cat") || "Todas";
