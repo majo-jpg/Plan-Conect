@@ -765,9 +765,9 @@
   async function requestAiGeneration(post, field = "all") {
     if (state.adminData?.aiControl?.killSwitch) {
       showToast("IA pausada temporalmente por administración (Kill Switch activo)");
-      return false;
+      return { ok: false, usedLiveAi: false };
     }
-    if (!consumePlanQuota(field)) return false;
+    if (!consumePlanQuota(field)) return { ok: false, usedLiveAi: false };
 
     const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
     let usedLiveAi = false;
@@ -779,6 +779,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            mode: "post",
             field,
             email: state.session.email || "",
             business: state.business,
@@ -789,7 +790,7 @@
           const data = await res.json();
           if (data && data.killSwitch) {
             showToast("IA pausada por administración");
-            return false;
+            return { ok: false, usedLiveAi: false };
           }
           if (data && data.usedLiveAi && data.content) {
             usedLiveAi = true;
@@ -831,7 +832,99 @@
     saveState();
     showToast(usedLiveAi ? `✨ Generado con IA (${provider})` : (field === "all" ? "Contenido regenerado por completo" : "Nueva versión generada"));
     render();
-    return true;
+    return { ok: true, usedLiveAi };
+  }
+
+  async function enrichBusinessWorkspaceWithAi({ overwriteDescription = false } = {}) {
+    if (!isPhpBackendHost() || state.adminData?.aiControl?.killSwitch) return false;
+    try {
+      const res = await fetch("api/ai.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "business_plan",
+          email: state.session.email || "",
+          business: state.business
+        })
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || data.killSwitch || !data.usedLiveAi || !data.content) return false;
+
+      const c = data.content;
+      if (c.description && (overwriteDescription || !state.business.description)) {
+        state.business.description = String(c.description);
+      }
+      if (c.diagnosis && typeof c.diagnosis === "object") {
+        ["caracteristicas", "publico", "necesidades", "diferenciadores", "oportunidades"].forEach((k) => {
+          if (Array.isArray(c.diagnosis[k]) && c.diagnosis[k].length) {
+            state.diagnosis[k] = c.diagnosis[k].slice(0, 4).map(String);
+          }
+        });
+      }
+      if (c.strategy && typeof c.strategy === "object") {
+        ["objetivos", "estrategias"].forEach((k) => {
+          if (Array.isArray(c.strategy[k]) && c.strategy[k].length) {
+            state.strategy[k] = c.strategy[k].slice(0, 4).map(String);
+          }
+        });
+      }
+
+      const selectedFormats = state.business.preferredFormats?.length
+        ? state.business.preferredFormats
+        : ["Reel", "Carrusel", "Historia"];
+
+      if (Array.isArray(c.lines) && c.lines.length) {
+        state.thematicLines = c.lines.slice(0, 5).map((l, idx) => ({
+          id: `l_ai_${idx + 1}`,
+          title: String(l.title || `Línea ${idx + 1}`),
+          active: true,
+          pilar: String(l.pilar || "Educativo"),
+          formats: selectedFormats.slice(0, 2),
+          example: String(l.example || l.ideas?.[0] || l.title || ""),
+          frequency: idx < 2 ? "Cada semana" : "Cada 2 semanas",
+          ideas: Array.isArray(l.ideas) && l.ideas.length ? l.ideas.map(String) : [String(l.example || l.title || "Contenido de valor")]
+        }));
+        state.assetsBank = state.thematicLines.slice(0, 3).map((l, idx) => ({
+          id: `ast-ai-${idx + 1}`,
+          service: l.title,
+          stage: l.pilar === "Prueba social" ? "Antes y Después" : l.pilar === "Educativo" ? "Proceso y tips" : "Promoción directa",
+          title: l.example || l.ideas?.[0] || l.title,
+          img: getBeautyImageForPost({ title: l.title, line: l.title, day: idx + 1 }, state.business, idx)
+        }));
+        buildCalendarFromLines(getActivePlan());
+      }
+
+      const plan = getActivePlan();
+      if (plan && Array.isArray(plan.posts) && Array.isArray(c.posts) && c.posts.length) {
+        plan.posts.forEach((p, idx) => {
+          const src = c.posts[idx % c.posts.length];
+          if (!src || typeof src !== "object") return;
+          const ideaText = String(src.idea || src.titulo || p.content.idea || p.title);
+          p.title = ideaText.length > 44 ? ideaText.slice(0, 41) + "..." : ideaText;
+          p.content = {
+            idea: ideaText,
+            titulo: String(src.titulo || p.content.titulo),
+            copy: String(src.copy || p.content.copy),
+            cta: String(src.cta || p.content.cta),
+            guion: Array.isArray(src.guion) && src.guion.length ? src.guion.map(String) : p.content.guion,
+            hashtags: String(src.hashtags || p.content.hashtags)
+          };
+        });
+      }
+
+      const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
+      if (mainAcc) {
+        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + Number(data.tokensUsed || 950);
+      }
+      if (state.adminData?.aiControl) {
+        state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.02).toFixed(2));
+      }
+      saveState();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function downloadCalendarIcs(plan, post) {
@@ -5884,12 +5977,19 @@
         saveState();
         render();
       });
-      document.getElementById("ob-finish").addEventListener("click", () => {
+      document.getElementById("ob-finish").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const prevTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Creando tu plan con IA...";
         applyNicheToWorkspace(false);
         state.session.onboardingDone = true;
         state.session.loggedIn = true;
         saveState();
-        showToast(`¡Perfil y generadores adaptados a ${state.business.type}!`);
+        const aiApplied = await enrichBusinessWorkspaceWithAi({ overwriteDescription: false });
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+        showToast(aiApplied ? "✨ Plan y calendario creados con IA para tu negocio" : `¡Perfil y generadores adaptados a ${getActiveBusinessTypeLabel(state.business)}!`);
         navigate("panel");
       });
     }
@@ -6039,7 +6139,7 @@
       btn.addEventListener("click", () => btn.classList.toggle("on"));
     });
 
-    const saveBusinessForm = (forceAdapt = false) => {
+    const saveBusinessForm = async (forceAdapt = false) => {
       const nameVal = document.getElementById("mn-name").value.trim();
       const checkedType = document.querySelector('input[name="mn-type"]:checked');
       if (!nameVal) {
@@ -6053,6 +6153,10 @@
       }
       const wasCompleted = !!state.business.profileCompleted;
       const prevType = state.business.type;
+      const prevCustomType = state.business.customType || "";
+      const prevServices = state.business.services || "";
+      const prevAudience = state.business.audience || "";
+
       state.business.name = nameVal;
       state.business.slug = slugifyBusiness(nameVal);
       state.business.type = checkedType.value;
@@ -6077,16 +6181,34 @@
         whatsapp: document.getElementById("mn-wa")?.value.trim() || ""
       };
       state.business.profileCompleted = true;
-      const changedNiche = state.business.type !== prevType;
-      if (!wasCompleted || changedNiche || forceAdapt || !state.plans.length) {
-        applyNicheToWorkspace(true);
+
+      const changedNiche =
+        state.business.type !== prevType ||
+        state.business.customType !== prevCustomType;
+      const changedDetails =
+        changedNiche ||
+        state.business.services !== prevServices ||
+        state.business.audience !== prevAudience;
+      const shouldRebuild = !wasCompleted || changedDetails || forceAdapt || !state.plans.length;
+
+      const saveBtn = document.getElementById("btn-save-business");
+      const adaptBtnEl = document.getElementById("btn-adapt-niche");
+      if (saveBtn) { saveBtn.disabled = true; if (shouldRebuild) saveBtn.textContent = "Adaptando plan con IA..."; }
+      if (adaptBtnEl) adaptBtnEl.disabled = true;
+
+      if (shouldRebuild) {
+        applyNicheToWorkspace(forceAdapt || !wasCompleted || changedNiche);
         saveState();
-        showToast(`¡Listo! Panel y calendario actualizados para ${state.business.type}`);
+        const aiApplied = await enrichBusinessWorkspaceWithAi({ overwriteDescription: forceAdapt });
+        showToast(aiApplied
+          ? `✨ Plan y calendario adaptados con IA para ${getActiveBusinessTypeLabel(state.business)}`
+          : `¡Listo! Panel y calendario actualizados para ${getActiveBusinessTypeLabel(state.business)}`);
       } else {
         regenerateDiagnosisFromBusiness();
         saveState();
         showToast("Cambios de tu negocio guardados");
       }
+
       if (!wasCompleted) {
         navigate("panel");
       } else {
@@ -6106,10 +6228,15 @@
   }
 
   function bindDiagnosticoEvents() {
-    document.getElementById("btn-reanalyze").addEventListener("click", () => {
+    document.getElementById("btn-reanalyze").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Analizando con IA...";
       regenerateDiagnosisFromBusiness();
+      const aiApplied = await enrichBusinessWorkspaceWithAi({ overwriteDescription: false });
       saveState();
-      showToast("Diagnóstico actualizado según tu perfil de negocio");
+      showToast(aiApplied ? "✨ Diagnóstico y plan actualizados con IA" : "Diagnóstico actualizado según tu perfil de negocio");
       render();
     });
 
@@ -7056,8 +7183,16 @@
         post.network = net;
         post.format = fmt;
         post.tone = tone;
-        const ok = await requestAiGeneration(post, "all");
-        if (ok && topic) {
+        const prevTxt = copApplyBtn.textContent;
+        copApplyBtn.disabled = true;
+        copApplyBtn.textContent = "Generando con IA...";
+        const aiRes = await requestAiGeneration(post, "all");
+        if (!aiRes || !aiRes.ok) {
+          copApplyBtn.disabled = false;
+          copApplyBtn.textContent = prevTxt;
+          return;
+        }
+        if (!aiRes.usedLiveAi && topic) {
           post.content.titulo = `${topic} — lo que nadie te cuenta`;
           post.content.idea = `${topic} (${tone.toLowerCase()}) orientado a ${obj.toLowerCase()} en ${net}.`;
           saveState();
@@ -7066,8 +7201,16 @@
       });
     }
 
-    document.getElementById("btn-gen-regen-all").addEventListener("click", async () => {
-      await requestAiGeneration(post, "all");
+    document.getElementById("btn-gen-regen-all").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Generando con IA...";
+      const aiRes = await requestAiGeneration(post, "all");
+      if (!aiRes || !aiRes.ok) {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
     });
 
     document.getElementById("btn-gen-save-cal").addEventListener("click", () => {
@@ -7128,7 +7271,14 @@
     document.querySelectorAll("[data-gen-regen]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const field = btn.getAttribute("data-gen-regen");
-        await requestAiGeneration(post, field);
+        const prevTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "IA...";
+        const aiRes = await requestAiGeneration(post, field);
+        if (!aiRes || !aiRes.ok) {
+          btn.disabled = false;
+          btn.textContent = prevTxt;
+        }
       });
     });
 

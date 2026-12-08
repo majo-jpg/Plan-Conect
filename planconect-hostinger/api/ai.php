@@ -8,6 +8,7 @@ if ($method !== 'POST') {
 
 $body = pc_read_body();
 $cfg = pc_load_config() ?: [];
+$mode = (string)($body['mode'] ?? 'post');
 $field = (string)($body['field'] ?? 'all');
 $biz = is_array($body['business'] ?? null) ? $body['business'] : [];
 $post = is_array($body['post'] ?? null) ? $body['post'] : [];
@@ -40,21 +41,60 @@ $bizName = trim((string)($biz['name'] ?? 'Mi negocio'));
 $bizType = trim((string)(($biz['type'] === 'Otro emprendimiento' && !empty($biz['customType'])) ? $biz['customType'] : ($biz['type'] ?? 'Emprendimiento')));
 $services = trim((string)($biz['services'] ?? 'Servicios profesionales'));
 $location = trim((string)($biz['location'] ?? ''));
-$tones = is_array($biz['tones'] ?? null) ? implode(', ', $biz['tones']) : 'Cercano y profesional';
+$audience = trim((string)($biz['audience'] ?? 'Público general interesado en el servicio'));
+$tones = is_array($biz['tones'] ?? null) && count($biz['tones']) ? implode(', ', $biz['tones']) : 'Cercano y profesional';
+$networks = is_array($biz['networks'] ?? null) && count($biz['networks']) ? implode(', ', $biz['networks']) : 'Instagram, TikTok';
+$formats = is_array($biz['preferredFormats'] ?? null) && count($biz['preferredFormats']) ? implode(', ', $biz['preferredFormats']) : 'Reel, Carrusel, Historia';
 $channel = trim((string)($biz['bookingChannel'] ?? 'WhatsApp'));
 $goal = trim((string)($biz['monthlyGoal'] ?? 'Atraer clientes'));
 
-$topic = trim((string)($post['title'] ?? 'Publicación destacada'));
-$network = trim((string)($post['network'] ?? 'Instagram'));
-$format = trim((string)($post['format'] ?? 'Reel'));
-$objective = trim((string)($post['objective'] ?? 'Mostrar resultados reales'));
+if ($mode === 'business_plan') {
+  $prompt = "Eres un estratega de marketing digital para emprendimientos en Latinoamérica.\n"
+    . "Crea un plan estratégico y contenido 100% adaptado a este negocio específico:\n"
+    . "Nombre: {$bizName} | Rubro/Giro: {$bizType} | Servicios/Productos: {$services}"
+    . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
+    . "Público objetivo: {$audience} | Tono: {$tones} | Redes: {$networks} | Formatos: {$formats} | Canal de contacto/reservas: {$channel} | Meta mensual: {$goal}.\n"
+    . "IMPORTANTE: Adapta cada línea temática, diagnóstico y publicación al giro real \"{$bizType}\" y a sus servicios \"{$services}\" (no uses ejemplos de belleza si el rubro es otro).\n"
+    . "Responde ÚNICAMENTE un JSON válido sin markdown con esta estructura exacta:\n"
+    . "{\n"
+    . "  \"description\": \"descripción corta y atractiva del negocio (1-2 frases)\",\n"
+    . "  \"diagnosis\": {\n"
+    . "    \"caracteristicas\": [\"punto 1\", \"punto 2\", \"punto 3\"],\n"
+    . "    \"publico\": [\"punto 1\", \"punto 2\", \"punto 3\"],\n"
+    . "    \"necesidades\": [\"punto 1\", \"punto 2\", \"punto 3\"],\n"
+    . "    \"diferenciadores\": [\"punto 1\", \"punto 2\", \"punto 3\"],\n"
+    . "    \"oportunidades\": [\"punto 1\", \"punto 2\", \"punto 3\"]\n"
+    . "  },\n"
+    . "  \"strategy\": {\n"
+    . "    \"objetivos\": [\"objetivo 1\", \"objetivo 2\", \"objetivo 3\"],\n"
+    . "    \"estrategias\": [\"estrategia 1\", \"estrategia 2\", \"estrategia 3\"]\n"
+    . "  },\n"
+    . "  \"lines\": [\n"
+    . "    {\"title\": \"Nombre corto del pilar\", \"pilar\": \"Prueba social\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"Nombre corto del pilar 2\", \"pilar\": \"Educativo\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"Nombre corto del pilar 3\", \"pilar\": \"Comercial\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"Nombre corto del pilar 4\", \"pilar\": \"Entretenimiento\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]}\n"
+    . "  ],\n"
+    . "  \"posts\": [\n"
+    . "    {\"idea\": \"tema específico\", \"titulo\": \"gancho corto max 12 palabras\", \"copy\": \"caption atractivo de 2 líneas en español\", \"cta\": \"llamado a la acción hacia {$channel}\", \"guion\": [\"Escena 1 (0-3 s): ...\", \"Escena 2 (3-12 s): ...\", \"Escena 3 (12-18 s): ...\"], \"hashtags\": \"#tag1 #tag2 #tag3 #tag4\"}\n"
+    . "  ]\n"
+    . "}\n"
+    . "Incluye exactamente 4 elementos en \"lines\" y 6 publicaciones variadas en \"posts\".";
+  $maxTokens = 2600;
+} else {
+  $topic = trim((string)($post['title'] ?? 'Publicación destacada'));
+  $network = trim((string)($post['network'] ?? 'Instagram'));
+  $format = trim((string)($post['format'] ?? 'Reel'));
+  $objective = trim((string)($post['objective'] ?? 'Mostrar resultados reales'));
 
-$prompt = "Eres un estratega de marketing digital para emprendimientos.\n"
-  . "Negocio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
-  . "Tono: {$tones} | Canal de reserva: {$channel} | Meta: {$goal}\n"
-  . "Publicación: Tema=\"{$topic}\", Red={$network}, Formato={$format}, Objetivo=\"{$objective}\", Campo solicitado=\"{$field}\".\n"
-  . "Responde ÚNICAMENTE un JSON válido sin markdown con las claves exactas:\n"
-  . "{\"idea\":\"...\",\"titulo\":\"gancho corto max 12 palabras\",\"copy\":\"caption atractivo de 2-3 líneas en español\",\"cta\":\"llamado a la acción hacia {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-15 s): ...\",\"Escena 3 (15-20 s): ...\"],\"hashtags\":\"4 hashtags relevantes sin comas\"}";
+  $prompt = "Eres un estratega de marketing digital para emprendimientos.\n"
+    . "Negocio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
+    . "Tono: {$tones} | Canal de reserva: {$channel} | Meta: {$goal}\n"
+    . "Publicación: Tema=\"{$topic}\", Red={$network}, Formato={$format}, Objetivo=\"{$objective}\", Campo solicitado=\"{$field}\".\n"
+    . "Responde ÚNICAMENTE un JSON válido sin markdown con las claves exactas:\n"
+    . "{\"idea\":\"...\",\"titulo\":\"gancho corto max 12 palabras\",\"copy\":\"caption atractivo de 2-3 líneas en español\",\"cta\":\"llamado a la acción hacia {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-15 s): ...\",\"Escena 3 (15-20 s): ...\"],\"hashtags\":\"4 hashtags relevantes sin comas\"}";
+  $maxTokens = 1100;
+}
 
 function pc_http_post_json(string $url, array $headers, array $payload): ?array {
   if (!function_exists('curl_init')) return null;
@@ -62,7 +102,7 @@ function pc_http_post_json(string $url, array $headers, array $payload): ?array 
   curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST           => true,
-    CURLOPT_TIMEOUT        => 22,
+    CURLOPT_TIMEOUT        => 28,
     CURLOPT_HTTPHEADER     => $headers,
     CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE)
   ]);
@@ -92,7 +132,11 @@ if ($geminiKey !== '') {
       'x-goog-api-key: ' . $geminiKey
     ], [
       'contents' => [['parts' => [['text' => $prompt]]]],
-      'generationConfig' => ['temperature' => 0.85, 'responseMimeType' => 'application/json']
+      'generationConfig' => [
+        'temperature' => 0.85,
+        'maxOutputTokens' => $maxTokens,
+        'responseMimeType' => 'application/json'
+      ]
     ]);
     if ($res && !empty($res['candidates'][0]['content']['parts'][0]['text'])) {
       $parsed = pc_extract_json_block((string)$res['candidates'][0]['content']['parts'][0]['text']);
@@ -103,6 +147,7 @@ if ($geminiKey !== '') {
           'usedLiveAi' => true,
           'provider'   => 'Gemini',
           'model'      => $modelName,
+          'mode'       => $mode,
           'tokensUsed' => $tokens,
           'content'    => $parsed
         ]);
