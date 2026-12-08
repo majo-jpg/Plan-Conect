@@ -84,22 +84,29 @@ function pc_extract_json_block(string $rawText): ?array {
 }
 
 if ($geminiKey !== '') {
-  $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . urlencode($geminiKey);
-  $res = pc_http_post_json($url, ['Content-Type: application/json'], [
-    'contents' => [['parts' => [['text' => $prompt]]]],
-    'generationConfig' => ['temperature' => 0.85, 'responseMimeType' => 'application/json']
-  ]);
-  if ($res && !empty($res['candidates'][0]['content']['parts'][0]['text'])) {
-    $parsed = pc_extract_json_block((string)$res['candidates'][0]['content']['parts'][0]['text']);
-    if ($parsed) {
-      $tokens = (int)($res['usageMetadata']['totalTokenCount'] ?? 450);
-      pc_json([
-        'ok'         => true,
-        'usedLiveAi' => true,
-        'provider'   => 'Gemini',
-        'tokensUsed' => $tokens,
-        'content'    => $parsed
-      ]);
+  $models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
+  foreach ($models as $modelName) {
+    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelName) . ':generateContent';
+    $res = pc_http_post_json($url, [
+      'Content-Type: application/json',
+      'x-goog-api-key: ' . $geminiKey
+    ], [
+      'contents' => [['parts' => [['text' => $prompt]]]],
+      'generationConfig' => ['temperature' => 0.85, 'responseMimeType' => 'application/json']
+    ]);
+    if ($res && !empty($res['candidates'][0]['content']['parts'][0]['text'])) {
+      $parsed = pc_extract_json_block((string)$res['candidates'][0]['content']['parts'][0]['text']);
+      if ($parsed) {
+        $tokens = (int)($res['usageMetadata']['totalTokenCount'] ?? 450);
+        pc_json([
+          'ok'         => true,
+          'usedLiveAi' => true,
+          'provider'   => 'Gemini',
+          'model'      => $modelName,
+          'tokensUsed' => $tokens,
+          'content'    => $parsed
+        ]);
+      }
     }
   }
 }
