@@ -102,7 +102,8 @@ function pc_http_post_json(string $url, array $headers, array $payload): ?array 
   curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST           => true,
-    CURLOPT_TIMEOUT        => 14,
+    CURLOPT_CONNECTTIMEOUT => 4,
+    CURLOPT_TIMEOUT        => 10,
     CURLOPT_HTTPHEADER     => $headers,
     CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE)
   ]);
@@ -124,20 +125,29 @@ function pc_extract_json_block(string $rawText): ?array {
 }
 
 if ($geminiKey !== '') {
-  $models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
-  foreach ($models as $modelName) {
+  $models = [
+    ['name' => 'gemini-3.1-flash-lite', 'noThink' => true],
+    ['name' => 'gemini-3.5-flash', 'noThink' => true],
+    ['name' => 'gemini-3.5-flash-lite', 'noThink' => false],
+    ['name' => 'gemini-flash-lite-latest', 'noThink' => false]
+  ];
+  foreach ($models as $mCfg) {
+    $modelName = $mCfg['name'];
     $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelName) . ':generateContent';
+    $genConfig = [
+      'temperature' => 0.85,
+      'maxOutputTokens' => $maxTokens,
+      'responseMimeType' => 'application/json'
+    ];
+    if (!empty($mCfg['noThink'])) {
+      $genConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+    }
     $res = pc_http_post_json($url, [
       'Content-Type: application/json',
       'x-goog-api-key: ' . $geminiKey
     ], [
       'contents' => [['parts' => [['text' => $prompt]]]],
-      'generationConfig' => [
-        'temperature' => 0.85,
-        'maxOutputTokens' => $maxTokens,
-        'responseMimeType' => 'application/json',
-        'thinkingConfig' => ['thinkingBudget' => 0]
-      ]
+      'generationConfig' => $genConfig
     ]);
     if ($res && !empty($res['candidates'][0]['content']['parts'][0]['text'])) {
       $parsed = pc_extract_json_block((string)$res['candidates'][0]['content']['parts'][0]['text']);
