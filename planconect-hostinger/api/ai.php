@@ -70,17 +70,17 @@ if ($mode === 'business_plan') {
     . "    \"estrategias\": [\"estrategia 1\", \"estrategia 2\", \"estrategia 3\"]\n"
     . "  },\n"
     . "  \"lines\": [\n"
-    . "    {\"title\": \"Nombre corto del pilar\", \"pilar\": \"Prueba social\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
-    . "    {\"title\": \"Nombre corto del pilar 2\", \"pilar\": \"Educativo\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
-    . "    {\"title\": \"Nombre corto del pilar 3\", \"pilar\": \"Comercial\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
-    . "    {\"title\": \"Nombre corto del pilar 4\", \"pilar\": \"Entretenimiento\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]}\n"
+    . "    {\"title\": \"<título creativo específico para prueba social del rubro>\", \"pilar\": \"Prueba social\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"<título creativo específico educativo del rubro>\", \"pilar\": \"Educativo\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"<título creativo específico comercial del rubro>\", \"pilar\": \"Comercial\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"<título creativo específico cercano o detrás de cámaras>\", \"pilar\": \"Entretenimiento\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]}\n"
     . "  ],\n"
     . "  \"posts\": [\n"
     . "    {\"idea\": \"tema específico\", \"titulo\": \"gancho corto max 12 palabras\", \"copy\": \"caption atractivo de 2 líneas en español\", \"cta\": \"llamado a la acción hacia {$channel}\", \"guion\": [\"Escena 1 (0-3 s): ...\", \"Escena 2 (3-12 s): ...\", \"Escena 3 (12-18 s): ...\"], \"hashtags\": \"#tag1 #tag2 #tag3 #tag4\"}\n"
     . "  ]\n"
     . "}\n"
-    . "Incluye exactamente 4 elementos en \"lines\" y 6 publicaciones variadas en \"posts\".";
-  $maxTokens = 2600;
+    . "Incluye exactamente 4 elementos en \"lines\" (con títulos reales del negocio, nunca genéricos) y 4 a 6 publicaciones variadas en \"posts\".";
+  $maxTokens = 4096;
 } else {
   $topic = trim((string)($post['title'] ?? 'Publicación destacada'));
   $network = trim((string)($post['network'] ?? 'Instagram'));
@@ -93,7 +93,7 @@ if ($mode === 'business_plan') {
     . "Publicación: Tema=\"{$topic}\", Red={$network}, Formato={$format}, Objetivo=\"{$objective}\", Campo solicitado=\"{$field}\".\n"
     . "Responde ÚNICAMENTE un JSON válido sin markdown con las claves exactas:\n"
     . "{\"idea\":\"...\",\"titulo\":\"gancho corto max 12 palabras\",\"copy\":\"caption atractivo de 2-3 líneas en español\",\"cta\":\"llamado a la acción hacia {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-15 s): ...\",\"Escena 3 (15-20 s): ...\"],\"hashtags\":\"4 hashtags relevantes sin comas\"}";
-  $maxTokens = 1100;
+  $maxTokens = 1600;
 }
 
 function pc_http_post_json(string $url, array $headers, array $payload): ?array {
@@ -102,7 +102,7 @@ function pc_http_post_json(string $url, array $headers, array $payload): ?array 
   curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST           => true,
-    CURLOPT_TIMEOUT        => 28,
+    CURLOPT_TIMEOUT        => 14,
     CURLOPT_HTTPHEADER     => $headers,
     CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE)
   ]);
@@ -124,7 +124,7 @@ function pc_extract_json_block(string $rawText): ?array {
 }
 
 if ($geminiKey !== '') {
-  $models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
+  $models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
   foreach ($models as $modelName) {
     $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelName) . ':generateContent';
     $res = pc_http_post_json($url, [
@@ -135,7 +135,8 @@ if ($geminiKey !== '') {
       'generationConfig' => [
         'temperature' => 0.85,
         'maxOutputTokens' => $maxTokens,
-        'responseMimeType' => 'application/json'
+        'responseMimeType' => 'application/json',
+        'thinkingConfig' => ['thinkingBudget' => 0]
       ]
     ]);
     if ($res && !empty($res['candidates'][0]['content']['parts'][0]['text'])) {
