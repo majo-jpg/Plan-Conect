@@ -102,6 +102,7 @@ function pc_http_post_json(string $url, array $headers, array $payload): ?array 
   curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST           => true,
+    CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
     CURLOPT_CONNECTTIMEOUT => 4,
     CURLOPT_TIMEOUT        => 10,
     CURLOPT_HTTPHEADER     => $headers,
