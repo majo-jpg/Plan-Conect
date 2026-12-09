@@ -15,14 +15,20 @@ $post = is_array($body['post'] ?? null) ? $body['post'] : [];
 
 $err = null;
 $pdo = pc_get_pdo($err);
+$systemInstructions = '';
 if ($pdo) {
   try {
     $stmt = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'ai_control' LIMIT 1");
     $jsonVal = $stmt->fetchColumn();
     if ($jsonVal) {
       $aiCfg = json_decode($jsonVal, true);
-      if (is_array($aiCfg) && !empty($aiCfg['killSwitch'])) {
-        pc_json(['ok' => false, 'killSwitch' => true, 'fallback' => true, 'error' => 'IA pausada por administración']);
+      if (is_array($aiCfg)) {
+        if (!empty($aiCfg['killSwitch'])) {
+          pc_json(['ok' => false, 'killSwitch' => true, 'fallback' => true, 'error' => 'IA pausada por administración']);
+        }
+        if (!empty($aiCfg['systemInstructions'])) {
+          $systemInstructions = trim((string)$aiCfg['systemInstructions']);
+        }
       }
     }
   } catch (Throwable $e) {
@@ -48,8 +54,13 @@ $formats = is_array($biz['preferredFormats'] ?? null) && count($biz['preferredFo
 $channel = trim((string)($biz['bookingChannel'] ?? 'WhatsApp'));
 $goal = trim((string)($biz['monthlyGoal'] ?? 'Atraer clientes'));
 
+$adminInstrBlock = $systemInstructions !== ''
+  ? "Directriz general del administrador de PlanConect: {$systemInstructions}\n"
+  : "";
+
 if ($mode === 'business_plan') {
   $prompt = "Eres un estratega de marketing digital para emprendimientos en Latinoamérica.\n"
+    . $adminInstrBlock
     . "Crea un plan estratégico y contenido 100% adaptado a este negocio específico:\n"
     . "Nombre: {$bizName} | Rubro/Giro: {$bizType} | Servicios/Productos: {$services}"
     . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
@@ -88,6 +99,7 @@ if ($mode === 'business_plan') {
   $objective = trim((string)($post['objective'] ?? 'Mostrar resultados reales'));
 
   $prompt = "Eres un estratega de marketing digital para emprendimientos.\n"
+    . $adminInstrBlock
     . "Negocio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
     . "Tono: {$tones} | Canal de reserva: {$channel} | Meta: {$goal}\n"
     . "Publicación: Tema=\"{$topic}\", Red={$network}, Formato={$format}, Objetivo=\"{$objective}\", Campo solicitado=\"{$field}\".\n"

@@ -106,12 +106,17 @@ if ($action === 'login') {
   }
 
   $cleanEmail = strtolower($email);
-  $stmt = $pdo->prepare('SELECT id, name, email, password_hash, role, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
+  $stmt = $pdo->prepare('SELECT id, name, email, password_hash, role, status, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
   $stmt->execute([':email' => $cleanEmail]);
   $user = $stmt->fetch();
 
   if (!$user) {
     pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No existe una cuenta con ese correo. Crea tu cuenta primero.'], 401);
+  }
+
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : $user['role'];
+  if ($role !== 'admin' && in_array($user['status'] ?? 'Activo', ['Suspendido', 'Inactivo'], true)) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Tu cuenta ha sido ' . strtolower($user['status']) . '. Comunícate con soporte de PlanConect.'], 403);
   }
 
   if (empty($user['password_hash'])) {
@@ -126,8 +131,6 @@ if ($action === 'login') {
   if (!password_verify($pass, $user['password_hash'])) {
     pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Contraseña incorrecta'], 401);
   }
-
-  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : $user['role'];
 
   pc_json([
     'ok'          => true,

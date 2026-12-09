@@ -31,12 +31,13 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   $accounts = [];
   $accStmt = $pdo->query("
     SELECT u.id, u.name AS owner, u.email, u.subscription_plan AS plan, u.status, u.renewal_date AS renewalDate,
+           DATE_FORMAT(u.created_at, '%d %b %Y') AS registeredAt,
            COALESCE(b.name, CONCAT('Negocio de ', u.name)) AS businessName,
            COALESCE(b.type, 'Salón de belleza') AS type
     FROM users u
     LEFT JOIN businesses b ON b.user_id = u.id
     WHERE u.role = 'user'
-    ORDER BY u.id ASC
+    ORDER BY u.id DESC
   ");
   foreach ($accStmt->fetchAll() as $row) {
     $accounts[] = [
@@ -47,7 +48,8 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
       'type'         => $row['type'],
       'plan'         => $row['plan'],
       'status'       => $row['status'],
-      'renewalDate'  => $row['renewalDate']
+      'renewalDate'  => $row['renewalDate'],
+      'registeredAt' => $row['registeredAt'] ?: '—'
     ];
   }
 
@@ -74,14 +76,35 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     $changes[] = $row;
   }
 
+  $totalPlansDb = 0;
+  $totalPostsDb = 0;
+  try {
+    $totalPlansDb = (int)$pdo->query('SELECT COUNT(*) FROM plans')->fetchColumn();
+    $totalPostsDb = (int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn();
+  } catch (Throwable $e) {}
+
   $bundle = [
-    'accounts'    => $accounts,
-    'payments'    => $payments,
-    'planChanges' => $changes
+    'accounts'      => $accounts,
+    'payments'      => $payments,
+    'planChanges'   => $changes,
+    'platformStats' => [
+      'totalPlans' => $totalPlansDb,
+      'totalPosts' => $totalPostsDb
+    ]
   ];
   if (isset($settings['plan_prices']))     $bundle['planPrices']     = $settings['plan_prices'];
   if (isset($settings['payment_methods'])) $bundle['paymentMethods'] = $settings['payment_methods'];
   if (isset($settings['integrations']))    $bundle['integrations']   = $settings['integrations'];
+  if (isset($settings['ai_control']) && is_array($settings['ai_control'])) {
+    $bundle['aiControl'] = $settings['ai_control'];
+  }
+  if (isset($settings['admin_config']) && is_array($settings['admin_config'])) {
+    foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
+      if (isset($settings['admin_config'][$k])) {
+        $bundle[$k] = $settings['admin_config'][$k];
+      }
+    }
+  }
   return $bundle;
 }
 
@@ -453,6 +476,17 @@ if ($method === 'POST') {
       }
       if (isset($adm['integrations'])) {
         $setStmt->execute([':k' => 'integrations', ':v' => json_encode($adm['integrations'], JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['aiControl'])) {
+        $setStmt->execute([':k' => 'ai_control', ':v' => json_encode($adm['aiControl'], JSON_UNESCAPED_UNICODE)]);
+      }
+      $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
+      $admCfgPayload = [];
+      foreach ($admCfgKeys as $k) {
+        if (isset($adm[$k])) $admCfgPayload[$k] = $adm[$k];
+      }
+      if (!empty($admCfgPayload)) {
+        $setStmt->execute([':k' => 'admin_config', ':v' => json_encode($admCfgPayload, JSON_UNESCAPED_UNICODE)]);
       }
 
       if (is_array($adm['accounts'] ?? null)) {

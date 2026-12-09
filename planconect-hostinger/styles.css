@@ -4191,3 +4191,131 @@ body.dark .val-star.on {
     break-inside: avoid;
   }
 }
+
+/* ==================== ADMIN CONSOLE THEME ==================== */
+.shell-admin .side {
+  background: linear-gradient(180deg, #1E1930 0%, #26203C 100%);
+  border-right: 1px solid #352D52;
+  color: #EAE4FA;
+}
+.shell-admin .side .brand {
+  color: #FFFFFF;
+}
+.shell-admin .side .brand-emblem {
+  background: rgba(139, 108, 240, 0.24);
+  color: #DCD2FA;
+}
+.shell-admin .side-role-sep {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #DCD2FA;
+}
+.shell-admin .side nav a {
+  color: #CFC7E8;
+  font-size: 14.5px;
+}
+.shell-admin .side nav a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+.shell-admin .side nav a.on {
+  background: #6F4CE0;
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(111, 76, 224, 0.35);
+}
+.shell-admin .side .side-switch-link a {
+  color: #E7B8D2;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.shell-admin .side .biz-pill {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+.shell-admin .side .biz-pill .hint {
+  color: #BEB4DB;
+}
+.shell-admin .side .theme-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #F4EFFB;
+}
+.shell-admin .main {
+  background: #F6F5FB;
+}
+body.dark .shell-admin .main {
+  background: #14101D;
+}
+.adm-privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #EEFBF3;
+  color: #1F6B43;
+  border: 1px solid #C6EAD4;
+}
+body.dark .adm-privacy-pill {
+  background: #1C3327;
+  color: #AEE8C7;
+  border-color: #2E5440;
+}
+.adm-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.adm-mini-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #EAE4FA;
+  background: #FAF8FE;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+body.dark .adm-mini-box {
+  background: #241D30;
+  border-color: #3E3352;
+}
+.adm-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+}
+.adm-log-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #EAE4FA;
+  background: #FCFAFF;
+  font-size: 13.5px;
+}
+body.dark .adm-log-row {
+  background: #231C2F;
+  border-color: #3A2F4C;
+}
+.adm-prompt-box {
+  width: 100%;
+  min-height: 92px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid #DFD5F5;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  background: #FFFFFF;
+  color: inherit;
+}
+body.dark .adm-prompt-box {
+  background: #1D1727;
+  border-color: #463A5C;
+}
