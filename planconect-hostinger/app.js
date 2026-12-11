@@ -4479,7 +4479,7 @@
           <h1>Vistas y citas conseguidas</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" data-nav="bio">Ver mi Link-in-Bio ↗</button>
+          <button class="cta ghost" type="button" data-nav="calendario">Ir al calendario</button>
         </div>
       </div>
 
@@ -4497,7 +4497,7 @@
           <div>
             <span class="lbl" style="font-size:12px">Citas conseguidas</span>
             <div class="bt-metric-big-val">${bookingsGot}</div>
-            <span class="hint">Reservas iniciadas desde redes y Link-in-Bio</span>
+            <span class="hint">Reservas iniciadas desde tus publicaciones y WhatsApp</span>
           </div>
         </div>
       </section>
@@ -4536,7 +4536,7 @@
             <div class="bt-vchart-col">
               <span class="bt-vchart-val">${linkClicks}</span>
               <div class="bt-vchart-bar rose" style="height:${linkClicks > 0 ? Math.max(18, Math.round((linkClicks / maxFunnel) * 100)) : 8}%"></div>
-              <span class="bt-vchart-lbl">Link-in-Bio</span>
+              <span class="bt-vchart-lbl">Clics WhatsApp</span>
             </div>
             <div class="bt-vchart-col">
               <span class="bt-vchart-val">${bookingsGot}</span>
@@ -4544,17 +4544,6 @@
               <span class="bt-vchart-lbl">Citas</span>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
-        <div>
-          <h3 style="margin:0 0 4px">Tu enlace Link-in-Bio para Instagram y TikTok</h3>
-          <p class="hint" style="margin:0">Pégalo en tu biografía para recibir citas por WhatsApp: <code>${escapeHtml(bioUrl)}</code></p>
-        </div>
-        <div class="acts">
-          <button type="button" class="cta ghost sm" id="btn-seg-copy-bio">Copiar enlace</button>
-          <button type="button" class="cta sm" data-nav="bio">Abrir vista previa</button>
         </div>
       </section>
 
@@ -5182,7 +5171,7 @@
               <b>Recursos disponibles en la plataforma</b>
               <div class="kv"><span>Plantillas de calendario e ideas activas</span><span><b>${trends.filter((t) => t.active !== false).length} activas</b></span></div>
               <div class="kv"><span>Banco visual por especialidad</span><span><b>7 galerías listas</b></span></div>
-              <div class="kv"><span>Herramientas de conversión</span><span><b>Link-in-Bio + QR + WhatsApp</b></span></div>
+              <div class="kv"><span>Herramientas de publicación</span><span><b>Mejores horarios + Almacén + WhatsApp</b></span></div>
             </div>
           </div>
         </section>
@@ -8440,7 +8429,7 @@
               <label class="f">Copys<input type="number" id="npl-copys" value="30" min="1"></label>
               <label class="f">Guiones<input type="number" id="npl-scripts" value="12" min="1"></label>
             </div>
-            <label class="f">Funcionalidades (separadas por coma)<textarea id="npl-feat" rows="2">60 ideas mensuales, 12 guiones IA, Link-in-Bio, Exportación PDF</textarea></label>
+            <label class="f">Funcionalidades (separadas por coma)<textarea id="npl-feat" rows="2">60 ideas mensuales, 12 guiones IA, Mejores horarios, Exportación PDF</textarea></label>
             <div class="foot" style="margin-top:8px">
               <button type="button" class="cta ghost sm" id="npl-cancel">Cancelar</button>
               <button type="button" class="cta sm" id="npl-save">Crear plan</button>
