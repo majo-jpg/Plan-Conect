@@ -1600,6 +1600,7 @@
         adminSearch: "",
         accountMenuOpen: false,
         showFullMonthCal: false,
+        showHeatmapView: false,
         copilotAdvancedOpen: false,
         expandedLineId: null,
         strategySubTab: "estrategia",
@@ -3817,6 +3818,7 @@
     }
     const filter = state.ui.calendarFilter || "Todas";
     const showFullMonth = !!state.ui.showFullMonthCal;
+    const showHeatmap = !!state.ui.showHeatmapView;
     const selectedDay = state.ui.selectedDay || plan.todayDay || 1;
     const selectedPost = plan.posts.find((p) => p.day === selectedDay);
     const streak = detectSalesStreak(plan);
@@ -3873,10 +3875,67 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button type="button" class="cta ghost sm" id="btn-cal-toggle-month">${showFullMonth ? "← Vista con portadas" : "📅 Ver mes completo"}</button>
+          <button type="button" class="cta ${showHeatmap ? "" : "ghost"} sm" id="btn-cal-toggle-heatmap">${showHeatmap ? "← Volver al calendario" : "⏰ Mejores horarios"}</button>
           <button class="cta ghost sm" type="button" id="btn-cal-regen">Regenerar</button>
           <button class="cta sm" type="button" id="btn-cal-export">Exportar</button>
         </div>
       </div>
+      ${showHeatmap ? (() => {
+        const hmNet = state.ui.heatmapNet || "Instagram";
+        const hm = getHeatmapProfile(hmNet);
+        const selSlot = state.ui.selectedPeakSlot || `${hm.best.day}|${hm.best.hour}`;
+        const [selHmDay, selHmHour] = selSlot.split("|");
+        const orderedPosts = plan.posts.slice().sort((a, b) => a.day - b.day);
+        const targetPost = orderedPosts.find((p) => p.day === selectedDay) || orderedPosts[0];
+        return `
+          <section class="card hm-wrap">
+            <div class="admin-toolbar" style="margin-bottom:0">
+              <div>
+                <h3 style="margin:0">Mejores horarios para publicar</h3>
+                <p class="hint" style="margin:4px 0 0">Los tonos más oscuros indican mayor actividad estimada de tu audiencia (${escapeHtml(hmNet)}). Toca un horario para seleccionarlo.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <div class="filters" style="margin:0">
+                  ${["Instagram", "TikTok", "Facebook"].map((net) => `
+                    <button type="button" class="f ${hmNet === net ? "on" : ""}" data-hm-net="${net}">${net}</button>
+                  `).join("")}
+                </div>
+                <div class="hm-legend">
+                  <span>Menor</span>
+                  <span class="hm-sw hm-lv-1"></span>
+                  <span class="hm-sw hm-lv-2"></span>
+                  <span class="hm-sw hm-lv-3"></span>
+                  <span class="hm-sw hm-lv-4"></span>
+                  <span class="hm-sw hm-lv-5"></span>
+                  <span>Óptimo</span>
+                </div>
+              </div>
+            </div>
+            <div class="hm-grid">
+              <div class="hm-dh">Hora</div>
+              ${hm.days.map((d) => `<div class="hm-dh">${d}</div>`).join("")}
+              ${hm.rows.map((row) => `
+                <div class="hm-hr">${row.hour}</div>
+                ${row.slots.map((s) => {
+                  const key = `${s.day}|${s.hour}`;
+                  return `<button type="button" class="hm-cell hm-lv-${s.lv} ${selSlot === key ? "sel" : ""}" data-hm-slot="${key}" title="${s.day} ${s.hour} · ${s.score}% afinidad">${s.score}%</button>`;
+                }).join("")}
+              `).join("")}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <span class="hint">Horario recomendado seleccionado: <b>${escapeHtml(selHmDay)} a las ${escapeHtml(selHmHour)}</b> en <b>${escapeHtml(hmNet)}</b> (pico máximo: ${hm.best.day} ${hm.best.hour} · ${hm.best.score}%).</span>
+              ${targetPost ? `
+                <div class="acts">
+                  <select id="hm-target-day" style="height:38px;width:auto;min-width:210px">
+                    ${orderedPosts.map((p) => `<option value="${p.day}" ${p.day === targetPost.day ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
+                  </select>
+                  <button type="button" class="cta sm" id="btn-hm-apply-time" data-hm-hour="${escapeHtml(selHmHour)}" data-hm-net="${escapeHtml(hmNet)}">Aplicar ${escapeHtml(selHmHour)}</button>
+                </div>
+              ` : ""}
+            </div>
+          </section>
+        `;
+      })() : `
       ${streak ? `
         <div class="alert-sat">
           <span><b>Cuidado, corres el riesgo de saturar a tu audiencia.</b> Tienes 3 contenidos de venta seguidos (días ${streak.map((x) => x.day).join(", ")}). Te sugerimos un contenido educativo aquí.</span>
@@ -3928,54 +3987,6 @@
         </section>
       `}
 
-      ${(() => {
-        const hmNet = state.ui.heatmapNet || "Instagram";
-        const hm = getHeatmapProfile(hmNet);
-        const selSlot = state.ui.selectedPeakSlot || `${hm.best.day}|${hm.best.hour}`;
-        const [selHmDay, selHmHour] = selSlot.split("|");
-        return `
-          <section class="card hm-wrap">
-            <div class="admin-toolbar" style="margin-bottom:0">
-              <div>
-                <h3 style="margin:0">Mejores horarios para publicar</h3>
-                <p class="hint" style="margin:4px 0 0">Los tonos más oscuros indican mayor actividad estimada de tu audiencia (${escapeHtml(hmNet)}). Toca un horario para asignarlo.</p>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <div class="filters" style="margin:0">
-                  ${["Instagram", "TikTok", "Facebook"].map((net) => `
-                    <button type="button" class="f ${hmNet === net ? "on" : ""}" data-hm-net="${net}">${net}</button>
-                  `).join("")}
-                </div>
-                <div class="hm-legend">
-                  <span>Menor</span>
-                  <span class="hm-sw hm-lv-1"></span>
-                  <span class="hm-sw hm-lv-2"></span>
-                  <span class="hm-sw hm-lv-3"></span>
-                  <span class="hm-sw hm-lv-4"></span>
-                  <span class="hm-sw hm-lv-5"></span>
-                  <span>Óptimo</span>
-                </div>
-              </div>
-            </div>
-            <div class="hm-grid">
-              <div class="hm-dh">Hora</div>
-              ${hm.days.map((d) => `<div class="hm-dh">${d}</div>`).join("")}
-              ${hm.rows.map((row) => `
-                <div class="hm-hr">${row.hour}</div>
-                ${row.slots.map((s) => {
-                  const key = `${s.day}|${s.hour}`;
-                  return `<button type="button" class="hm-cell hm-lv-${s.lv} ${selSlot === key ? "sel" : ""}" data-hm-slot="${key}" title="${s.day} ${s.hour} · ${s.score}% afinidad">${s.score}%</button>`;
-                }).join("")}
-              `).join("")}
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-              <span class="hint">Horario recomendado seleccionado: <b>${escapeHtml(selHmDay)} a las ${escapeHtml(selHmHour)}</b> en <b>${escapeHtml(hmNet)}</b> (pico máximo: ${hm.best.day} ${hm.best.hour} · ${hm.best.score}%).</span>
-              ${selectedPost ? `<button type="button" class="cta sm" id="btn-hm-apply-time" data-hm-hour="${escapeHtml(selHmHour)}" data-hm-net="${escapeHtml(hmNet)}">Aplicar ${escapeHtml(selHmHour)} al día ${selectedPost.day}</button>` : ""}
-            </div>
-          </section>
-        `;
-      })()}
-
       ${showFullMonth ? `
         <section class="card">
           ${selectedPost ? (() => {
@@ -4024,6 +4035,7 @@
           `}
         </section>
       ` : ""}
+      `}
     `;
   }
 
@@ -4231,7 +4243,7 @@
             </div>
             <div class="acts">
               <button type="button" class="cta sm" id="btn-gen-sched-save">📅 Guardar programación (${post.day} ${escapeHtml(plan.shortMonth)})</button>
-              <button type="button" class="cta ghost sm" data-nav="calendario">Ver horarios óptimos</button>
+              <button type="button" class="cta ghost sm" id="btn-gen-open-heatmap">⏰ Mejores horarios</button>
             </div>
             <span class="hint">La publicación automática directa requiere conectar tus llaves OAuth de Meta (Instagram) y TikTok Content Posting API en el servidor.</span>
           </div>
@@ -5618,6 +5630,7 @@
         e.preventDefault();
         state.ui.accountMenuOpen = false;
         const dest = el.getAttribute("data-nav");
+        if (dest === "calendario") state.ui.showHeatmapView = false;
         if (dest === "admin" && !state.ui.adminTab) state.ui.adminTab = "general";
         navigate(dest);
       });
@@ -7122,7 +7135,17 @@
     const toggleMonthBtn = document.getElementById("btn-cal-toggle-month");
     if (toggleMonthBtn) {
       toggleMonthBtn.addEventListener("click", () => {
+        state.ui.showHeatmapView = false;
         state.ui.showFullMonthCal = !state.ui.showFullMonthCal;
+        saveState();
+        render();
+      });
+    }
+
+    const toggleHmBtn = document.getElementById("btn-cal-toggle-heatmap");
+    if (toggleHmBtn) {
+      toggleHmBtn.addEventListener("click", () => {
+        state.ui.showHeatmapView = !state.ui.showHeatmapView;
         saveState();
         render();
       });
@@ -7313,12 +7336,15 @@
     });
 
     document.getElementById("btn-hm-apply-time")?.addEventListener("click", (e) => {
-      const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
+      const selDayVal = Number(document.getElementById("hm-target-day")?.value || state.ui.selectedDay);
+      const post = plan.posts.find((p) => p.day === selDayVal) || plan.posts.find((p) => p.day === state.ui.selectedDay);
       if (!post) return;
       const hr = e.currentTarget.getAttribute("data-hm-hour") || "19:00";
       const net = e.currentTarget.getAttribute("data-hm-net") || post.network;
       post.scheduledTime = hr;
       post.network = net;
+      state.ui.selectedDay = post.day;
+      state.ui.showHeatmapView = false;
       saveState();
       showToast(`Horario ${hr} (${net}) aplicado al día ${post.day}`);
       render();
@@ -7625,6 +7651,13 @@
       saveState();
       showToast(`Programado para el día ${post.day} a las ${post.scheduledTime} en ${post.network}`);
       render();
+    });
+
+    document.getElementById("btn-gen-open-heatmap")?.addEventListener("click", () => {
+      state.ui.showHeatmapView = true;
+      state.ui.selectedDay = post.day;
+      saveState();
+      navigate("calendario");
     });
 
     document.getElementById("btn-gen-pick-photo")?.addEventListener("click", () => {
