@@ -132,6 +132,17 @@ if ($action === 'login') {
     pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Contraseña incorrecta'], 401);
   }
 
+  if ($role !== 'admin' && empty($user['email_verified'])) {
+    pc_json([
+      'ok'                => false,
+      'dbConnected'       => true,
+      'needsVerification' => true,
+      'email'             => $user['email'],
+      'name'              => $user['name'],
+      'error'             => 'Debes verificar tu correo electrónico para autorizar el ingreso a PlanConect.'
+    ], 403);
+  }
+
   pc_json([
     'ok'          => true,
     'dbConnected' => true,
@@ -173,19 +184,30 @@ if ($action === 'google') {
   $name = mb_substr(trim((string)($info['name'] ?? $info['given_name'] ?? explode('@', $cleanEmail)[0])), 0, 150);
   $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : 'user';
 
+  $chk = $pdo->prepare('SELECT id, email_verified, status, subscription_plan FROM users WHERE email = :email LIMIT 1');
+  $chk->execute([':email' => $cleanEmail]);
+  $existing = $chk->fetch();
+
+  if ($existing && $role !== 'admin' && in_array($existing['status'] ?? 'Activo', ['Suspendido', 'Inactivo'], true)) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Tu cuenta ha sido ' . strtolower($existing['status']) . '. Comunícate con soporte de PlanConect.'], 403);
+  }
+
+  $alreadyVerified = $role === 'admin' || ($existing && !empty($existing['email_verified']));
+  $verifiedFlag = $alreadyVerified ? 1 : 0;
+
   $stmt = $pdo->prepare('
     INSERT INTO users (name, email, role, auth_provider, email_verified, subscription_plan, status)
-    VALUES (:name, :email, :role, :provider, 1, :plan, :status)
+    VALUES (:name, :email, :role, :provider, :verified, :plan, :status)
     ON DUPLICATE KEY UPDATE
       name = IF(name = "", VALUES(name), name),
-      role = VALUES(role),
-      email_verified = 1
+      role = VALUES(role)
   ');
   $stmt->execute([
     ':name'     => $name,
     ':email'    => $cleanEmail,
     ':role'     => $role,
     ':provider' => 'google',
+    ':verified' => $verifiedFlag,
     ':plan'     => $role === 'admin' ? 'Premium' : 'Gratis',
     ':status'   => 'Activo'
   ]);
@@ -194,10 +216,12 @@ if ($action === 'google') {
     'ok'          => true,
     'dbConnected' => true,
     'user'        => [
-      'name'          => $name,
-      'email'         => $cleanEmail,
-      'role'          => $role,
-      'emailVerified' => true
+      'name'              => $name,
+      'email'             => $cleanEmail,
+      'role'              => $role,
+      'emailVerified'     => (bool)$alreadyVerified,
+      'needsVerification' => !$alreadyVerified,
+      'subscription'      => $existing['subscription_plan'] ?? ($role === 'admin' ? 'Premium' : 'Gratis')
     ]
   ]);
 }

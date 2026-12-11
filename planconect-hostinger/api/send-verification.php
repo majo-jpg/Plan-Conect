@@ -35,7 +35,7 @@ if ($pdo) {
   }
 }
 
-$subject = "Tu código de verificación en PlanConect: $code";
+$subject = "Autoriza tu ingreso a PlanConect · Código: $code";
 $htmlBody = "
 <!DOCTYPE html>
 <html lang='es'>
@@ -43,9 +43,9 @@ $htmlBody = "
   <div style='max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #E6DDE8;'>
     <h2 style='margin:0 0 12px;color:#7D6689;'>PlanConect</h2>
     <p>Hola <b>$name</b>,</p>
-    <p>Usa este código para verificar tu cuenta de Google en PlanConect:</p>
+    <p>Recibimos una solicitud para ingresar y autorizar tu correo en <b>PlanConect</b>. Ingresa este código para confirmar tu acceso:</p>
     <div style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#7D6689;background:#EFE7F3;padding:14px 20px;border-radius:12px;text-align:center;margin:18px 0;'>$code</div>
-    <p style='font-size:13px;color:#5C5260;'>Si no solicitaste este registro, puedes ignorar este mensaje.</p>
+    <p style='font-size:13px;color:#5C5260;'>Si no intentaste ingresar a PlanConect, no compartas este código e ignora este mensaje.</p>
   </div>
 </body>
 </html>

@@ -21,8 +21,7 @@
     planes: { title: "Mi Plan", auth: true },
     herramientas: { title: "Herramientas de Negocio", auth: true },
     activos: { title: "Herramientas de Negocio", auth: true },
-    bio: { title: "Perfil y citas", auth: false },
-    admin: { title: "Panel Administradora", auth: true, adminOnly: true }
+    admin: { title: "PLANConect | ADMIN", auth: true, adminOnly: true }
   };
 
   const ADMIN_EMAILS = ["mariabarzola977@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
@@ -1021,15 +1020,82 @@
     }
   }
 
+  function getHeatmapProfile(network = "Instagram") {
+    const hours = ["08:00", "11:00", "14:00", "17:00", "19:00", "21:00"];
+    const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    const matrices = {
+      Instagram: [
+        [54, 62, 60, 74, 86, 68],
+        [68, 76, 72, 82, 90, 75],
+        [66, 78, 70, 84, 89, 77],
+        [70, 81, 75, 88, 96, 80],
+        [64, 84, 79, 86, 92, 74],
+        [58, 94, 82, 78, 76, 65],
+        [48, 72, 74, 83, 88, 79]
+      ],
+      TikTok: [
+        [52, 60, 66, 76, 84, 88],
+        [56, 64, 71, 80, 89, 91],
+        [58, 68, 74, 83, 90, 93],
+        [62, 70, 76, 85, 94, 96],
+        [60, 74, 80, 88, 95, 92],
+        [55, 82, 86, 84, 88, 90],
+        [50, 76, 84, 86, 91, 94]
+      ],
+      Facebook: [
+        [62, 70, 68, 72, 82, 66],
+        [66, 74, 72, 78, 86, 70],
+        [68, 79, 74, 80, 88, 72],
+        [70, 82, 76, 84, 91, 74],
+        [64, 78, 75, 80, 85, 68],
+        [60, 88, 76, 72, 70, 60],
+        [54, 76, 74, 78, 84, 72]
+      ]
+    };
+    const m = matrices[network] || matrices.Instagram;
+    const toLv = (s) => (s >= 90 ? 5 : s >= 82 ? 4 : s >= 74 ? 3 : s >= 64 ? 2 : 1);
+    let best = { day: "Jue", hour: "19:00", score: 0 };
+    const cells = hours.map((hour, hIdx) => ({
+      hour,
+      slots: days.map((day, dIdx) => {
+        const score = m[dIdx][hIdx];
+        if (score > best.score) best = { day, hour, score };
+        return { day, hour, score, lv: toLv(score) };
+      })
+    }));
+    return { days, hours, rows: cells, best };
+  }
+
+  function resizeUploadImage(file, maxW = 900, callback) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / Math.max(1, img.width));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        callback(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function downloadCalendarIcs(plan, post) {
     if (!post) return;
     const yr = Number(plan?.year || 2026);
     const moNum = (plan?.shortMonth || "").toLowerCase().includes("nov") ? "11" : "12";
     const dd = String(post.day || 1).padStart(2, "0");
     const ymd = `${yr}${moNum}${dd}`;
+    const timePart = (post.scheduledTime || "19:00").replace(":", "");
     const cleanText = (v) => String(v || "").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,");
     const desc = cleanText(
-      `Red: ${post.network} (${post.format})\nGancho: ${post.content?.titulo || post.title}\nCopy: ${post.content?.copy || ""}\nCTA: ${post.content?.cta || ""}`
+      `Red: ${post.network} (${post.format}) · Hora sugerida: ${post.scheduledTime || "19:00"}\nGancho: ${post.content?.titulo || post.title}\nCopy: ${post.content?.copy || ""}\nCTA: ${post.content?.cta || ""}`
     );
     const ics = [
       "BEGIN:VCALENDAR",
@@ -1061,9 +1127,10 @@
   function openWhatsAppReminder(post, biz) {
     if (!post) return;
     const rawWa = (biz?.socialLinks?.whatsapp || "").replace(/\D/g, "");
+    const wk = post.weekday || "próximo";
+    const hr = post.scheduledTime || "19:00";
     const lines = [
-      `📅 Recordatorio PlanConect · Día ${post.day} (${post.network} · ${post.format})`,
-      `✨ Publicación: ${post.title}`,
+      `Hola ${biz?.name || ""}, no te olvides de que el día ${wk} ${post.day} a las ${hr} debes hacer tu publicación en ${post.network} (${post.format}) sobre: "${post.title}".`,
       `🎯 Gancho: ${post.content?.titulo || ""}`,
       `📝 Copy: ${post.content?.copy || ""}`,
       `📲 CTA: ${post.content?.cta || ""}`
@@ -1071,7 +1138,7 @@
     const msg = encodeURIComponent(lines.join("\n"));
     const targetUrl = rawWa ? `https://wa.me/${rawWa}?text=${msg}` : `https://wa.me/?text=${msg}`;
     window.open(targetUrl, "_blank", "noopener");
-    showToast("Recordatorio abierto en WhatsApp");
+    showToast("Recordatorio preparado en WhatsApp");
   }
 
   function getPendingReminders(plan) {
@@ -1536,7 +1603,9 @@
         copilotAdvancedOpen: false,
         expandedLineId: null,
         strategySubTab: "estrategia",
-        toolsSubTab: "bio-tool"
+        toolsSubTab: "activos",
+        heatmapNet: "Instagram",
+        selectedPeakSlot: "Jue|19:00"
       },
       adminData: {
         integrations: {
@@ -1664,7 +1733,7 @@
         ],
         supportTickets: [
           { id: "TCK-204", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", category: "Facturación", subject: "Confirmar transferencia del plan Pro", message: "Hola, ya envié el comprobante por Deuna pero mi factura sigue como pendiente.", date: "03 dic 2026 · 10:15", status: "Abierto", reply: "" },
-          { id: "TCK-203", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", category: "Soporte técnico", subject: "Dónde copiar mi Link-in-Bio para Instagram", message: "Quiero poner el enlace de reservas en mi biografía, ¿en qué pestaña está?", date: "02 dic 2026 · 17:40", status: "Resuelto", reply: "Ingresa a Herramientas de Negocio → Conversión y citas y haz clic en Copiar Link-in-Bio." }
+          { id: "TCK-203", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", category: "Soporte técnico", subject: "Cómo ver los mejores horarios para publicar en Instagram", message: "Quiero saber a qué hora conviene programar mis Reels de la semana.", date: "02 dic 2026 · 17:40", status: "Resuelto", reply: "Ingresa a Calendario Editorial → Mejores horarios para publicar y selecciona la casilla más oscura." }
         ],
         cancellationSurveys: [
           { id: "CAN-11", date: "01 dic 2026", businessName: "Nails Studio Bella", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Me cuesta organizarme los fines de semana." },
@@ -2450,9 +2519,9 @@
                 <span>tus fotos reales</span>
               </div>
               <div class="w3-float-card w3-fc-br">
-                <div class="w3-float-ico">📈</div>
-                <b>Analíticas y</b>
-                <span>Link-in-Bio</span>
+                <div class="w3-float-ico">⏰</div>
+                <b>Horarios</b>
+                <span>óptimos de publicación</span>
               </div>
 
               <div class="w3-laptop">
@@ -2465,7 +2534,7 @@
                         <span>Editar perfil</span>
                         <span>Calendario</span>
                         <span>Copilot</span>
-                        <span>Link-in-Bio</span>
+                        <span>Almacén visual</span>
                         <span>Mi Plan</span>
                       </div>
                       <div class="w3-scr-foot">Tu negocio crece con PlanConect ♡</div>
@@ -2557,7 +2626,7 @@
               <article class="w2-step-card">
                 <div class="w2-step-num">3</div>
                 <h3 style="margin:2px 0 0;font-size:18px">Publica y agenda citas</h3>
-                <p class="lead" style="font-size:14px">Comparte tu Link-in-Bio en Instagram y TikTok para recibir mensajes en WhatsApp.</p>
+                <p class="lead" style="font-size:14px">Programa tus publicaciones en tus mejores horarios y recibe consultas por WhatsApp.</p>
               </article>
             </div>
           </section>
@@ -2791,8 +2860,8 @@
         <main class="right">
           <form class="form" id="verify-email-form">
             <div>
-              <h1>Revisa tu correo</h1>
-              <p class="lead" style="margin-top:8px">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b>.</p>
+              <h1>Autoriza tu ingreso a PlanConect</h1>
+              <p class="lead" style="margin-top:8px">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b> para confirmar que autorizas entrar a la aplicación.</p>
             </div>
             <div class="notice-box">
               ${pv.sent
@@ -3159,8 +3228,8 @@
             <article class="w2-step-card">
               <div class="w2-step-num">3</div>
               <h3 style="margin:0;font-size:17px">Herramientas y Calendario</h3>
-              <p class="hint" style="margin:0">Al guardar tu perfil se activan tu meta real (0/15), tu semana de contenido, tu calendario y tu Link-in-Bio.</p>
-              <button type="button" class="small-link" data-nav="herramientas" style="align-self:flex-start;margin-top:auto">Ver Herramientas →</button>
+              <p class="hint" style="margin:0">Al guardar tu perfil se activan tu meta real (0/15), tu semana de contenido, mejores horarios y tu calendario.</p>
+              <button type="button" class="small-link" data-nav="calendario" style="align-self:flex-start;margin-top:auto">Ver Calendario →</button>
             </article>
           </div>
         </section>
@@ -3403,7 +3472,7 @@
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
             <h3>Vincular tus redes y WhatsApp</h3>
-            <p class="hint" style="margin:0">Estos enlaces alimentan automáticamente tu Link-in-Bio y botones de cita.</p>
+            <p class="hint" style="margin:0">Estos datos personalizan tus botones de citas y recordatorios para tus publicaciones.</p>
             <label>
               <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Usuario o URL de Instagram</span>
               <input type="text" id="mn-ig" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.instagram || "")}">
@@ -3825,6 +3894,7 @@
           ${weeklyFiltered.map((p, idx) => {
             const wf = getPostWorkflowStatus(p);
             const img = p.customImage || getBeautyImageForPost(p, state.business, idx);
+            const hr = p.scheduledTime || "19:00";
             return `
               <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
                 <div class="bt-post-cover">
@@ -3834,7 +3904,7 @@
                 </div>
                 <div class="bt-post-body">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)}</span>
+                    <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(hr)}</span>
                     <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
                   </div>
                   <b>${escapeHtml(p.title)}</b>
@@ -3858,6 +3928,54 @@
         </section>
       `}
 
+      ${(() => {
+        const hmNet = state.ui.heatmapNet || "Instagram";
+        const hm = getHeatmapProfile(hmNet);
+        const selSlot = state.ui.selectedPeakSlot || `${hm.best.day}|${hm.best.hour}`;
+        const [selHmDay, selHmHour] = selSlot.split("|");
+        return `
+          <section class="card hm-wrap">
+            <div class="admin-toolbar" style="margin-bottom:0">
+              <div>
+                <h3 style="margin:0">Mejores horarios para publicar</h3>
+                <p class="hint" style="margin:4px 0 0">Los tonos más oscuros indican mayor actividad estimada de tu audiencia (${escapeHtml(hmNet)}). Toca un horario para asignarlo.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <div class="filters" style="margin:0">
+                  ${["Instagram", "TikTok", "Facebook"].map((net) => `
+                    <button type="button" class="f ${hmNet === net ? "on" : ""}" data-hm-net="${net}">${net}</button>
+                  `).join("")}
+                </div>
+                <div class="hm-legend">
+                  <span>Menor</span>
+                  <span class="hm-sw hm-lv-1"></span>
+                  <span class="hm-sw hm-lv-2"></span>
+                  <span class="hm-sw hm-lv-3"></span>
+                  <span class="hm-sw hm-lv-4"></span>
+                  <span class="hm-sw hm-lv-5"></span>
+                  <span>Óptimo</span>
+                </div>
+              </div>
+            </div>
+            <div class="hm-grid">
+              <div class="hm-dh">Hora</div>
+              ${hm.days.map((d) => `<div class="hm-dh">${d}</div>`).join("")}
+              ${hm.rows.map((row) => `
+                <div class="hm-hr">${row.hour}</div>
+                ${row.slots.map((s) => {
+                  const key = `${s.day}|${s.hour}`;
+                  return `<button type="button" class="hm-cell hm-lv-${s.lv} ${selSlot === key ? "sel" : ""}" data-hm-slot="${key}" title="${s.day} ${s.hour} · ${s.score}% afinidad">${s.score}%</button>`;
+                }).join("")}
+              `).join("")}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <span class="hint">Horario recomendado seleccionado: <b>${escapeHtml(selHmDay)} a las ${escapeHtml(selHmHour)}</b> en <b>${escapeHtml(hmNet)}</b> (pico máximo: ${hm.best.day} ${hm.best.hour} · ${hm.best.score}%).</span>
+              ${selectedPost ? `<button type="button" class="cta sm" id="btn-hm-apply-time" data-hm-hour="${escapeHtml(selHmHour)}" data-hm-net="${escapeHtml(hmNet)}">Aplicar ${escapeHtml(selHmHour)} al día ${selectedPost.day}</button>` : ""}
+            </div>
+          </section>
+        `;
+      })()}
+
       ${showFullMonth ? `
         <section class="card">
           ${selectedPost ? (() => {
@@ -3867,7 +3985,7 @@
               <div class="top">
                 <div>
                   <span class="lbl">Publicación seleccionada</span>
-                  <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())}</h2>
+                  <h2 style="margin-top:6px">${escapeHtml(selWeekday)} ${selectedDay} de ${escapeHtml(plan.monthLabel.split(" ")[0].toLowerCase())} · ${escapeHtml(selectedPost.scheduledTime || "19:00")}</h2>
                 </div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap">
                   <button class="cta ghost sm" type="button" data-cal-ics="${escapeHtml(selectedPost.id)}">📆 Calendar</button>
@@ -3881,6 +3999,7 @@
                 <div>
                   <div class="kv"><span>Publicación</span><span><b>${escapeHtml(selectedPost.title)}</b></span></div>
                   <div class="kv"><span>Plataforma y formato</span><span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon(selectedPost.network, 18)} ${escapeHtml(selectedPost.network)} · <span class="chip ${formatChipClass(selectedPost.format)}">${escapeHtml(selectedPost.format)}</span></span></div>
+                  <div class="kv"><span>Hora programada</span><span><b>${escapeHtml(selectedPost.scheduledTime || "19:00")}</b></span></div>
                   <div class="kv"><span>Objetivo</span><span>${escapeHtml(selectedPost.objective)}</span></div>
                 </div>
                 <div class="bt-post-card" style="cursor:default">
@@ -4059,31 +4178,62 @@
           ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
           ${recCardHtml}
         </section>
-        <div class="card">
-          <div class="row" style="margin-bottom:12px">
-            <h3 style="margin:0">Vista previa móvil</h3>
-            <button type="button" class="small-link" id="btn-gen-pick-photo">🖼️ Elegir foto del Almacén</button>
-          </div>
-          <div class="phone">
-            <div class="ph-h">
-              <span style="display:inline-flex;align-items:center;gap:8px">
-                <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
-                <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + (state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, "")))}</span>
-              </span>
-              <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
-            </div>
-            <div class="ph-img has-photo">
-              <img src="${escapeHtml(postImg)}" alt="${escapeHtml(c.titulo)}">
-              <div class="ph-img-overlay">
-                <b>${escapeHtml(c.titulo)}</b>
-                <span>${escapeHtml(c.idea)}</span>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0">Vista previa móvil</h3>
+              <div class="acts">
+                <label class="small-link" style="cursor:pointer;margin:0">
+                  📤 Subir imagen
+                  <input type="file" id="gen-upload-photo-input" accept="image/*" style="display:none">
+                </label>
+                <button type="button" class="small-link" id="btn-gen-pick-photo">🖼️ Del almacén</button>
               </div>
             </div>
-            <div class="ph-b">
-              <div><b>${escapeHtml((state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
-              <div><b>${escapeHtml(c.cta)}</b></div>
-              <i>${escapeHtml(c.hashtags)}</i>
+            <div class="phone">
+              <div class="ph-h">
+                <span style="display:inline-flex;align-items:center;gap:8px">
+                  <span class="biz-logo" style="width:26px;height:26px;font-size:10px">${renderLogoContent(state.business.name)}</span>
+                  <span>${escapeHtml(state.business.socialLinks?.instagram || ("@" + (state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, "")))}</span>
+                </span>
+                <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
+              </div>
+              <div class="ph-img has-photo">
+                <img src="${escapeHtml(postImg)}" alt="${escapeHtml(c.titulo)}">
+                <div class="ph-img-overlay">
+                  <b>${escapeHtml(c.titulo)}</b>
+                  <span>${escapeHtml(c.idea)}</span>
+                </div>
+              </div>
+              <div class="ph-b">
+                <div><b>${escapeHtml((state.business.name || "tunegocio").toLowerCase().replace(/\s+/g, ""))}</b> ${escapeHtml(c.copy)}</div>
+                <div><b>${escapeHtml(c.cta)}</b></div>
+                <i>${escapeHtml(c.hashtags)}</i>
+              </div>
             </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <h3 style="margin:0;font-size:17px">Programación y red social</h3>
+              <span class="chip ${state.subscription === "Premium" ? "ok" : "car"}">${state.subscription === "Premium" ? "Premium" : "Plan " + escapeHtml(displayPlanName(state.subscription))}</span>
+            </div>
+            <p class="hint" style="margin:0">Define día, hora óptima y red destino para tu publicación con la imagen adjunta.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label style="font-size:12.5px">Red social
+                <select id="gen-sched-net" style="height:38px;margin-top:4px">
+                  ${["Instagram", "TikTok", "Facebook"].map((n) => `<option value="${n}" ${post.network === n ? "selected" : ""}>${n}</option>`).join("")}
+                </select>
+              </label>
+              <label style="font-size:12.5px">Hora programada
+                <input type="time" id="gen-sched-time" value="${escapeHtml(post.scheduledTime || "19:00")}" style="height:38px;margin-top:4px">
+              </label>
+            </div>
+            <div class="acts">
+              <button type="button" class="cta sm" id="btn-gen-sched-save">📅 Guardar programación (${post.day} ${escapeHtml(plan.shortMonth)})</button>
+              <button type="button" class="cta ghost sm" data-nav="calendario">Ver horarios óptimos</button>
+            </div>
+            <span class="hint">La publicación automática directa requiere conectar tus llaves OAuth de Meta (Instagram) y TikTok Content Posting API en el servidor.</span>
           </div>
         </div>
       </section>
@@ -5400,13 +5550,12 @@
   }
 
   function renderHerramientas() {
-    const sub = (!state.ui.toolsSubTab || state.ui.toolsSubTab === "historial") ? "bio-tool" : state.ui.toolsSubTab;
+    const sub = state.ui.toolsSubTab === "seguimiento" ? "seguimiento" : "activos";
     const tabs = [
-      { id: "bio-tool", label: "Mi Link-in-Bio" },
       { id: "activos", label: "Almacén visual" },
       { id: "seguimiento", label: "Vistas y citas" }
     ];
-    const subBody = sub === "seguimiento" ? renderSeguimiento() : sub === "activos" ? renderActivos() : renderBioTool();
+    const subBody = sub === "seguimiento" ? renderSeguimiento() : renderActivos();
     return `
       <div class="subtabs">
         ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-tools-subtab="${t.id}">${t.label}</button>`).join("")}
@@ -5427,6 +5576,7 @@
     } else if (currentRoute === "historial") {
       currentRoute = "planes";
     }
+    if (currentRoute === "bio") currentRoute = "bienvenida";
     const meta = ROUTE_META[currentRoute] || ROUTE_META.panel;
     document.title = `${meta.title} · PlanConect`;
 
@@ -5560,53 +5710,10 @@
     }
     else if (currentRoute === "calendario") bindCalendarioEvents();
     else if (currentRoute === "generador") bindGeneradorEvents();
-    else if (currentRoute === "bio") bindBioEvents();
     else if (currentRoute === "herramientas" || currentRoute === "activos" || currentRoute === "seguimiento") {
-      const sub = (!state.ui.toolsSubTab || state.ui.toolsSubTab === "historial") ? "bio-tool" : state.ui.toolsSubTab;
+      const sub = state.ui.toolsSubTab === "seguimiento" ? "seguimiento" : "activos";
       if (sub === "seguimiento") bindSeguimientoEvents();
-      else if (sub === "activos") bindActivosEvents();
-      else {
-        const bioUrl = getBioShareUrl(state.business);
-        const copyBio = () => copyToClipboard(bioUrl, "Enlace Link-in-Bio");
-        document.getElementById("btn-tool-copy-bio")?.addEventListener("click", copyBio);
-        document.getElementById("btn-tool-copy-bio-2")?.addEventListener("click", copyBio);
-        document.querySelectorAll("[data-open-bio-hash]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            publicBioSlug = slugifyBusiness(state.business.name || "mi-negocio");
-            publicBioLoadedData = null;
-            currentRoute = "bio";
-            window.location.hash = btn.getAttribute("data-open-bio-hash") || "bio";
-            render();
-          });
-        });
-        document.getElementById("btn-download-qr")?.addEventListener("click", () => {
-          downloadQrPng(bioUrl, `qr-${slugifyBusiness(state.business.name)}.png`);
-        });
-        document.getElementById("btn-bio-add-svc")?.addEventListener("click", () => {
-          const svcName = document.getElementById("bio-svc-name")?.value.trim();
-          const svcPrice = document.getElementById("bio-svc-price")?.value.trim() || "$20";
-          if (!svcName) {
-            showToast("Escribe el nombre del servicio");
-            return;
-          }
-          state.business.servicesCatalog = state.business.servicesCatalog || [];
-          state.business.servicesCatalog.push({ name: svcName, price: svcPrice });
-          saveState();
-          showToast(`Servicio "${svcName}" añadido a tu Link-in-Bio`);
-          render();
-        });
-        document.querySelectorAll("[data-bio-del-svc]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const idx = Number(btn.getAttribute("data-bio-del-svc"));
-            if (Array.isArray(state.business.servicesCatalog)) {
-              state.business.servicesCatalog.splice(idx, 1);
-              saveState();
-              showToast("Servicio eliminado del Link-in-Bio");
-              render();
-            }
-          });
-        });
-      }
+      else bindActivosEvents();
     }
     else if (currentRoute === "planes") bindPlanesEvents();
     else if (currentRoute === "admin") bindAdminEvents();
@@ -5658,6 +5765,18 @@
       const cleanEmail = (verifiedUser ? verifiedUser.email : payload.email || "").trim().toLowerCase();
       const cleanName = (verifiedUser ? verifiedUser.name : (payload.name || payload.given_name || "")).trim() || cleanEmail.split("@")[0];
       const firstName = cleanName.split(/\s+/)[0];
+      const requireEmailCode = state.adminData?.securityPolicy?.requireEmailCode !== false;
+      const mustVerify = !isAdminEmail(cleanEmail) && (
+        verifiedUser
+          ? !!verifiedUser.needsVerification
+          : (requireEmailCode && (isRegisterFlow || !state.session.emailVerified || state.session.email !== cleanEmail))
+      );
+
+      if (mustVerify) {
+        startGoogleVerification(cleanName, cleanEmail, state.session.password || "");
+        return;
+      }
+
       if (state.session.email && state.session.email !== cleanEmail) {
         resetNewUserWorkspace(firstName, cleanEmail);
       }
@@ -5746,6 +5865,11 @@
           });
           const data = await res.json();
           if (data && data.dbConnected) {
+            if (data.needsVerification) {
+              showToast(data.error || "Verifica tu correo para autorizar el ingreso");
+              startGoogleVerification(data.name || email.split("@")[0], data.email || email, pass);
+              return;
+            }
             if (!data.ok) {
               showToast(data.error || "Correo o contraseña incorrectos");
               return;
@@ -6714,7 +6838,7 @@
             guion: [
               `Gancho visual fuerte: "${tr.title}"`,
               `Plano detalle: ${tr.action}`,
-              `Invitación directa a agendar por WhatsApp o Link-in-Bio`
+              `Invitación directa a agendar cita por WhatsApp`
             ],
             hashtags: localHashtagPack(state.business)
           }
@@ -7181,6 +7305,36 @@
       });
     });
 
+    document.querySelectorAll("[data-hm-net]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.heatmapNet = btn.getAttribute("data-hm-net") || "Instagram";
+        const hm = getHeatmapProfile(state.ui.heatmapNet);
+        state.ui.selectedPeakSlot = `${hm.best.day}|${hm.best.hour}`;
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-hm-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.selectedPeakSlot = btn.getAttribute("data-hm-slot");
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("btn-hm-apply-time")?.addEventListener("click", (e) => {
+      const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
+      if (!post) return;
+      const hr = e.currentTarget.getAttribute("data-hm-hour") || "19:00";
+      const net = e.currentTarget.getAttribute("data-hm-net") || post.network;
+      post.scheduledTime = hr;
+      post.network = net;
+      saveState();
+      showToast(`Horario ${hr} (${net}) aplicado al día ${post.day}`);
+      render();
+    });
+
     const editPostBtn = document.getElementById("btn-cal-edit-post");
     if (editPostBtn) {
       editPostBtn.addEventListener("click", () => {
@@ -7189,11 +7343,16 @@
         openModal(`Editar día ${post.day}`, `
           <div style="display:flex;flex-direction:column;gap:12px">
             <label class="f">Título corto en calendario<input type="text" id="cp-title" value="${escapeHtml(post.title)}"></label>
-            <label class="f">Formato
-              <select id="cp-format">
-                ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
-              </select>
-            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="f">Formato
+                <select id="cp-format">
+                  ${["Reel", "Carrusel", "Historia", "Foto"].map((f) => `<option value="${f}" ${post.format === f ? "selected" : ""}>${f}</option>`).join("")}
+                </select>
+              </label>
+              <label class="f">Hora programada
+                <input type="time" id="cp-time" value="${escapeHtml(post.scheduledTime || "19:00")}">
+              </label>
+            </div>
             <div>
               <span class="lbl">Red social</span>
               <div class="filters" style="margin-top:6px" id="cp-net-group">
@@ -7207,6 +7366,13 @@
                 ${state.thematicLines.map((l) => `<option value="${escapeHtml(l.title)}" ${post.line === l.title ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}
               </select>
             </label>
+            <div class="sched-upload-row">
+              <label class="cta ghost sm" style="cursor:pointer">
+                📤 Subir imagen para el post
+                <input type="file" id="cp-upload-img" accept="image/*" style="display:none">
+              </label>
+              <span class="hint" id="cp-img-status">${post.customImage ? "✓ Imagen personalizada cargada" : "Usando portada automática"}</span>
+            </div>
             <div class="foot" style="margin-top:8px">
               <button type="button" class="cta ghost sm" id="cp-delete">Quitar del día</button>
               <div class="acts">
@@ -7217,11 +7383,20 @@
           </div>
         `, () => {
           let chosenNet = post.network;
+          let uploadedDataUrl = post.customImage || "";
           document.querySelectorAll(".cp-net-opt").forEach((b) => {
             b.onclick = () => {
               chosenNet = b.getAttribute("data-net");
               document.querySelectorAll(".cp-net-opt").forEach((x) => x.classList.toggle("on", x === b));
             };
+          });
+          document.getElementById("cp-upload-img")?.addEventListener("change", (ev) => {
+            const file = ev.target.files?.[0];
+            resizeUploadImage(file, 900, (dataUrl) => {
+              uploadedDataUrl = dataUrl;
+              const st = document.getElementById("cp-img-status");
+              if (st) st.textContent = "✓ Imagen lista para guardar";
+            });
           });
           document.getElementById("cp-cancel").onclick = closeModal;
           document.getElementById("cp-delete").onclick = () => {
@@ -7234,8 +7409,10 @@
           document.getElementById("cp-save").onclick = () => {
             post.title = document.getElementById("cp-title").value.trim() || post.title;
             post.format = document.getElementById("cp-format").value;
+            post.scheduledTime = document.getElementById("cp-time").value || "19:00";
             post.network = chosenNet;
             post.line = document.getElementById("cp-line").value;
+            if (uploadedDataUrl) post.customImage = uploadedDataUrl;
             saveState();
             closeModal();
             showToast("Publicación actualizada");
@@ -7249,17 +7426,23 @@
     if (addPostBtn) {
       addPostBtn.addEventListener("click", () => {
         const day = state.ui.selectedDay;
+        const hm = getHeatmapProfile(state.ui.heatmapNet || "Instagram");
         openModal(`Programar publicación · ${day} ${plan.shortMonth}`, `
           <div style="display:flex;flex-direction:column;gap:12px">
             <label class="f">Tema o título<input type="text" id="np-title" placeholder="Ej. Recomendación de tratamiento"></label>
-            <label class="f">Formato
-              <select id="np-format">
-                <option value="Reel">Reel</option>
-                <option value="Carrusel">Carrusel</option>
-                <option value="Historia">Historia</option>
-                <option value="Foto">Foto</option>
-              </select>
-            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="f">Formato
+                <select id="np-format">
+                  <option value="Reel">Reel</option>
+                  <option value="Carrusel">Carrusel</option>
+                  <option value="Historia">Historia</option>
+                  <option value="Foto">Foto</option>
+                </select>
+              </label>
+              <label class="f">Hora óptima
+                <input type="time" id="np-time" value="${escapeHtml(hm.best.hour || "19:00")}">
+              </label>
+            </div>
             <div>
               <span class="lbl">Red social</span>
               <div class="filters" style="margin-top:6px">
@@ -7273,6 +7456,13 @@
                 ${state.thematicLines.map((l) => `<option value="${escapeHtml(l.title)}">${escapeHtml(l.title)}</option>`).join("")}
               </select>
             </label>
+            <div class="sched-upload-row">
+              <label class="cta ghost sm" style="cursor:pointer">
+                📤 Subir imagen
+                <input type="file" id="np-upload-img" accept="image/*" style="display:none">
+              </label>
+              <span class="hint" id="np-img-status">Opcional: sube foto para tu post</span>
+            </div>
             <div class="foot" style="margin-top:8px">
               <button type="button" class="cta ghost sm" id="np-cancel">Cancelar</button>
               <button type="button" class="cta sm" id="np-save">Programar</button>
@@ -7280,28 +7470,40 @@
           </div>
         `, () => {
           let chosenNet = "Instagram";
+          let uploadedNewImg = "";
           document.querySelectorAll(".np-net-opt").forEach((b) => {
             b.onclick = () => {
               chosenNet = b.getAttribute("data-net");
               document.querySelectorAll(".np-net-opt").forEach((x) => x.classList.toggle("on", x === b));
             };
           });
+          document.getElementById("np-upload-img")?.addEventListener("change", (ev) => {
+            const file = ev.target.files?.[0];
+            resizeUploadImage(file, 900, (dataUrl) => {
+              uploadedNewImg = dataUrl;
+              const st = document.getElementById("np-img-status");
+              if (st) st.textContent = "✓ Imagen adjunta lista";
+            });
+          });
           document.getElementById("np-cancel").onclick = closeModal;
           document.getElementById("np-save").onclick = () => {
             const title = document.getElementById("np-title").value.trim() || "Nueva publicación";
             const format = document.getElementById("np-format").value;
+            const scheduledTime = document.getElementById("np-time").value || "19:00";
             const network = chosenNet;
             const line = document.getElementById("np-line").value;
             const newPost = {
               id: "p_" + Date.now(),
               day,
               weekday: getWeekdayName(plan, day),
+              scheduledTime,
+              customImage: uploadedNewImg || undefined,
               title,
               format,
               network,
               line,
               objective: "Generar confianza",
-              status: "Pendiente",
+              status: "Programada",
               metricsRegistered: false,
               metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
               content: {
@@ -7321,7 +7523,7 @@
             state.ui.activePostId = newPost.id;
             saveState();
             closeModal();
-            showToast("Publicación programada en el calendario");
+            showToast(`Publicación programada para las ${scheduledTime}`);
             render();
           };
         });
@@ -7416,6 +7618,25 @@
 
     document.getElementById("btn-gen-ics")?.addEventListener("click", () => downloadCalendarIcs(plan, post));
     document.getElementById("btn-gen-wa")?.addEventListener("click", () => openWhatsAppReminder(post, state.business));
+
+    document.getElementById("gen-upload-photo-input")?.addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      resizeUploadImage(file, 900, (dataUrl) => {
+        post.customImage = dataUrl;
+        saveState();
+        showToast("Imagen subida y vinculada a la publicación");
+        render();
+      });
+    });
+
+    document.getElementById("btn-gen-sched-save")?.addEventListener("click", () => {
+      post.network = document.getElementById("gen-sched-net")?.value || post.network;
+      post.scheduledTime = document.getElementById("gen-sched-time")?.value || "19:00";
+      post.status = "Programada";
+      saveState();
+      showToast(`Programado para el día ${post.day} a las ${post.scheduledTime} en ${post.network}`);
+      render();
+    });
 
     document.getElementById("btn-gen-pick-photo")?.addEventListener("click", () => {
       const bank = state.assetsBank || [];
@@ -7641,7 +7862,7 @@
             guion: [
               `Gancho: "Mira el cambio real en ${item.service}"`,
               `Plano detalle del ${item.stage.toLowerCase()} con luz natural`,
-              `CTA directo al Link-in-Bio o WhatsApp`
+              `CTA directo a tu WhatsApp`
             ],
             hashtags: localHashtagPack(state.business)
           }

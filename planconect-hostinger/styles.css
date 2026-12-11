@@ -4319,3 +4319,98 @@ body.dark .adm-prompt-box {
   background: #1D1727;
   border-color: #463A5C;
 }
+
+/* ==================== METRICOOL HEATMAP & SCHEDULER ==================== */
+.hm-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hm-grid {
+  display: grid;
+  grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.hm-dh {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6B5E78;
+  padding-bottom: 4px;
+}
+.hm-hr {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6B5E78;
+  text-align: right;
+  padding-right: 6px;
+}
+.hm-cell {
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  height: 36px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.hm-cell:hover {
+  transform: translateY(-1px);
+  border-color: #2B1A42;
+}
+.hm-cell.sel {
+  border-color: #2B1A42;
+  box-shadow: 0 0 0 2px rgba(111, 76, 224, 0.25);
+}
+.hm-lv-1 { background: #F5F1FC; color: #7C6E8F; }
+.hm-lv-2 { background: #E7DCFB; color: #563E7C; }
+.hm-lv-3 { background: #CBB4F5; color: #39235E; }
+.hm-lv-4 { background: #9B72EA; color: #FFFFFF; }
+.hm-lv-5 { background: #6439D8; color: #FFFFFF; }
+body.dark .hm-lv-1 { background: #241D32; color: #9E91B5; }
+body.dark .hm-lv-2 { background: #322648; color: #CBBDF0; }
+body.dark .hm-lv-3 { background: #483270; color: #EFEAFF; }
+body.dark .hm-lv-4 { background: #6B47BA; color: #FFFFFF; }
+body.dark .hm-lv-5 { background: #8B68EE; color: #FFFFFF; }
+.hm-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6B5E78;
+}
+.hm-sw {
+  width: 16px;
+  height: 10px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.sched-upload-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px dashed #CFC2EC;
+  background: #FAF8FE;
+}
+body.dark .sched-upload-row {
+  background: #231C30;
+  border-color: #463A5C;
+}
+@media (max-width: 720px) {
+  .hm-grid {
+    grid-template-columns: 46px repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .hm-cell {
+    height: 30px;
+    font-size: 10px;
+  }
+}
