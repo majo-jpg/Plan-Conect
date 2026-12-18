@@ -1617,7 +1617,8 @@
           fromEmail: "no-reply@planconnect.com"
         },
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
-        paymentMethods: ["Transferencia bancaria", "Deuna / PayPhone", "Tarjeta"],
+        paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
+        payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
         cacEstimate: 14,
         churnHistory: [
           { month: "Ago", rate: 4.1 },
@@ -1916,6 +1917,9 @@
       if (data.settings) {
         if (data.settings.plan_prices) state.adminData.planPrices = data.settings.plan_prices;
         if (data.settings.payment_methods) state.adminData.paymentMethods = data.settings.payment_methods;
+        if (data.settings.payphone_config && typeof data.settings.payphone_config === "object") {
+          state.adminData.payphoneConfig = { ...state.adminData.payphoneConfig, ...data.settings.payphone_config };
+        }
         if (data.settings.ai_control && typeof data.settings.ai_control === "object") {
           state.adminData.aiControl = { ...state.adminData.aiControl, ...data.settings.ai_control };
         }
@@ -4649,14 +4653,24 @@
     const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
     const hasChosen = !!state.subscription && state.subscription !== "Sin plan";
     const activeCard = hasChosen ? cards.find((c) => c.id === state.subscription) : null;
+    const ppNotice = state.ui.payphoneNotice || null;
+    const ppReady = !!(state.adminData?.payphoneConfig?.hasToken && state.adminData?.payphoneConfig?.storeId);
 
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Mi Plan</p>
+          <p class="eyebrow">Mi Plan · Pagos con PayPhone</p>
           <h1>${hasChosen ? `Plan actual: ${escapeHtml(displayPlanName(state.subscription))}` : "Elige tu plan en PlanConect"}</h1>
         </div>
+        <span class="chip ${ppReady ? "ok" : "car"}">${ppReady ? "💳 PayPhone activo" : "💳 PayPhone (modo prueba / manual)"}</span>
       </div>
+
+      ${ppNotice ? `
+        <div class="adm-alert-banner ${ppNotice.type === "error" ? "warn" : ""}" style="margin-bottom:14px">
+          <span>${escapeHtml(ppNotice.text)}</span>
+          <button type="button" class="cta ghost sm" id="btn-pp-dismiss-notice">Entendido</button>
+        </div>
+      ` : ""}
 
       <section class="bt-onboard-hero" style="padding:22px 26px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;width:100%">
@@ -5116,6 +5130,45 @@
             </div>
           </div>
         </section>
+
+        ${(() => {
+          const pp = adm.payphoneConfig || {};
+          const isPpReady = !!(pp.hasToken && pp.storeId && pp.enabled !== false);
+          return `
+            <section class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div class="admin-toolbar" style="margin-bottom:0">
+                <div>
+                  <h3 style="margin:0">Pasarela de pagos PayPhone (Ecuador)</h3>
+                  <p class="hint" style="margin:4px 0 0">Conecta tu cuenta de PayPhone Business (con RUC) para cobrar suscripciones con tarjeta o saldo PayPhone y confirmar pagos automáticamente vía <code>V2/Confirm</code>.</p>
+                </div>
+                <span class="chip ${isPpReady ? "ok" : "pend"}">${isPpReady ? "🟢 Pasarela activa en línea" : "🟡 Falta Token / StoreID"}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+                <label style="font-size:13px">StoreID de PayPhone
+                  <input type="text" id="adm-pp-store" placeholder="Ej. 00000000-0000-0000-0000-000000000000" value="${escapeHtml(pp.storeId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Token de aplicación (${pp.hasToken ? "ya guardado en servidor" : "requerido"})
+                  <input type="password" id="adm-pp-token" placeholder="${pp.hasToken ? "•••••••••••••••• (dejar vacío para conservar)" : "Pega aquí tu Bearer Token"}" value="" style="height:38px">
+                </label>
+                <label style="font-size:13px">IVA aplicable (Ecuador)
+                  <select id="adm-pp-tax" style="height:38px">
+                    <option value="0" ${Number(pp.taxPct || 0) === 0 ? "selected" : ""}>0% (RIMPE Negocio Popular / exento)</option>
+                    <option value="15" ${Number(pp.taxPct || 0) === 15 ? "selected" : ""}>15% (IVA general incluido en precio)</option>
+                  </select>
+                </label>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <label class="opt ${pp.enabled !== false ? "on" : ""}" style="margin:0">
+                  <input type="checkbox" id="adm-pp-enabled" ${pp.enabled !== false ? "checked" : ""}>Habilitar cobro automático con PayPhone en Mi Plan
+                </label>
+                <div class="acts">
+                  <button type="button" class="cta ghost sm" id="btn-adm-test-pp">Verificar pasarela</button>
+                  <button type="button" class="cta sm" id="btn-adm-save-pp">Guardar configuración PayPhone</button>
+                </div>
+              </div>
+            </section>
+          `;
+        })()}
       `;
     } else if (tab === "contenido") {
       const categories = adm.categories || [];
@@ -8171,15 +8224,74 @@
   }
 
   function bindPlanesEvents() {
+    document.getElementById("btn-pp-dismiss-notice")?.addEventListener("click", () => {
+      state.ui.payphoneNotice = null;
+      saveState();
+      render();
+    });
+
+    const activatePlanLocally = (planName, payMethod, payRef, payStatus, noticeTx = "") => {
+      const prevPlan = state.subscription || "Sin plan";
+      state.subscription = planName;
+      const mainAcc = (state.adminData?.accounts || []).find(
+        (a) => a.isMainDemo || a.businessName === state.business.name
+      );
+      if (mainAcc) mainAcc.plan = planName;
+
+      const now = new Date();
+      const monthsEs = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      const dateEs = `${String(now.getDate()).padStart(2, "0")} ${monthsEs[now.getMonth()]} ${now.getFullYear()}`;
+      const hhmm = now.toTimeString().slice(0, 5);
+
+      state.adminData.planChanges.unshift({
+        id: "CHG-" + Math.floor(400 + Math.random() * 599),
+        date: `${dateEs} · ${hhmm}`,
+        businessName: state.business.name || "Emprendimiento",
+        fromPlan: prevPlan,
+        toPlan: planName,
+        actor: payMethod || "Cliente (Mi Plan)"
+      });
+
+      const price = getPlanPrice(planName);
+      if (price > 0) {
+        state.adminData.payments.unshift({
+          id: noticeTx || ("PAY-" + Math.floor(1100 + Math.random() * 899)),
+          invoice: payRef || noticeTx || undefined,
+          date: dateEs,
+          businessName: state.business.name || "Emprendimiento",
+          plan: planName,
+          amount: price,
+          method: payMethod || "PayPhone (Tarjeta / App)",
+          status: payStatus || (payRef ? "Pagado" : "Pendiente")
+        });
+      }
+
+      if (noticeTx) {
+        state.ui.payphoneNotice = {
+          status: "approved",
+          plan: planName,
+          tx: noticeTx
+        };
+      }
+      saveState();
+      closeModal();
+      showToast(`Plan ${displayPlanName(planName)} activado correctamente`);
+      render();
+    };
+
     document.querySelectorAll("[data-choose-plan]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const planName = btn.getAttribute("data-choose-plan");
         if (state.subscription === planName) {
-          showToast(`Ya tienes activo el plan ${planName}`);
+          showToast(`Ya tienes activo el plan ${displayPlanName(planName)}`);
           return;
         }
         const isDowngradeToFree = planName === "Gratis" && state.subscription && state.subscription !== "Gratis";
         const priceCheck = getPlanPrice(planName);
+        const ppCfg = state.adminData?.payphoneConfig || {};
+        const ppReady = ppCfg.enabled !== false && !!ppCfg.storeId && !!ppCfg.hasToken;
+        const methods = state.adminData?.paymentMethods || ["PayPhone (Tarjeta / App)", "Transferencia bancaria"];
+
         openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Activar plan ${displayPlanName(planName)}`, `
           <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?</p>
           ${isDowngradeToFree ? `
@@ -8196,67 +8308,168 @@
             </div>
           ` : priceCheck > 0 ? `
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+              <div style="padding:10px 12px;border-radius:12px;background:${ppReady ? "#ECFDF5" : "#FFFBEB"};border:1px solid ${ppReady ? "#A7F3D0" : "#FDE68A"};font-size:12.5px;color:${ppReady ? "#065F46" : "#92400E"}">
+                ${ppReady
+                  ? `<b>PayPhone Ecuador activo:</b> Puedes pagar al instante con tarjeta o app PayPhone${ppCfg.taxPct > 0 ? ` (incluye IVA ${ppCfg.taxPct}%)` : " (sin IVA / RIMPE)"}.`
+                  : `<b>Pasarela PayPhone en modo prueba:</b> Aún no ingresas Token y StoreID en Administración, así que podrás simular el pago sin cargo real o registrar una transferencia.`}
+              </div>
               <label class="f">Método de pago ($${priceCheck}/mes)
                 <select id="pl-pay-method">
-                  ${(state.adminData?.paymentMethods || ["Deuna / PayPhone", "Transferencia bancaria", "Tarjeta"]).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
+                  ${methods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
                 </select>
               </label>
-              <label class="f">Número de comprobante o referencia (opcional)
-                <input type="text" id="pl-pay-ref" placeholder="Ej. Comprobante Deuna #84920">
+              <label class="f" id="pl-ref-wrap" style="display:none">Número de comprobante o referencia (opcional)
+                <input type="text" id="pl-pay-ref" placeholder="Ej. Transferencia Pichincha #84920">
               </label>
+              <div id="pl-payphone-feedback" style="display:none;padding:12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border);font-size:13px"></div>
             </div>
           ` : `<p class="hint" style="margin-top:8px">El plan Free se activa al instante sin costo.</p>`}
           <div class="foot" style="margin-top:16px">
             <button type="button" class="cta ghost sm" id="pl-cancel">Cancelar</button>
-            <button type="button" class="cta sm" id="pl-confirm">Confirmar plan ${escapeHtml(displayPlanName(planName))}</button>
+            <button type="button" class="cta sm" id="pl-confirm">${priceCheck > 0 && !isDowngradeToFree ? `Continuar con el pago ($${priceCheck})` : `Confirmar plan ${escapeHtml(displayPlanName(planName))}`}</button>
           </div>
         `, () => {
           document.getElementById("pl-cancel").onclick = closeModal;
-          document.getElementById("pl-confirm").onclick = () => {
-            const prevPlan = state.subscription || "Sin plan";
-            state.subscription = planName;
-            const mainAcc = state.adminData.accounts.find((a) => a.isMainDemo || a.businessName === state.business.name);
-            if (mainAcc) mainAcc.plan = planName;
-            const now = new Date();
-            const hhmm = now.toTimeString().slice(0, 5);
-            state.adminData.planChanges.unshift({
-              id: "CHG-" + Math.floor(400 + Math.random() * 599),
-              date: `07 dic 2026 · ${hhmm}`,
-              businessName: state.business.name || "Emprendimiento",
-              fromPlan: prevPlan,
-              toPlan: planName,
-              actor: "Cliente (Mi Plan)"
-            });
+          const methodEl = document.getElementById("pl-pay-method");
+          const refWrap = document.getElementById("pl-ref-wrap");
+          const feedbackEl = document.getElementById("pl-payphone-feedback");
+          const confirmBtn = document.getElementById("pl-confirm");
+
+          const isPayphoneSelected = () => /payphone|tarjeta|deuna/i.test(methodEl?.value || "");
+
+          const syncMethodUi = () => {
+            if (!methodEl || !refWrap) return;
+            const usePp = isPayphoneSelected();
+            refWrap.style.display = usePp ? "none" : "flex";
+            if (feedbackEl) feedbackEl.style.display = "none";
+            if (confirmBtn) {
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = usePp
+                ? (ppReady ? `Pagar $${priceCheck} con PayPhone` : `Probar pago PayPhone ($${priceCheck})`)
+                : `Confirmar plan ${displayPlanName(planName)}`;
+            }
+          };
+
+          if (methodEl) {
+            methodEl.addEventListener("change", syncMethodUi);
+            syncMethodUi();
+          }
+
+          confirmBtn.onclick = async () => {
             if (isDowngradeToFree) {
               state.adminData.cancellationSurveys = state.adminData.cancellationSurveys || [];
               state.adminData.cancellationSurveys.unshift({
                 id: "CAN-" + Math.floor(20 + Math.random() * 80),
-                date: "07 dic 2026",
+                date: new Date().toLocaleDateString("es-EC"),
                 businessName: state.business.name || "Emprendimiento",
-                plan: prevPlan,
+                plan: state.subscription || "Pro",
                 reason: document.getElementById("pl-cancel-reason")?.value || "No especificado",
                 detail: document.getElementById("pl-cancel-detail")?.value.trim() || ""
               });
+              activatePlanLocally(planName, "Cambio a Gratis", "", "Pagado");
+              return;
             }
-            const price = getPlanPrice(planName);
-            if (price > 0) {
-              const payMethod = document.getElementById("pl-pay-method")?.value || "Deuna / PayPhone";
-              const payRef = document.getElementById("pl-pay-ref")?.value.trim() || "";
-              state.adminData.payments.unshift({
-                id: "PAY-" + Math.floor(1100 + Math.random() * 899),
-                invoice: payRef || undefined,
-                date: "07 dic 2026",
-                businessName: state.business.name || "Emprendimiento",
-                plan: planName,
-                amount: price,
-                method: payMethod,
-                status: payRef ? "Pagado" : "Pendiente"
+
+            if (priceCheck <= 0) {
+              activatePlanLocally(planName, "Gratis", "", "Pagado");
+              return;
+            }
+
+            const payMethod = methodEl?.value || "PayPhone (Tarjeta / App)";
+            const payRef = document.getElementById("pl-pay-ref")?.value.trim() || "";
+
+            if (!isPayphoneSelected()) {
+              activatePlanLocally(planName, payMethod, payRef, payRef ? "Pagado" : "Pendiente");
+              return;
+            }
+
+            const showSandboxPrompt = (msg) => {
+              if (!feedbackEl) return;
+              feedbackEl.style.display = "block";
+              feedbackEl.innerHTML = `
+                <p style="margin:0 0 10px;color:#475467;line-height:1.45">${escapeHtml(msg)}</p>
+                <button type="button" class="cta sm" id="pl-sim-approve">Simular pago aprobado (Modo prueba)</button>
+              `;
+              document.getElementById("pl-sim-approve").onclick = async () => {
+                const simBtn = document.getElementById("pl-sim-approve");
+                simBtn.disabled = true;
+                simBtn.textContent = "Activando plan...";
+                let txId = "DEMO-" + Math.floor(10000 + Math.random() * 89999);
+                if (isPhpBackendHost()) {
+                  try {
+                    const simRes = await fetch("api/payphone.php", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "simulate_approve",
+                        email: state.session?.email || "",
+                        businessName: state.business.name || "Emprendimiento",
+                        planId: planName,
+                        planTitle: displayPlanName(planName),
+                        amountUsd: priceCheck
+                      })
+                    });
+                    const simData = await simRes.json();
+                    if (simData?.clientTxId) txId = simData.clientTxId;
+                  } catch {}
+                }
+                activatePlanLocally(planName, "PayPhone (Prueba)", txId, "Pagado", txId);
+              };
+            };
+
+            if (!isPhpBackendHost()) {
+              showSandboxPrompt("Estás en vista local sin servidor PHP. Puedes probar aquí el flujo completo simulando la aprobación de PayPhone.");
+              return;
+            }
+
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = "Conectando con PayPhone...";
+            if (feedbackEl) feedbackEl.style.display = "none";
+
+            try {
+              const res = await fetch("api/payphone.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "prepare",
+                  email: state.session?.email || "",
+                  businessName: state.business.name || "Emprendimiento",
+                  planId: planName,
+                  planTitle: displayPlanName(planName),
+                  amountUsd: priceCheck
+                })
               });
+              const data = await res.json();
+
+              if (res.ok && data?.ok && data.mode === "live" && data.checkoutUrl) {
+                showToast("Redirigiendo a la pasarela segura de PayPhone...");
+                window.location.href = data.checkoutUrl;
+                return;
+              }
+
+              confirmBtn.disabled = false;
+              syncMethodUi();
+
+              if (res.ok && data?.ok && data.mode === "sandbox_ready") {
+                showSandboxPrompt(data.message || "PayPhone está listo en el servidor, pero faltan Token y StoreID en Administración para cobrar de verdad.");
+                return;
+              }
+
+              const errMsg = data?.error || "No se pudo iniciar el pago con PayPhone.";
+              if (feedbackEl) {
+                feedbackEl.style.display = "block";
+                feedbackEl.innerHTML = `<span style="color:#B42318"><b>Error PayPhone:</b> ${escapeHtml(errMsg)}</span>`;
+              }
+              showToast(errMsg);
+            } catch {
+              confirmBtn.disabled = false;
+              syncMethodUi();
+              const netMsg = "No se pudo conectar con api/payphone.php. Verifica tu conexión e intenta nuevamente.";
+              if (feedbackEl) {
+                feedbackEl.style.display = "block";
+                feedbackEl.innerHTML = `<span style="color:#B42318">${escapeHtml(netMsg)}</span>`;
+              }
             }
-            saveState();
-            closeModal();
-            showToast(`Plan ${planName} activado correctamente`);
-            render();
           };
         });
       });
@@ -8556,6 +8769,98 @@
         showToast(`Comprobante ${pay.id}: ${pay.status}`);
         render();
       });
+    });
+
+    document.getElementById("btn-adm-save-pp")?.addEventListener("click", async () => {
+      const saveBtn = document.getElementById("btn-adm-save-pp");
+      const storeId = (document.getElementById("adm-pp-store")?.value || "").trim();
+      const tokenInput = (document.getElementById("adm-pp-token")?.value || "").trim();
+      const taxPct = Number(document.getElementById("adm-pp-tax")?.value || 0) || 0;
+      const enabled = document.getElementById("adm-pp-enabled")?.checked !== false;
+      const prevHasToken = !!(adm.payphoneConfig && adm.payphoneConfig.hasToken);
+      const cleanConfig = {
+        storeId,
+        taxPct,
+        enabled,
+        hasToken: Boolean(tokenInput || prevHasToken)
+      };
+      adm.payphoneConfig = cleanConfig;
+
+      if (isPhpBackendHost() && state.session?.email) {
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Guardando...";
+        }
+        try {
+          const payloadState = {
+            ...state,
+            adminData: {
+              ...adm,
+              payphoneConfig: { ...cleanConfig, tokenInput }
+            }
+          };
+          const res = await fetch("api/state.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: state.session.email, state: payloadState })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const tokenEl = document.getElementById("adm-pp-token");
+          if (tokenEl) tokenEl.value = "";
+          saveState();
+          showToast(cleanConfig.hasToken && storeId ? "Pasarela PayPhone guardada y lista para producción" : "Configuración PayPhone guardada en servidor");
+        } catch {
+          saveState();
+          showToast("No se pudo guardar en servidor; verifica tu conexión.");
+        } finally {
+          if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Guardar pasarela";
+          }
+        }
+      } else {
+        saveState();
+        showToast("Configuración PayPhone guardada en vista local");
+      }
+      render();
+    });
+
+    document.getElementById("btn-adm-test-pp")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost()) {
+        showToast("En vista local PayPhone usa modo prueba; en planconect.com verifica el servidor.");
+        return;
+      }
+      const testBtn = document.getElementById("btn-adm-test-pp");
+      if (testBtn) {
+        testBtn.disabled = true;
+        testBtn.textContent = "Verificando...";
+      }
+      try {
+        const res = await fetch("api/payphone.php?action=status");
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          adm.payphoneConfig = {
+            ...(adm.payphoneConfig || {}),
+            enabled: data.enabled !== false,
+            taxPct: typeof data.taxPct === "number" ? data.taxPct : (adm.payphoneConfig?.taxPct || 0),
+            hasToken: !!data.configured || !!(adm.payphoneConfig && adm.payphoneConfig.hasToken)
+          };
+          saveState();
+          showToast(data.configured
+            ? `PayPhone activo en PRODUCCIÓN (${data.storeIdPreview || "StoreID listo"})`
+            : "PayPhone conectado en modo PRUEBA (falta Token o StoreID)");
+          render();
+        } else {
+          showToast(data?.error || "No se pudo verificar api/payphone.php");
+        }
+      } catch {
+        showToast("Error de red al verificar api/payphone.php");
+      } finally {
+        if (testBtn) {
+          testBtn.disabled = false;
+          testBtn.textContent = "Verificar pasarela";
+        }
+      }
     });
 
     // Contenido y categorías
@@ -8945,7 +9250,61 @@
     }
   });
 
+  function handlePayphoneReturnUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const ppStatus = params.get("payphone");
+    if (!ppStatus) return null;
+    const planParam = params.get("plan") || "";
+    const txParam = params.get("tx") || "";
+    const reasonParam = params.get("reason") || "";
+
+    if (ppStatus === "approved") {
+      if (planParam) {
+        state.subscription = planParam;
+        const mainAcc = (state.adminData?.accounts || []).find(
+          (a) => a.isMainDemo || a.businessName === state.business?.name
+        );
+        if (mainAcc) mainAcc.plan = planParam;
+      }
+      state.ui.payphoneNotice = {
+        status: "approved",
+        plan: planParam || state.subscription || "Pro",
+        tx: txParam
+      };
+    } else if (ppStatus === "cancelled") {
+      state.ui.payphoneNotice = {
+        status: "cancelled",
+        reason: "Cancelaste el pago en PayPhone antes de completarlo."
+      };
+    } else {
+      state.ui.payphoneNotice = {
+        status: "rejected",
+        reason: reasonParam || "El pago no fue aprobado por PayPhone."
+      };
+    }
+    currentRoute = state.session?.loggedIn ? "planes" : "bienvenida";
+    saveState();
+    try {
+      const cleanUrl = window.location.pathname + (window.location.hash || "#planes");
+      window.history.replaceState({}, document.title, cleanUrl);
+    } catch {}
+    return state.ui.payphoneNotice;
+  }
+
   // Boot
+  const bootPayphoneNotice = handlePayphoneReturnUrl();
   render();
-  hydrateFromServerIfEmpty();
+  if (bootPayphoneNotice?.status === "approved") {
+    showToast(`Pago aprobado en PayPhone: plan ${displayPlanName(bootPayphoneNotice.plan)}`);
+  }
+  Promise.resolve(hydrateFromServerIfEmpty()).then(() => {
+    if (bootPayphoneNotice && !state.ui.payphoneNotice) {
+      state.ui.payphoneNotice = bootPayphoneNotice;
+      if (bootPayphoneNotice.status === "approved" && bootPayphoneNotice.plan) {
+        state.subscription = bootPayphoneNotice.plan;
+      }
+      saveState();
+      render();
+    }
+  });
 })();

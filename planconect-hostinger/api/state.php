@@ -19,10 +19,21 @@ function pc_fetch_settings(PDO $pdo): array {
   $out = [];
   $stmt = $pdo->query('SELECT setting_key, setting_value_json FROM app_settings');
   foreach ($stmt->fetchAll() as $row) {
+    $key = (string)$row['setting_key'];
+    if (strpos($key, 'payphone_tx_') === 0) continue;
     $val = json_decode($row['setting_value_json'], true);
-    if ($val !== null) {
-      $out[$row['setting_key']] = $val;
+    if ($val === null) continue;
+    if ($key === 'payphone_config' && is_array($val)) {
+      $tok = trim((string)($val['token'] ?? ''));
+      $out['payphone_config'] = [
+        'storeId'  => (string)($val['storeId'] ?? ''),
+        'taxPct'   => (float)($val['taxPct'] ?? 0),
+        'enabled'  => isset($val['enabled']) ? (bool)$val['enabled'] : true,
+        'hasToken' => $tok !== ''
+      ];
+      continue;
     }
+    $out[$key] = $val;
   }
   return $out;
 }
@@ -97,6 +108,9 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   if (isset($settings['integrations']))    $bundle['integrations']   = $settings['integrations'];
   if (isset($settings['ai_control']) && is_array($settings['ai_control'])) {
     $bundle['aiControl'] = $settings['ai_control'];
+  }
+  if (isset($settings['payphone_config']) && is_array($settings['payphone_config'])) {
+    $bundle['payphoneConfig'] = $settings['payphone_config'];
   }
   if (isset($settings['admin_config']) && is_array($settings['admin_config'])) {
     foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
@@ -479,6 +493,26 @@ if ($method === 'POST') {
       }
       if (isset($adm['aiControl'])) {
         $setStmt->execute([':k' => 'ai_control', ':v' => json_encode($adm['aiControl'], JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['payphoneConfig']) && is_array($adm['payphoneConfig'])) {
+        $ppIn = $adm['payphoneConfig'];
+        $existingTok = '';
+        try {
+          $exStmt = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'payphone_config' LIMIT 1");
+          $exRaw = $exStmt->fetchColumn();
+          if ($exRaw) {
+            $exArr = json_decode((string)$exRaw, true);
+            if (is_array($exArr) && !empty($exArr['token'])) $existingTok = (string)$exArr['token'];
+          }
+        } catch (Throwable $e) {}
+        $newTok = trim((string)($ppIn['tokenInput'] ?? ''));
+        $ppSave = [
+          'storeId' => trim((string)($ppIn['storeId'] ?? '')),
+          'token'   => $newTok !== '' ? $newTok : $existingTok,
+          'taxPct'  => max(0.0, min(25.0, (float)($ppIn['taxPct'] ?? 0))),
+          'enabled' => isset($ppIn['enabled']) ? (bool)$ppIn['enabled'] : true
+        ];
+        $setStmt->execute([':k' => 'payphone_config', ':v' => json_encode($ppSave, JSON_UNESCAPED_UNICODE)]);
       }
       $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
       $admCfgPayload = [];

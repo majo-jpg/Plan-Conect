@@ -17,6 +17,10 @@ return [
   // Si quedan vacías, la plataforma usa el motor de plantillas estratégicas sin costo de API.
   'gemini_api_key' => '',
   'openai_api_key' => '',
+  // Opcional: credenciales PayPhone Developer (Ecuador) para cobros automáticos en línea.
+  // También puedes configurarlas desde PLANConect | ADMIN -> Planes y suscripciones.
+  'payphone_token' => '',
+  'payphone_store_id' => '',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
     'admin@planconect.ec',
