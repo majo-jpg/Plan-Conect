@@ -214,45 +214,10 @@ CREATE TABLE IF NOT EXISTS user_snapshots (
 
 INSERT IGNORE INTO users (name, email, password_hash, role, auth_provider, email_verified, subscription_plan, status, renewal_date)
 VALUES
-  ('María José Barzola', 'mariabarzola977@gmail.com', NULL, 'admin', 'google', 1, 'Premium', 'Activo', '—'),
-  ('Camila Mendoza', 'camila@salonbrisa.ec', NULL, 'user', 'google', 1, 'Pro', 'Activo', '01 ene 2027'),
-  ('Valeria Andrade', 'valeria@spabruma.ec', NULL, 'user', 'google', 1, 'Premium', 'Activo', '15 dic 2026'),
-  ('Diego Morales', 'diego@costanorte.ec', NULL, 'user', 'google', 1, 'Básico', 'Activo', '10 dic 2026'),
-  ('Sofía Cevallos', 'sofia@atelierunas.ec', NULL, 'user', 'google', 1, 'Pro', 'Pendiente de pago', '03 dic 2026'),
-  ('Paula Viteri', 'paula@esteticaaura.ec', NULL, 'user', 'google', 1, 'Gratis', 'Activo', '—');
-
-INSERT IGNORE INTO businesses (user_id, name, type, description, services, location, sector_label, networks_json, social_ig, social_tt, social_fb, social_wa, tones_json, audience, booking_channel)
-SELECT id, 'Salón Brisa', 'Salón de belleza', 'Salón de belleza familiar especializado en corte, coloración y cuidado capilar en Tu ciudad.', 'Corte, color, tratamientos capilares, peinados', 'Tu ciudad', 'Belleza', '["Instagram","TikTok","WhatsApp Business"]', '@salonbrisa.ec', '@salonbrisa.ec', 'Salón Brisa Tu ciudad', '+593990000000', '["Cercano","Profesional"]', 'Mujeres y familias de la zona', 'WhatsApp'
-FROM users WHERE email = 'camila@salonbrisa.ec';
-
-INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Spa Bruma Costa', 'Spa', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'valeria@spabruma.ec';
-
-INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Barbería Costa Norte', 'Barbería', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'diego@costanorte.ec';
-
-INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Atelier Uñas Studio', 'Uñas y estética', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'sofia@atelierunas.ec';
-
-INSERT IGNORE INTO businesses (user_id, name, type, location, sector_label)
-SELECT id, 'Estética Aura', 'Spa', 'Tu ciudad', 'Belleza' FROM users WHERE email = 'paula@esteticaaura.ec';
-
-INSERT IGNORE INTO payments (payment_code, user_id, business_name, plan_name, amount, method, status, payment_date)
-VALUES
-  ('PAY-1041', (SELECT id FROM users WHERE email = 'sofia@atelierunas.ec' LIMIT 1), 'Atelier Uñas Studio', 'Pro', 10.00, 'Transferencia bancaria', 'Pendiente', '03 dic 2026'),
-  ('PAY-1040', (SELECT id FROM users WHERE email = 'camila@salonbrisa.ec' LIMIT 1), 'Salón Brisa', 'Pro', 10.00, 'Deuna / PayPhone', 'Pagado', '01 dic 2026'),
-  ('PAY-1039', (SELECT id FROM users WHERE email = 'valeria@spabruma.ec' LIMIT 1), 'Spa Bruma Costa', 'Premium', 20.00, 'Tarjeta', 'Pagado', '28 nov 2026'),
-  ('PAY-1038', (SELECT id FROM users WHERE email = 'diego@costanorte.ec' LIMIT 1), 'Barbería Costa Norte', 'Básico', 5.00, 'Transferencia bancaria', 'Pagado', '25 nov 2026'),
-  ('PAY-1037', (SELECT id FROM users WHERE email = 'sofia@atelierunas.ec' LIMIT 1), 'Atelier Uñas Studio', 'Pro', 10.00, 'Deuna / PayPhone', 'Vencido', '15 nov 2026');
-
-INSERT IGNORE INTO plan_changes (change_code, user_id, business_name, from_plan, to_plan, actor, changed_at)
-VALUES
-  ('CHG-302', (SELECT id FROM users WHERE email = 'camila@salonbrisa.ec' LIMIT 1), 'Salón Brisa', 'Básico', 'Pro', 'Cliente (Planes y precios)', '01 dic 2026 · 09:40'),
-  ('CHG-301', (SELECT id FROM users WHERE email = 'valeria@spabruma.ec' LIMIT 1), 'Spa Bruma Costa', 'Pro', 'Premium', 'Administradora', '28 nov 2026 · 16:15'),
-  ('CHG-300', (SELECT id FROM users WHERE email = 'diego@costanorte.ec' LIMIT 1), 'Barbería Costa Norte', 'Gratis', 'Básico', 'Cliente (Planes y precios)', '18 nov 2026 · 11:20');
+  ('María José Barzola', 'mariabarzola977@gmail.com', NULL, 'admin', 'google', 1, 'Premium', 'Activo', '—');
 
 INSERT IGNORE INTO app_settings (setting_key, setting_value_json)
 VALUES
   ('plan_prices', '{"Gratis":0,"Básico":5,"Pro":10,"Premium":20}'),
-  ('payment_methods', '["Transferencia bancaria","Deuna / PayPhone","Tarjeta"]'),
+  ('payment_methods', '["PayPhone (Tarjeta / App)","Transferencia bancaria"]'),
   ('integrations', '{"googleClientId":"735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconnect.com"}');

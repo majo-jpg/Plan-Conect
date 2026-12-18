@@ -1619,43 +1619,13 @@
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
         paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
-        cacEstimate: 14,
-        churnHistory: [
-          { month: "Ago", rate: 4.1 },
-          { month: "Sep", rate: 3.8 },
-          { month: "Oct", rate: 4.7 },
-          { month: "Nov", rate: 4.0 },
-          { month: "Dic", rate: 3.5 }
-        ],
-        accounts: [
-          { id: "acc-1", businessName: "Salón Brisa", owner: "Camila Mendoza", email: "camila@salonbrisa.ec", type: "Salón de belleza", plan: "Pro", status: "Activo", renewalDate: "01 ene 2027", registeredAt: "08 nov 2026", tokensUsed: 18400, scriptsCount: 26, aiLimited: false, isMainDemo: true },
-          { id: "acc-2", businessName: "Spa Bruma Costa", owner: "Valeria Andrade", email: "valeria@spabruma.ec", type: "Skincare y faciales", plan: "Premium", status: "Activo", renewalDate: "15 dic 2026", registeredAt: "14 nov 2026", tokensUsed: 34200, scriptsCount: 48, aiLimited: false },
-          { id: "acc-3", businessName: "Barbería Costa Norte", owner: "Diego Morales", email: "diego@costanorte.ec", type: "Barbería", plan: "Básico", status: "Activo", renewalDate: "10 dic 2026", registeredAt: "18 nov 2026", tokensUsed: 9800, scriptsCount: 14, aiLimited: false },
-          { id: "acc-4", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", email: "sofia@atelierunas.ec", type: "Uñas acrílicas", plan: "Pro", status: "Pendiente de pago", renewalDate: "03 dic 2026", registeredAt: "21 nov 2026", tokensUsed: 84500, scriptsCount: 129, aiLimited: false },
-          { id: "acc-5", businessName: "Estética Aura", owner: "Paula Viteri", email: "paula@esteticaaura.ec", type: "Uñas acrílicas", plan: "Gratis", status: "Activo", renewalDate: "—", registeredAt: "25 nov 2026", tokensUsed: 5200, scriptsCount: 7, aiLimited: false },
-          { id: "acc-6", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", email: "monica@lashesglow.ec", type: "Pestañas y cejas", plan: "Pro", status: "En Prueba", renewalDate: "12 dic 2026", registeredAt: "29 nov 2026", tokensUsed: 14600, scriptsCount: 19, aiLimited: false },
-          { id: "acc-7", businessName: "Nails Studio Bella", owner: "Daniela Ríos", email: "daniela@nailsbella.ec", type: "Uñas acrílicas", plan: "Básico", status: "Inactivo", renewalDate: "01 dic 2026", registeredAt: "02 dic 2026", tokensUsed: 4100, scriptsCount: 6, aiLimited: false }
-        ],
+        cacEstimate: 0,
+        churnHistory: [],
+        accounts: [],
         registrationsByPeriod: {
-          semanal: [
-            { label: "Lun", count: 1 },
-            { label: "Mar", count: 2 },
-            { label: "Mié", count: 1 },
-            { label: "Jue", count: 3 },
-            { label: "Vie", count: 2 },
-            { label: "Sáb", count: 4 }
-          ],
-          mensual: [
-            { label: "Sem 1", count: 2 },
-            { label: "Sem 2", count: 3 },
-            { label: "Sem 3", count: 4 },
-            { label: "Sem 4", count: 5 }
-          ],
-          trimestral: [
-            { label: "Oct", count: 3 },
-            { label: "Nov", count: 5 },
-            { label: "Dic", count: 7 }
-          ]
+          semanal: [],
+          mensual: [],
+          trimestral: []
         },
         plansConfig: {
           Gratis: { title: "Free", price: 0, ideas: 8, copys: 4, scripts: 2, active: true, sub: "Prueba la plataforma sin costo", features: ["Perfil de marca y logo", "1 plan mensual", "8 ideas listas", "4 copys con IA", "1 red social"] },
@@ -1679,33 +1649,16 @@
           { id: "pil-3", name: "Comercial", desc: "Promociones de temporada, cupos disponibles y citas por WhatsApp", active: true },
           { id: "pil-4", name: "Entretenimiento", desc: "Detrás de cámaras, tendencias virales y cercanía del equipo", active: true }
         ],
-        payments: [
-          { id: "PAY-1041", invoice: "FAC-2026-041", date: "03 dic 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Transferencia bancaria", status: "Pendiente" },
-          { id: "PAY-1040", invoice: "FAC-2026-040", date: "01 dic 2026", businessName: "Salón Brisa", plan: "Pro", amount: 10, method: "Deuna / PayPhone", status: "Pagado" },
-          { id: "PAY-1039", invoice: "FAC-2026-039", date: "28 nov 2026", businessName: "Spa Bruma Costa", plan: "Premium", amount: 20, method: "Tarjeta", status: "Pagado" },
-          { id: "PAY-1038", invoice: "FAC-2026-038", date: "25 nov 2026", businessName: "Barbería Costa Norte", plan: "Básico", amount: 5, method: "Transferencia bancaria", status: "Pagado" },
-          { id: "PAY-1037", invoice: "FAC-2026-037", date: "15 nov 2026", businessName: "Atelier Uñas Studio", plan: "Pro", amount: 10, method: "Tarjeta", status: "Rechazado" }
-        ],
-        planChanges: [
-          { id: "CHG-302", date: "01 dic 2026 · 09:40", businessName: "Salón Brisa", fromPlan: "Básico", toPlan: "Pro", actor: "Cliente (Planes y precios)" },
-          { id: "CHG-301", date: "28 nov 2026 · 16:15", businessName: "Spa Bruma Costa", fromPlan: "Pro", toPlan: "Premium", actor: "Administradora" },
-          { id: "CHG-300", date: "18 nov 2026 · 11:20", businessName: "Barbería Costa Norte", fromPlan: "Gratis", toPlan: "Básico", actor: "Cliente (Planes y precios)" }
-        ],
+        payments: [],
+        planChanges: [],
         aiControl: {
           killSwitch: false,
           monthlyBudgetUsd: 18,
-          apiSpendMonthUsd: 6.45,
+          apiSpendMonthUsd: 0,
           systemInstructions: "Prioriza un lenguaje cercano, claro y enfocado en resultados visuales reales y reservas por WhatsApp para emprendimientos de belleza y servicios locales.",
-          weeklyComparison: [
-            { label: "Sem 1", rev: 12, cost: 1.4 },
-            { label: "Sem 2", rev: 15, cost: 1.6 },
-            { label: "Sem 3", rev: 18, cost: 1.75 },
-            { label: "Sem 4", rev: 22, cost: 1.7 }
-          ]
+          weeklyComparison: []
         },
-        aiErrorLogs: [
-          { id: "AIE-101", date: "06 dic · 14:22", businessName: "Sistema Gemini", context: "Modelo respaldo", detail: "Latencia temporal en modelo secundario; resuelto automáticamente con gemini-3.1-flash-lite." }
-        ],
+        aiErrorLogs: [],
         platformInfo: {
           name: "PlanConect",
           tagline: "Plataforma web de contenido estratégico para emprendimientos de belleza",
@@ -1718,30 +1671,16 @@
           privacyHidePasswords: true,
           autoSuspendUnpaidDays: 7
         },
-        activityLogs: [
-          { id: "LOG-103", date: "08 dic 2026 · 16:45", actor: "Sistema", action: "Integración IA verificada", detail: "Gemini 3.1 Flash Lite activo para generación de planes y guiones." },
-          { id: "LOG-102", date: "05 dic 2026 · 11:10", actor: "Administración", action: "Actualización de categorías", detail: "Especialidades CIIU S9602 y categoría Otro emprendimiento habilitadas." },
-          { id: "LOG-101", date: "01 dic 2026 · 09:40", actor: "Administración", action: "Respaldo de base de datos", detail: "Sincronización correcta con MySQL Hostinger." }
-        ],
-        coupons: [
-          { id: "cp-1", code: "ACADEMIA20", discountPct: 20, partner: "Alianza Escuelas de Estética", expires: "31 ene 2027", uses: 14, active: true },
-          { id: "cp-2", code: "BIENVENIDA15", discountPct: 15, partner: "Campaña Lanzamiento Belleza", expires: "15 ene 2027", uses: 9, active: true }
-        ],
+        activityLogs: [],
+        coupons: [],
         seedTrends: [
           { id: "tr-1", niche: "Salón de belleza", tag: "Tendencia Estética · Audio viral", title: "\"No te hagas este servicio sin saber esto primero\"", action: "Gancho directo en los primeros 3 s resolviendo una duda real antes de mostrar el resultado.", active: true },
           { id: "tr-2", niche: "Uñas y estética", tag: "Tendencia Uñas", title: "\"¿Cuál elegirías para esta semana?\" (3 diseños en mano)", action: "Muestra 3 sets pastel con luz natural y pide que voten en comentarios.", active: true },
           { id: "tr-3", niche: "Pestañas", tag: "Tendencia Pestañas", title: "\"3 cosas que arruinan tu lifting en las primeras 24 h\"", action: "Lista rápida en pantalla mientras cepillas las pestañas paso a paso.", active: true },
           { id: "tr-4", niche: "Todos", tag: "Formato ASMR · 12 s", title: "Plano macro de textura, aplicación o brillo con transición al beat", action: "Graba 2 s sin música alta con subtítulos grandes y llamado a reservar por WhatsApp.", active: true }
         ],
-        supportTickets: [
-          { id: "TCK-204", businessName: "Atelier Uñas Studio", owner: "Sofía Cevallos", category: "Facturación", subject: "Confirmar transferencia del plan Pro", message: "Hola, ya envié el comprobante por Deuna pero mi factura sigue como pendiente.", date: "03 dic 2026 · 10:15", status: "Abierto", reply: "" },
-          { id: "TCK-203", businessName: "Lashes Glow Studio", owner: "Mónica Paredes", category: "Soporte técnico", subject: "Cómo ver los mejores horarios para publicar en Instagram", message: "Quiero saber a qué hora conviene programar mis Reels de la semana.", date: "02 dic 2026 · 17:40", status: "Resuelto", reply: "Ingresa a Calendario Editorial → Mejores horarios para publicar y selecciona la casilla más oscura." }
-        ],
-        cancellationSurveys: [
-          { id: "CAN-11", date: "01 dic 2026", businessName: "Nails Studio Bella", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Me cuesta organizarme los fines de semana." },
-          { id: "CAN-10", date: "26 nov 2026", businessName: "Studio K-Beauty", plan: "Pro", reason: "Se me hace caro", detail: "Volveré cuando suban mis clientas fijas." },
-          { id: "CAN-09", date: "19 nov 2026", businessName: "Glam Express", plan: "Básico", reason: "No tengo tiempo para grabar", detail: "Necesito plantillas todavía más cortas." }
-        ]
+        supportTickets: [],
+        cancellationSurveys: []
       },
       activePlanId: "",
       plans: [],
@@ -1760,6 +1699,20 @@
     clean.session.role = isAdminEmail(email) ? "admin" : "user";
     state = clean;
   }
+  const DEMO_EMAILS = new Set([
+    "camila@salonbrisa.ec",
+    "valeria@spabruma.ec",
+    "diego@costanorte.ec",
+    "sofia@atelierunas.ec",
+    "paula@esteticaaura.ec",
+    "monica@lashesglow.ec",
+    "daniela@nailsbella.ec"
+  ]);
+  const DEMO_PAYMENT_IDS = new Set(["PAY-1037", "PAY-1038", "PAY-1039", "PAY-1040", "PAY-1041"]);
+  const DEMO_CHANGE_IDS = new Set(["CHG-300", "CHG-301", "CHG-302"]);
+  const DEMO_TICKET_IDS = new Set(["TCK-203", "TCK-204"]);
+  const DEMO_SURVEY_IDS = new Set(["CAN-09", "CAN-10", "CAN-11"]);
+
   function sanitizeLocationData(st) {
     if (!st || typeof st !== "object") return st;
     if (st.business) {
@@ -1771,6 +1724,30 @@
         st.business.profileCompleted = false;
       } else if (st.business.profileCompleted === undefined) {
         st.business.profileCompleted = true;
+      }
+    }
+    if (st.adminData && typeof st.adminData === "object") {
+      const adm = st.adminData;
+      if (Array.isArray(adm.accounts)) {
+        adm.accounts = adm.accounts.filter((a) => !DEMO_EMAILS.has(String(a?.email || "").trim().toLowerCase()));
+      }
+      if (Array.isArray(adm.payments)) {
+        adm.payments = adm.payments.filter((p) => !DEMO_PAYMENT_IDS.has(String(p?.id || "")));
+      }
+      if (Array.isArray(adm.planChanges)) {
+        adm.planChanges = adm.planChanges.filter((c) => !DEMO_CHANGE_IDS.has(String(c?.id || "")));
+      }
+      if (Array.isArray(adm.supportTickets)) {
+        adm.supportTickets = adm.supportTickets.filter((t) => !DEMO_TICKET_IDS.has(String(t?.id || "")));
+      }
+      if (Array.isArray(adm.cancellationSurveys)) {
+        adm.cancellationSurveys = adm.cancellationSurveys.filter((s) => !DEMO_SURVEY_IDS.has(String(s?.id || "")));
+      }
+      if (Array.isArray(adm.aiErrorLogs)) {
+        adm.aiErrorLogs = adm.aiErrorLogs.filter((e) => String(e?.id || "") !== "AIE-101");
+      }
+      if (Array.isArray(adm.coupons)) {
+        adm.coupons = adm.coupons.filter((c) => !["cp-1", "cp-2"].includes(String(c?.id || "")));
       }
     }
     return st;
@@ -1943,6 +1920,7 @@
       if (data.adminData) {
         state.adminData = deepMergeDefaults(state.adminData, data.adminData);
       }
+      sanitizeLocationData(state);
       if (!state.adminData.integrations.googleClientId) {
         state.adminData.integrations.googleClientId = DEFAULT_GOOGLE_CLIENT_ID;
       }
@@ -4780,10 +4758,10 @@
     const inactiveAccounts = accounts.filter((a) => ["Inactivo", "Suspendido", "Cancelado", "Pendiente de pago"].includes(a.status));
     const freeAccounts = accounts.filter((a) => !a.plan || a.plan === "Gratis" || a.plan === "Sin plan" || getPlanPrice(a.plan) === 0);
     const paidAccounts = accounts.filter((a) => getPlanPrice(a.plan) > 0 && !["Inactivo", "Suspendido", "Cancelado"].includes(a.status));
-    const getAccTokens = (a, idx) => Number(a.tokensUsed !== undefined ? a.tokensUsed : ([18400, 34200, 9800, 84500, 5200, 14600, 4100][idx] || 4800));
-    const getAccScripts = (a, idx) => Number(a.scriptsCount !== undefined ? a.scriptsCount : ([26, 48, 14, 129, 7, 19, 6][idx] || 8));
-    const totalTokens = accounts.reduce((s, a, idx) => s + getAccTokens(a, idx), 0);
-    const totalScripts = accounts.reduce((s, a, idx) => s + getAccScripts(a, idx), 0);
+    const getAccTokens = (a) => Number(a?.tokensUsed || 0);
+    const getAccScripts = (a) => Number(a?.scriptsCount || 0);
+    const totalTokens = accounts.reduce((s, a) => s + getAccTokens(a), 0);
+    const totalScripts = accounts.reduce((s, a) => s + getAccScripts(a), 0);
 
     let tab = state.ui.adminTab || "general";
     if (tab === "pagos" || tab === "financiero") tab = "planes";
@@ -4833,17 +4811,19 @@
     if (tab === "general") {
       const openTicketsCount = (adm.supportTickets || []).filter((t) => t.status !== "Resuelto").length;
       const valRows = adm.validationFeedback || [];
-      const regSeries = (adm.registrationsByPeriod && adm.registrationsByPeriod[regPeriod]) || [
-        { label: "Sem 1", count: 2 }, { label: "Sem 2", count: 3 }, { label: "Sem 3", count: 4 }, { label: "Sem 4", count: Math.max(2, accounts.length - 5) }
-      ];
-      const maxReg = Math.max(5, ...regSeries.map((r) => Number(r.count || 0)));
+      const regSeries = (adm.registrationsByPeriod && Array.isArray(adm.registrationsByPeriod[regPeriod]) && adm.registrationsByPeriod[regPeriod].length)
+        ? adm.registrationsByPeriod[regPeriod]
+        : [
+            { label: "Sem 1", count: 0 }, { label: "Sem 2", count: 0 }, { label: "Sem 3", count: 0 }, { label: "Sem 4", count: accounts.length }
+          ];
+      const maxReg = Math.max(1, ...regSeries.map((r) => Number(r.count || 0)));
       const planDist = ["Gratis", "Básico", "Pro", "Premium"].map((pl) => ({
         id: pl,
         label: displayPlanName(pl),
         count: accounts.filter((a) => a.plan === pl).length
       }));
-      const totalDbPlans = adm.platformStats?.totalPlans ?? (accounts.length * 2);
-      const totalDbPosts = adm.platformStats?.totalPosts ?? (accounts.length * 10);
+      const totalDbPlans = adm.platformStats?.totalPlans ?? 0;
+      const totalDbPosts = adm.platformStats?.totalPosts ?? 0;
 
       tabHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -4932,7 +4912,7 @@
               <button type="button" class="small-link" data-adm-nav="contenido">Gestionar categorías →</button>
             </div>
             <div class="niche-list">
-              ${nicheEntries.map(([niche, cnt]) => {
+              ${nicheEntries.length ? nicheEntries.map(([niche, cnt]) => {
                 const pct = Math.round((cnt / Math.max(1, accounts.length)) * 100);
                 return `
                   <div class="niche-row">
@@ -4941,7 +4921,7 @@
                     <span style="text-align:right"><b>${cnt}</b> (${pct}%)</span>
                   </div>
                 `;
-              }).join("")}
+              }).join("") : `<p class="hint">Aún no hay emprendimientos registrados.</p>`}
             </div>
           </div>
 
@@ -5020,6 +5000,7 @@
                         ${a.status !== "Inactivo"
                           ? `<button type="button" class="cta ghost sm" data-adm-set-status="${escapeHtml(a.id)}:Inactivo">Desactivar</button>`
                           : ""}
+                        <button type="button" class="cta ghost sm" style="color:#B42318;border-color:#FECDCA" data-adm-del-user="${escapeHtml(a.email)}">Eliminar</button>
                       </div>
                     </td>
                   </tr>
@@ -5086,14 +5067,14 @@
               <table class="tbl">
                 <thead><tr><th>Emprendimiento</th><th>Plan</th><th>Estado</th><th>Vencimiento</th></tr></thead>
                 <tbody>
-                  ${accounts.map((a) => `
+                  ${accounts.length ? accounts.map((a) => `
                     <tr>
                       <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.owner)}</span></td>
                       <td><span class="chip ${a.plan === "Pro" || a.plan === "Premium" ? "reel" : "car"}">${escapeHtml(displayPlanName(a.plan))} ($${getPlanPrice(a.plan)})</span></td>
                       <td><span class="chip ${a.status === "Activo" ? "ok" : "pend"}">${escapeHtml(a.status)}</span></td>
                       <td>${escapeHtml(a.renewalDate || "—")}</td>
                     </tr>
-                  `).join("")}
+                  `).join("") : `<tr><td colspan="4" class="hint" style="text-align:center;padding:18px">Sin usuarios registrados todavía.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -5369,7 +5350,7 @@
               <table class="tbl">
                 <thead><tr><th>Negocio</th><th>Plan</th><th>Guiones</th><th>Tokens</th><th>Control</th></tr></thead>
                 <tbody>
-                  ${sortedUsage.map((a) => `
+                  ${sortedUsage.length ? sortedUsage.map((a) => `
                     <tr>
                       <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.owner)}</span></td>
                       <td><span class="chip car">${escapeHtml(displayPlanName(a.plan))}</span></td>
@@ -5377,7 +5358,7 @@
                       <td><b>${a._tokens.toLocaleString("es-EC")}</b></td>
                       <td><button type="button" class="cta ghost sm" data-adm-limit-ai="${escapeHtml(a.id)}">${a.aiLimited ? "Reactivar IA" : "Limitar IA"}</button></td>
                     </tr>
-                  `).join("")}
+                  `).join("") : `<tr><td colspan="5" class="hint" style="text-align:center;padding:18px">Sin cuentas registradas todavía.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -8569,6 +8550,59 @@
         saveState();
         showToast(`Cuenta ${acc.businessName}: ${nextStatus}`);
         render();
+      });
+    });
+
+    document.querySelectorAll("[data-adm-del-user]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetEmail = (btn.getAttribute("data-adm-del-user") || "").trim().toLowerCase();
+        const acc = adm.accounts.find((a) => String(a.email || "").toLowerCase() === targetEmail);
+        if (!targetEmail || !acc) return;
+        openModal("Eliminar cuenta de usuario", `
+          <p class="lead">¿Seguro que deseas eliminar permanentemente a <b>${escapeHtml(acc.owner || targetEmail)}</b> (<b>${escapeHtml(acc.businessName || targetEmail)}</b>)?</p>
+          <p class="hint">Se borrará su registro de usuario y su emprendimiento de la base de datos.</p>
+          <div class="foot" style="margin-top:16px">
+            <button type="button" class="cta ghost sm" id="du-cancel">Cancelar</button>
+            <button type="button" class="cta sm" style="background:#B42318;border-color:#B42318" id="du-confirm">Eliminar usuario</button>
+          </div>
+        `, () => {
+          document.getElementById("du-cancel").onclick = closeModal;
+          document.getElementById("du-confirm").onclick = async () => {
+            const cBtn = document.getElementById("du-confirm");
+            if (cBtn) {
+              cBtn.disabled = true;
+              cBtn.textContent = "Eliminando...";
+            }
+            if (isPhpBackendHost() && state.session?.email) {
+              try {
+                const res = await fetch("api/state.php", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "delete_user",
+                    email: state.session.email,
+                    targetEmail
+                  })
+                });
+                const data = await res.json();
+                if (!res.ok || !data?.ok) {
+                  showToast(data?.error || "No se pudo eliminar en el servidor");
+                  if (cBtn) { cBtn.disabled = false; cBtn.textContent = "Eliminar usuario"; }
+                  return;
+                }
+              } catch {
+                showToast("Error de conexión al eliminar usuario");
+                if (cBtn) { cBtn.disabled = false; cBtn.textContent = "Eliminar usuario"; }
+                return;
+              }
+            }
+            adm.accounts = adm.accounts.filter((a) => String(a.email || "").toLowerCase() !== targetEmail);
+            saveState();
+            closeModal();
+            showToast(`Usuario ${targetEmail} eliminado`);
+            render();
+          };
+        });
       });
     });
 

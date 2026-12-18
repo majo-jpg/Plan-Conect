@@ -15,6 +15,92 @@ if (!$pdo) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+function pc_demo_emails(): array {
+  return [
+    'camila@salonbrisa.ec',
+    'valeria@spabruma.ec',
+    'diego@costanorte.ec',
+    'sofia@atelierunas.ec',
+    'paula@esteticaaura.ec',
+    'monica@lashesglow.ec',
+    'daniela@nailsbella.ec'
+  ];
+}
+
+function pc_demo_payment_ids(): array {
+  return ['PAY-1037', 'PAY-1038', 'PAY-1039', 'PAY-1040', 'PAY-1041'];
+}
+
+function pc_demo_change_ids(): array {
+  return ['CHG-300', 'CHG-301', 'CHG-302'];
+}
+
+function pc_strip_demo_from_admin_config(array $cfgData): array {
+  if (isset($cfgData['supportTickets']) && is_array($cfgData['supportTickets'])) {
+    $cfgData['supportTickets'] = array_values(array_filter($cfgData['supportTickets'], function ($t) {
+      $id = (string)($t['id'] ?? '');
+      return !in_array($id, ['TCK-203', 'TCK-204'], true);
+    }));
+  }
+  if (isset($cfgData['aiErrorLogs']) && is_array($cfgData['aiErrorLogs'])) {
+    $cfgData['aiErrorLogs'] = array_values(array_filter($cfgData['aiErrorLogs'], function ($e) {
+      return (string)($e['id'] ?? '') !== 'AIE-101';
+    }));
+  }
+  return $cfgData;
+}
+
+function pc_delete_user_by_email(PDO $pdo, string $targetEmail): bool {
+  $clean = strtolower(trim($targetEmail));
+  if ($clean === '' || !filter_var($clean, FILTER_VALIDATE_EMAIL)) return false;
+
+  $uStmt = $pdo->prepare('SELECT id, role FROM users WHERE email = :email LIMIT 1');
+  $uStmt->execute([':email' => $clean]);
+  $row = $uStmt->fetch();
+
+  if ($row && ($row['role'] ?? 'user') === 'admin') {
+    return false;
+  }
+
+  $uid = $row ? (int)$row['id'] : null;
+  if ($uid) {
+    $pdo->prepare('DELETE FROM posts WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM plans WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM payments WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM plan_changes WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM businesses WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM users WHERE id = :uid')->execute([':uid' => $uid]);
+  }
+  $pdo->prepare('DELETE FROM user_snapshots WHERE email = :email')->execute([':email' => $clean]);
+  try {
+    $pdo->prepare('DELETE FROM email_verifications WHERE email = :email')->execute([':email' => $clean]);
+  } catch (Throwable $e) {}
+  return true;
+}
+
+function pc_purge_legacy_demo_rows(PDO $pdo): void {
+  try {
+    foreach (pc_demo_emails() as $dMail) {
+      pc_delete_user_by_email($pdo, $dMail);
+    }
+    $payPh = implode(',', array_fill(0, count(pc_demo_payment_ids()), '?'));
+    $pdo->prepare("DELETE FROM payments WHERE payment_code IN ($payPh)")->execute(pc_demo_payment_ids());
+    $chgPh = implode(',', array_fill(0, count(pc_demo_change_ids()), '?'));
+    $pdo->prepare("DELETE FROM plan_changes WHERE change_code IN ($chgPh)")->execute(pc_demo_change_ids());
+
+    $st = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'admin_config' LIMIT 1");
+    $raw = $st->fetchColumn();
+    if ($raw) {
+      $dec = json_decode((string)$raw, true);
+      if (is_array($dec)) {
+        $cleaned = pc_strip_demo_from_admin_config($dec);
+        $upd = $pdo->prepare("UPDATE app_settings SET setting_value_json = :v WHERE setting_key = 'admin_config'");
+        $upd->execute([':v' => json_encode($cleaned, JSON_UNESCAPED_UNICODE)]);
+      }
+    }
+  } catch (Throwable $e) {}
+}
+
 function pc_fetch_settings(PDO $pdo): array {
   $out = [];
   $stmt = $pdo->query('SELECT setting_key, setting_value_json FROM app_settings');
@@ -33,24 +119,43 @@ function pc_fetch_settings(PDO $pdo): array {
       ];
       continue;
     }
+    if ($key === 'admin_config' && is_array($val)) {
+      $out[$key] = pc_strip_demo_from_admin_config($val);
+      continue;
+    }
     $out[$key] = $val;
   }
   return $out;
 }
 
 function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
+  pc_purge_legacy_demo_rows($pdo);
+
   $accounts = [];
   $accStmt = $pdo->query("
     SELECT u.id, u.name AS owner, u.email, u.subscription_plan AS plan, u.status, u.renewal_date AS renewalDate,
+           u.created_at,
            DATE_FORMAT(u.created_at, '%d %b %Y') AS registeredAt,
            COALESCE(b.name, CONCAT('Negocio de ', u.name)) AS businessName,
-           COALESCE(b.type, 'Salón de belleza') AS type
+           COALESCE(b.type, 'Sin especialidad') AS type
     FROM users u
     LEFT JOIN businesses b ON b.user_id = u.id
     WHERE u.role = 'user'
     ORDER BY u.id DESC
   ");
-  foreach ($accStmt->fetchAll() as $row) {
+  $rows = $accStmt->fetchAll();
+  $nowTs = time();
+  $dayCounts = [];
+  $weekCounts = [1 => 0, 2 => 0, 3 => 0, 4 => 0];
+  $monthCounts = [];
+  for ($i = 5; $i >= 0; $i--) {
+    $dayCounts[date('Y-m-d', strtotime("-{$i} days"))] = 0;
+  }
+  for ($i = 2; $i >= 0; $i--) {
+    $monthCounts[date('Y-m', strtotime("-{$i} months"))] = 0;
+  }
+
+  foreach ($rows as $row) {
     $accounts[] = [
       'id'           => 'acc-' . $row['id'],
       'businessName' => $row['businessName'],
@@ -60,8 +165,40 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
       'plan'         => $row['plan'],
       'status'       => $row['status'],
       'renewalDate'  => $row['renewalDate'],
-      'registeredAt' => $row['registeredAt'] ?: '—'
+      'registeredAt' => $row['registeredAt'] ?: '—',
+      'tokensUsed'   => 0,
+      'scriptsCount' => 0
     ];
+    if (!empty($row['created_at'])) {
+      $ts = strtotime((string)$row['created_at']);
+      if ($ts) {
+        $dKey = date('Y-m-d', $ts);
+        if (isset($dayCounts[$dKey])) $dayCounts[$dKey]++;
+        $mKey = date('Y-m', $ts);
+        if (isset($monthCounts[$mKey])) $monthCounts[$mKey]++;
+        $diffDays = (int)floor(($nowTs - $ts) / 86400);
+        if ($diffDays >= 0 && $diffDays < 28) {
+          $wIdx = 4 - (int)floor($diffDays / 7);
+          if ($wIdx >= 1 && $wIdx <= 4) $weekCounts[$wIdx]++;
+        }
+      }
+    }
+  }
+
+  $esDays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  $esMonths = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  $regSemanal = [];
+  foreach ($dayCounts as $dk => $cnt) {
+    $regSemanal[] = ['label' => $esDays[(int)date('w', strtotime($dk))], 'count' => $cnt];
+  }
+  $regMensual = [];
+  foreach ($weekCounts as $wk => $cnt) {
+    $regMensual[] = ['label' => 'Sem ' . $wk, 'count' => $cnt];
+  }
+  $regTrimestral = [];
+  foreach ($monthCounts as $mk => $cnt) {
+    $mNum = (int)substr($mk, 5, 2);
+    $regTrimestral[] = ['label' => $esMonths[max(0, $mNum - 1)], 'count' => $cnt];
   }
 
   $payments = [];
@@ -72,6 +209,7 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     ORDER BY id DESC
   ');
   foreach ($payStmt->fetchAll() as $row) {
+    if (in_array((string)$row['id'], pc_demo_payment_ids(), true)) continue;
     $row['amount'] = (float)$row['amount'];
     $payments[] = $row;
   }
@@ -84,6 +222,7 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     ORDER BY id DESC
   ');
   foreach ($chgStmt->fetchAll() as $row) {
+    if (in_array((string)$row['id'], pc_demo_change_ids(), true)) continue;
     $changes[] = $row;
   }
 
@@ -98,6 +237,11 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     'accounts'      => $accounts,
     'payments'      => $payments,
     'planChanges'   => $changes,
+    'registrationsByPeriod' => [
+      'semanal'    => $regSemanal,
+      'mensual'    => $regMensual,
+      'trimestral' => $regTrimestral
+    ],
     'platformStats' => [
       'totalPlans' => $totalPlansDb,
       'totalPosts' => $totalPostsDb
@@ -197,9 +341,38 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
   $payload = pc_read_body();
-  $state = isset($payload['state']) && is_array($payload['state']) ? $payload['state'] : null;
-  $rawEmail = $payload['email'] ?? ($state['session']['email'] ?? '');
+  $postAction = (string)($payload['action'] ?? '');
+  $rawEmail = $payload['email'] ?? ($payload['state']['session']['email'] ?? '');
   $email = strtolower(trim((string)$rawEmail));
+
+  if ($postAction === 'delete_user') {
+    if (!pc_is_admin_email($email, $cfg)) {
+      pc_json(['ok' => false, 'error' => 'Solo el administrador puede eliminar usuarios'], 403);
+    }
+    $targetEmail = strtolower(trim((string)($payload['targetEmail'] ?? '')));
+    if ($targetEmail === '' || pc_is_admin_email($targetEmail, $cfg)) {
+      pc_json(['ok' => false, 'error' => 'No se puede eliminar esta cuenta'], 400);
+    }
+    try {
+      $pdo->beginTransaction();
+      $deleted = pc_delete_user_by_email($pdo, $targetEmail);
+      $pdo->commit();
+      pc_json(['ok' => true, 'deleted' => $deleted, 'targetEmail' => $targetEmail]);
+    } catch (Throwable $e) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      pc_json(['ok' => false, 'error' => $e->getMessage()], 500);
+    }
+  }
+
+  if ($postAction === 'purge_demo') {
+    if (!pc_is_admin_email($email, $cfg)) {
+      pc_json(['ok' => false, 'error' => 'Solo el administrador puede limpiar datos de prueba'], 403);
+    }
+    pc_purge_legacy_demo_rows($pdo);
+    pc_json(['ok' => true, 'purged' => true]);
+  }
+
+  $state = isset($payload['state']) && is_array($payload['state']) ? $payload['state'] : null;
 
   if (!$state || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     pc_json(['connected' => true, 'saved' => false, 'error' => 'Correo o estado inválido'], 400);
@@ -526,13 +699,13 @@ if ($method === 'POST') {
       if (is_array($adm['accounts'] ?? null)) {
         $accUpd = $pdo->prepare('UPDATE users SET subscription_plan = :plan, status = :status WHERE email = :email');
         foreach ($adm['accounts'] as $acc) {
-          if (!empty($acc['email'])) {
-            $accUpd->execute([
-              ':plan'   => (string)($acc['plan'] ?? 'Gratis'),
-              ':status' => (string)($acc['status'] ?? 'Activo'),
-              ':email'  => strtolower(trim((string)$acc['email']))
-            ]);
-          }
+          $accEmail = strtolower(trim((string)($acc['email'] ?? '')));
+          if ($accEmail === '' || in_array($accEmail, pc_demo_emails(), true)) continue;
+          $accUpd->execute([
+            ':plan'   => (string)($acc['plan'] ?? 'Gratis'),
+            ':status' => (string)($acc['status'] ?? 'Activo'),
+            ':email'  => $accEmail
+          ]);
         }
       }
     }
@@ -544,9 +717,10 @@ if ($method === 'POST') {
         ON DUPLICATE KEY UPDATE status = VALUES(status), amount = VALUES(amount), method = VALUES(method)
       ');
       foreach ($adm['payments'] as $p) {
-        if (empty($p['id'])) continue;
+        $pCode = (string)($p['id'] ?? '');
+        if ($pCode === '' || in_array($pCode, pc_demo_payment_ids(), true)) continue;
         $payStmt->execute([
-          ':code'    => mb_substr((string)$p['id'], 0, 40),
+          ':code'    => mb_substr($pCode, 0, 40),
           ':user_id' => $userId,
           ':biz'     => mb_substr((string)($p['businessName'] ?? ''), 0, 180),
           ':plan'    => mb_substr((string)($p['plan'] ?? 'Pro'), 0, 40),
@@ -564,9 +738,10 @@ if ($method === 'POST') {
         VALUES (:code, :user_id, :biz, :from_p, :to_p, :actor, :cdate)
       ');
       foreach ($adm['planChanges'] as $c) {
-        if (empty($c['id'])) continue;
+        $cCode = (string)($c['id'] ?? '');
+        if ($cCode === '' || in_array($cCode, pc_demo_change_ids(), true)) continue;
         $chgStmt->execute([
-          ':code'    => mb_substr((string)$c['id'], 0, 40),
+          ':code'    => mb_substr($cCode, 0, 40),
           ':user_id' => $userId,
           ':biz'     => mb_substr((string)($c['businessName'] ?? ''), 0, 180),
           ':from_p'  => mb_substr((string)($c['fromPlan'] ?? ''), 0, 40),
