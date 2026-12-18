@@ -1153,17 +1153,56 @@
       }));
   }
 
+  async function loadMyWaReminders() {
+    if (!isPhpBackendHost() || !state.session?.email) return [];
+    try {
+      const res = await fetch(`api/whatsapp.php?action=list&onlyMine=1&email=${encodeURIComponent(state.session.email)}`);
+      const data = await res.json();
+      return (res.ok && data?.ok && Array.isArray(data.reminders)) ? data.reminders : [];
+    } catch {
+      return [];
+    }
+  }
+
   function openRemindersModal() {
     const plan = getActivePlan();
-    const pending = getPendingReminders(plan).slice(0, 6);
-    openModal("Recordatorios de publicación", `
+    const pending = getPendingReminders(plan).slice(0, 8);
+    const waCfg = state.adminData?.whatsappConfig || {};
+    const waReady = waCfg.enabled !== false && !!waCfg.phoneId && !!waCfg.hasToken;
+    const savedPhone = state.business?.socialLinks?.whatsapp || "";
+    const savedLead = state.business?.reminderLeadMode || "60m";
+
+    openModal("Recordatorios automáticos de publicación", `
+      <div style="padding:10px 12px;border-radius:12px;background:${waReady ? "#ECFDF5" : "#FFFBEB"};border:1px solid ${waReady ? "#A7F3D0" : "#FDE68A"};font-size:12.5px;color:${waReady ? "#065F46" : "#92400E"};margin-bottom:12px">
+        ${waReady
+          ? `<b>WhatsApp automático activo:</b> PlanConect te enviará recordatorios a tu número antes de cada publicación programada.`
+          : `<b>Cola de recordatorios lista:</b> Puedes programar tus fechas ahora y también abrir el mensaje en 1 clic por WhatsApp mientras se conecta el Token de Meta Cloud API en Admin.`}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="f">Tu número de WhatsApp (Ecuador)
+          <input type="text" id="rem-wa-phone" value="${escapeHtml(savedPhone)}" placeholder="Ej. 0991234567 o +593991234567">
+        </label>
+        <label class="f">Cuándo enviarte el recordatorio
+          <select id="rem-wa-lead">
+            <option value="60m" ${savedLead === "60m" ? "selected" : ""}>1 hora antes de la publicación</option>
+            <option value="30m" ${savedLead === "30m" ? "selected" : ""}>30 minutos antes</option>
+            <option value="exact" ${savedLead === "exact" ? "selected" : ""}>A la hora exacta</option>
+            <option value="morning_08" ${savedLead === "morning_08" ? "selected" : ""}>El mismo día a las 08:00</option>
+          </select>
+        </label>
+      </div>
       ${pending.length ? `
-        <p class="lead">Agrega tus fechas a tu calendario del celular o envíate el guion por WhatsApp para no perder constancia.</p>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <span class="hint">${pending.length} publicación(es) pendiente(s) en tu plan actual</span>
+          <button type="button" class="cta sm" id="btn-rem-schedule-all">🤖 Programar envíos automáticos (${pending.length})</button>
+        </div>
+        <div id="rem-auto-queue" style="margin-top:12px"></div>
+        <p class="lead" style="margin:14px 0 6px;font-size:13.5px"><b>O envíate / guarda manualmente cada publicación:</b></p>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto">
           ${pending.map((p) => `
             <div style="padding:10px 12px;border:1px solid #EAE2F6;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div>
-                <span class="chip ${p.day <= (plan.todayDay || 3) ? "his" : "car"}" style="font-size:11px">${escapeHtml(p.urgency)} · ${p.day} ${escapeHtml(plan.shortMonth)}</span>
+                <span class="chip ${p.day <= (plan.todayDay || 3) ? "his" : "car"}" style="font-size:11px">${escapeHtml(p.urgency)} · ${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.scheduledTime || "19:00")}</span>
                 <b style="display:block;margin-top:4px;font-size:14px">${escapeHtml(p.title)}</b>
               </div>
               <div class="acts">
@@ -1173,12 +1212,117 @@
             </div>
           `).join("")}
         </div>
-      ` : `<p class="lead">Aún no tienes publicaciones programadas. Completa tu perfil para crear tu calendario.</p>`}
+      ` : `<p class="lead" style="margin-top:12px">Aún no tienes publicaciones programadas. Completa tu perfil para crear tu calendario.</p>`}
       <div class="foot" style="margin-top:16px">
         <button type="button" class="cta ghost sm" id="rem-close">Cerrar</button>
       </div>
     `, () => {
       document.getElementById("rem-close").onclick = closeModal;
+
+      const renderQueueList = async () => {
+        const box = document.getElementById("rem-auto-queue");
+        if (!box || !isPhpBackendHost() || !state.session?.email) return;
+        const rows = await loadMyWaReminders();
+        if (!rows.length) {
+          box.innerHTML = "";
+          return;
+        }
+        box.innerHTML = `
+          <div style="padding:10px 12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border)">
+            <b style="font-size:12.5px">Cola automática guardada (${rows.length})</b>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:130px;overflow-y:auto">
+              ${rows.slice(0, 6).map((r) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+                  <span><b>${escapeHtml(r.post_title)}</b> · ${escapeHtml(r.remind_at)}</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="chip ${r.status === "sent" ? "ok" : r.status === "failed" ? "pend" : "car"}" style="font-size:11px">${r.status === "sent" ? "Enviado" : r.status === "failed" ? "Error" : "Programado"}</span>
+                    ${r.status === "pending" ? `<button type="button" class="cta ghost sm" style="padding:2px 8px;font-size:11px" data-rem-cancel="${escapeHtml(r.id)}">Quitar</button>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+        box.querySelectorAll("[data-rem-cancel]").forEach((cBtn) => {
+          cBtn.onclick = async () => {
+            await fetch("api/whatsapp.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "cancel_reminder",
+                email: state.session?.email || "",
+                id: Number(cBtn.getAttribute("data-rem-cancel"))
+              })
+            }).catch(() => {});
+            showToast("Recordatorio cancelado");
+            renderQueueList();
+          };
+        });
+      };
+
+      renderQueueList();
+
+      const schedBtn = document.getElementById("btn-rem-schedule-all");
+      if (schedBtn) {
+        schedBtn.onclick = async () => {
+          const phone = (document.getElementById("rem-wa-phone")?.value || "").trim();
+          const leadMode = document.getElementById("rem-wa-lead")?.value || "60m";
+          if (!phone) {
+            showToast("Ingresa tu número de WhatsApp (ej. 0991234567)");
+            return;
+          }
+          state.business.socialLinks = state.business.socialLinks || {};
+          state.business.socialLinks.whatsapp = phone;
+          state.business.reminderLeadMode = leadMode;
+          saveState();
+
+          if (!isPhpBackendHost() || !state.session?.email) {
+            showToast("Número guardado. En planconect.com se programan en el servidor MySQL.");
+            return;
+          }
+
+          schedBtn.disabled = true;
+          schedBtn.textContent = "Programando...";
+          try {
+            const res = await fetch("api/whatsapp.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "schedule_batch",
+                email: state.session.email,
+                businessName: state.business.name || "Tu emprendimiento",
+                phone,
+                leadMode,
+                posts: pending.map((p) => ({
+                  planKey: plan.id || "plan-actual",
+                  year: plan.year || new Date().getFullYear(),
+                  monthLabel: plan.month || plan.shortMonth || "",
+                  day: p.day,
+                  weekday: p.weekday || "próximo",
+                  scheduledTime: p.scheduledTime || "19:00",
+                  title: p.title,
+                  network: p.network || "Instagram",
+                  format: p.format || "Reel",
+                  postKey: p.id
+                }))
+              })
+            });
+            const data = await res.json();
+            if (res.ok && data?.ok) {
+              showToast(`${data.scheduledCount} recordatorio(s) programado(s) para ${data.phoneE164}`);
+              await renderQueueList();
+            } else {
+              showToast(data?.error || "No se pudieron programar los recordatorios");
+            }
+          } catch {
+            showToast("Error de conexión al programar recordatorios");
+          } finally {
+            schedBtn.disabled = false;
+            schedBtn.textContent = `🤖 Programar envíos automáticos (${pending.length})`;
+          }
+        };
+      }
+
       document.querySelectorAll("[data-rem-ics]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const p = plan.posts.find((x) => x.id === btn.getAttribute("data-rem-ics"));
@@ -1546,6 +1690,7 @@
         sectorLabel: "Belleza",
         networks: ["Instagram", "TikTok", "WhatsApp Business"],
         socialLinks: { instagram: "", tiktok: "", facebook: "", whatsapp: "" },
+        reminderLeadMode: "60m",
         servicesCatalog: [],
         tones: ["Cercano"],
         audience: "",
@@ -1619,6 +1764,7 @@
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
         paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
+        whatsappConfig: { phoneId: "", wabaId: "", templateName: "recordatorio_publicacion", templateLang: "es", enabled: true, hasToken: false, hasCronSecret: false },
         cacEstimate: 0,
         churnHistory: [],
         accounts: [],
@@ -1896,6 +2042,9 @@
         if (data.settings.payment_methods) state.adminData.paymentMethods = data.settings.payment_methods;
         if (data.settings.payphone_config && typeof data.settings.payphone_config === "object") {
           state.adminData.payphoneConfig = { ...state.adminData.payphoneConfig, ...data.settings.payphone_config };
+        }
+        if (data.settings.whatsapp_config && typeof data.settings.whatsapp_config === "object") {
+          state.adminData.whatsappConfig = { ...state.adminData.whatsappConfig, ...data.settings.whatsapp_config };
         }
         if (data.settings.ai_control && typeof data.settings.ai_control === "object") {
           state.adminData.aiControl = { ...state.adminData.aiControl, ...data.settings.ai_control };
@@ -5529,6 +5678,58 @@
             </div>
           </div>
         </section>
+
+        ${(() => {
+          const wa = adm.whatsappConfig || {};
+          const waReady = !!(wa.phoneId && wa.hasToken && wa.enabled !== false);
+          return `
+            <section class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div>
+                  <h3 style="margin:0">Recordatorios automáticos por WhatsApp (Meta Cloud API)</h3>
+                  <p class="hint" style="margin:4px 0 0">Envía automáticamente avisos como <i>"Hola, no te olvides de que hoy a las 19:00 debes publicar..."</i> a cada emprendedora.</p>
+                </div>
+                <span class="chip ${waReady ? "ok" : "car"}">${waReady ? "Producción activa" : "En modo prueba (faltan credenciales Meta)"}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+                <label style="font-size:13px">Phone Number ID (Meta Developers)
+                  <input type="text" id="adm-wa-phone-id" placeholder="Ej. 104928374619283" value="${escapeHtml(wa.phoneId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Access Token permanente (WhatsApp Cloud API)
+                  <input type="password" id="adm-wa-token" placeholder="${wa.hasToken ? "•••••••••••••••• (guardado en servidor)" : "Pega tu Token de Meta aquí"}" value="" style="height:38px">
+                </label>
+                <label style="font-size:13px">Nombre de plantilla aprobada en Meta
+                  <input type="text" id="adm-wa-tpl" placeholder="recordatorio_publicacion o hello_world" value="${escapeHtml(wa.templateName || "recordatorio_publicacion")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Idioma de la plantilla
+                  <select id="adm-wa-lang" style="height:38px">
+                    <option value="es" ${(wa.templateLang || "es") === "es" ? "selected" : ""}>Español (es)</option>
+                    <option value="es_EC" ${wa.templateLang === "es_EC" ? "selected" : ""}>Español Ecuador (es_EC)</option>
+                    <option value="en_US" ${wa.templateLang === "en_US" ? "selected" : ""}>Inglés (en_US · para hello_world)</option>
+                  </select>
+                </label>
+                <label style="font-size:13px">WhatsApp Business ID (opcional)
+                  <input type="text" id="adm-wa-waba-id" placeholder="Opcional" value="${escapeHtml(wa.wabaId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Clave Cron automática (Hostinger Cron Job)
+                  <input type="password" id="adm-wa-cron-secret" placeholder="${wa.hasCronSecret ? "•••••••• (generada en servidor)" : "Déjalo vacío para autogenerar"}" value="" style="height:38px">
+                </label>
+              </div>
+              <label class="opt ${wa.enabled !== false ? "on" : ""}" style="margin:0">
+                <input type="checkbox" id="adm-wa-enabled" ${wa.enabled !== false ? "checked" : ""}>Habilitar envío automático de recordatorios por WhatsApp
+              </label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button type="button" class="cta sm" id="btn-adm-save-wa">Guardar WhatsApp API</button>
+                <input type="text" id="adm-wa-test-phone" placeholder="Número prueba (ej. 0991234567)" style="height:36px;max-width:220px">
+                <button type="button" class="cta ghost sm" id="btn-adm-test-wa">Enviar prueba</button>
+                <button type="button" class="cta ghost sm" id="btn-adm-run-wa-cron">Ejecutar envíos pendientes ahora</button>
+              </div>
+              <div class="notice-box" style="margin:0;font-size:12.5px">
+                <b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.
+              </div>
+            </section>
+          `;
+        })()}
 
         <section class="card">
           <h3 style="margin:0 0 10px">Registros de actividad administrativa</h3>
@@ -9164,6 +9365,119 @@
         render();
       });
     }
+
+    document.getElementById("btn-adm-save-wa")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-adm-save-wa");
+      const phoneId = (document.getElementById("adm-wa-phone-id")?.value || "").trim();
+      const wabaId = (document.getElementById("adm-wa-waba-id")?.value || "").trim();
+      const tokenInput = (document.getElementById("adm-wa-token")?.value || "").trim();
+      const cronSecretInput = (document.getElementById("adm-wa-cron-secret")?.value || "").trim();
+      const templateName = (document.getElementById("adm-wa-tpl")?.value || "").trim() || "recordatorio_publicacion";
+      const templateLang = document.getElementById("adm-wa-lang")?.value || "es";
+      const enabled = document.getElementById("adm-wa-enabled")?.checked !== false;
+      const cleanWa = {
+        phoneId,
+        wabaId,
+        templateName,
+        templateLang,
+        enabled,
+        hasToken: Boolean(tokenInput || adm.whatsappConfig?.hasToken),
+        hasCronSecret: Boolean(cronSecretInput || adm.whatsappConfig?.hasCronSecret || isPhpBackendHost())
+      };
+      adm.whatsappConfig = cleanWa;
+
+      if (isPhpBackendHost() && state.session?.email) {
+        if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
+        try {
+          const payloadState = {
+            ...state,
+            adminData: {
+              ...adm,
+              whatsappConfig: { ...cleanWa, tokenInput, cronSecretInput }
+            }
+          };
+          const res = await fetch("api/state.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: state.session.email, state: payloadState })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const tokEl = document.getElementById("adm-wa-token");
+          const crEl = document.getElementById("adm-wa-cron-secret");
+          if (tokEl) tokEl.value = "";
+          if (crEl) crEl.value = "";
+          saveState();
+          showToast(cleanWa.hasToken && phoneId ? "WhatsApp Cloud API guardado y activo" : "Configuración de WhatsApp guardada");
+        } catch {
+          saveState();
+          showToast("No se pudo guardar en servidor; verifica conexión.");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Guardar WhatsApp API"; }
+        }
+      } else {
+        saveState();
+        showToast("Configuración de WhatsApp guardada en vista local");
+      }
+      render();
+    });
+
+    document.getElementById("btn-adm-test-wa")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost()) {
+        showToast("La prueba de WhatsApp API funciona en planconect.com (PHP).");
+        return;
+      }
+      const phone = (document.getElementById("adm-wa-test-phone")?.value || "").trim();
+      const btn = document.getElementById("btn-adm-test-wa");
+      if (btn) { btn.disabled = true; btn.textContent = "Enviando..."; }
+      try {
+        const res = await fetch("api/whatsapp.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "send_test",
+            email: state.session?.email || "",
+            phone,
+            businessName: "PlanConect"
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          showToast(data.mode === "live"
+            ? `WhatsApp real enviado a ${data.phoneE164}`
+            : `Modo prueba OK (${data.phoneE164}): "${data.previewText}"`);
+        } else {
+          showToast(data?.error || "No se pudo enviar prueba de WhatsApp");
+        }
+      } catch {
+        showToast("Error de red al conectar con api/whatsapp.php");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Enviar prueba"; }
+      }
+    });
+
+    document.getElementById("btn-adm-run-wa-cron")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost() || !state.session?.email) {
+        showToast("Esta acción requiere planconect.com (PHP/MySQL).");
+        return;
+      }
+      const btn = document.getElementById("btn-adm-run-wa-cron");
+      if (btn) { btn.disabled = true; btn.textContent = "Procesando..."; }
+      try {
+        const res = await fetch(`api/whatsapp.php?action=run_cron&email=${encodeURIComponent(state.session.email)}`);
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          showToast(data.mode === "live"
+            ? `Envíos procesados: ${data.sent} enviados, ${data.failed} fallidos, ${data.remaining} pendientes`
+            : `${data.remaining} recordatorio(s) en cola (faltan credenciales Meta API para enviarlos)`);
+        } else {
+          showToast(data?.error || "No se pudo ejecutar la cola");
+        }
+      } catch {
+        showToast("Error de red al ejecutar cola de WhatsApp");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Ejecutar envíos pendientes ahora"; }
+      }
+    });
 
     const addAdmBtn = document.getElementById("btn-adm-add-admin");
     if (addAdmBtn) {

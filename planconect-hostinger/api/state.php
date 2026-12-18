@@ -117,6 +117,20 @@ function pc_fetch_settings(PDO $pdo): array {
       ];
       continue;
     }
+    if ($key === 'whatsapp_config' && is_array($val)) {
+      $waTok = trim((string)($val['token'] ?? ''));
+      $waCron = trim((string)($val['cronSecret'] ?? ''));
+      $out['whatsapp_config'] = [
+        'phoneId'       => (string)($val['phoneId'] ?? ''),
+        'wabaId'        => (string)($val['wabaId'] ?? ''),
+        'templateName'  => (string)($val['templateName'] ?? 'recordatorio_publicacion'),
+        'templateLang'  => (string)($val['templateLang'] ?? 'es'),
+        'enabled'       => isset($val['enabled']) ? (bool)$val['enabled'] : true,
+        'hasToken'      => $waTok !== '',
+        'hasCronSecret' => $waCron !== ''
+      ];
+      continue;
+    }
     if ($key === 'admin_config' && is_array($val)) {
       $out[$key] = pc_strip_demo_from_admin_config($val);
       continue;
@@ -253,6 +267,9 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   }
   if (isset($settings['payphone_config']) && is_array($settings['payphone_config'])) {
     $bundle['payphoneConfig'] = $settings['payphone_config'];
+  }
+  if (isset($settings['whatsapp_config']) && is_array($settings['whatsapp_config'])) {
+    $bundle['whatsappConfig'] = $settings['whatsapp_config'];
   }
   if (isset($settings['admin_config']) && is_array($settings['admin_config'])) {
     foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
@@ -684,6 +701,34 @@ if ($method === 'POST') {
           'enabled' => isset($ppIn['enabled']) ? (bool)$ppIn['enabled'] : true
         ];
         $setStmt->execute([':k' => 'payphone_config', ':v' => json_encode($ppSave, JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['whatsappConfig']) && is_array($adm['whatsappConfig'])) {
+        $waIn = $adm['whatsappConfig'];
+        $exWaTok = '';
+        $exWaCron = '';
+        try {
+          $exRaw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'whatsapp_config' LIMIT 1")->fetchColumn();
+          if ($exRaw) {
+            $exArr = json_decode((string)$exRaw, true);
+            if (is_array($exArr)) {
+              $exWaTok = (string)($exArr['token'] ?? '');
+              $exWaCron = (string)($exArr['cronSecret'] ?? '');
+            }
+          }
+        } catch (Throwable $e) {}
+        $newWaTok = trim((string)($waIn['tokenInput'] ?? ''));
+        $newWaCron = trim((string)($waIn['cronSecretInput'] ?? ''));
+        $finalCron = $newWaCron !== '' ? $newWaCron : ($exWaCron !== '' ? $exWaCron : bin2hex(random_bytes(8)));
+        $waSave = [
+          'phoneId'      => trim((string)($waIn['phoneId'] ?? '')),
+          'wabaId'       => trim((string)($waIn['wabaId'] ?? '')),
+          'token'        => $newWaTok !== '' ? $newWaTok : $exWaTok,
+          'cronSecret'   => $finalCron,
+          'templateName' => trim((string)($waIn['templateName'] ?? 'recordatorio_publicacion')) ?: 'recordatorio_publicacion',
+          'templateLang' => trim((string)($waIn['templateLang'] ?? 'es')) ?: 'es',
+          'enabled'      => isset($waIn['enabled']) ? (bool)$waIn['enabled'] : true
+        ];
+        $setStmt->execute([':k' => 'whatsapp_config', ':v' => json_encode($waSave, JSON_UNESCAPED_UNICODE)]);
       }
       $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
       $admCfgPayload = [];

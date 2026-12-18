@@ -21,6 +21,11 @@ return [
   // También puedes configurarlas desde PLANConect | ADMIN -> Planes y suscripciones.
   'payphone_token' => '',
   'payphone_store_id' => '',
+  // Opcional: WhatsApp Cloud API (Meta) + clave cron para recordatorios automáticos.
+  // También puedes configurarlas desde PLANConect | ADMIN -> Seguridad y configuración.
+  'whatsapp_phone_id' => '',
+  'whatsapp_token' => '',
+  'whatsapp_cron_secret' => '',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
     'admin@planconect.ec',

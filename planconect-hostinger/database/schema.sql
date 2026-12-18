@@ -208,6 +208,32 @@ CREATE TABLE IF NOT EXISTS user_snapshots (
   PRIMARY KEY (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 13. Cola de recordatorios automáticos de publicación por WhatsApp
+CREATE TABLE IF NOT EXISTS whatsapp_reminders (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_email VARCHAR(190) NOT NULL,
+  business_name VARCHAR(180) NOT NULL DEFAULT '',
+  phone_e164 VARCHAR(24) NOT NULL,
+  plan_key VARCHAR(64) NOT NULL DEFAULT '',
+  post_key VARCHAR(64) NOT NULL,
+  post_title VARCHAR(255) NOT NULL DEFAULT '',
+  network VARCHAR(60) NOT NULL DEFAULT 'Instagram',
+  format VARCHAR(40) NOT NULL DEFAULT 'Reel',
+  scheduled_date DATE NOT NULL,
+  scheduled_time VARCHAR(16) NOT NULL DEFAULT '19:00',
+  remind_at DATETIME NOT NULL,
+  message_text TEXT NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'pending',
+  provider_msg_id VARCHAR(120) DEFAULT NULL,
+  error_msg TEXT,
+  sent_at DATETIME DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_wa_user_post (user_email, plan_key, post_key),
+  KEY idx_wa_due (status, remind_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================================
 -- Datos iniciales (Seed)
 -- ============================================================================
