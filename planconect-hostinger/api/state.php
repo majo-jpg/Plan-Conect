@@ -64,8 +64,6 @@ function pc_delete_user_by_email(PDO $pdo, string $targetEmail): bool {
 
   $uid = $row ? (int)$row['id'] : null;
   if ($uid) {
-    $pdo->prepare('DELETE FROM posts WHERE user_id = :uid')->execute([':uid' => $uid]);
-    $pdo->prepare('DELETE FROM plans WHERE user_id = :uid')->execute([':uid' => $uid]);
     $pdo->prepare('DELETE FROM payments WHERE user_id = :uid')->execute([':uid' => $uid]);
     $pdo->prepare('DELETE FROM plan_changes WHERE user_id = :uid')->execute([':uid' => $uid]);
     $pdo->prepare('DELETE FROM businesses WHERE user_id = :uid')->execute([':uid' => $uid]);
