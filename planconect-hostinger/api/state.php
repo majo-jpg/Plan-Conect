@@ -272,7 +272,7 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     $bundle['whatsappConfig'] = $settings['whatsapp_config'];
   }
   if (isset($settings['admin_config']) && is_array($settings['admin_config'])) {
-    foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
+    foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'validationFeedback', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
       if (isset($settings['admin_config'][$k])) {
         $bundle[$k] = $settings['admin_config'][$k];
       }
@@ -385,6 +385,60 @@ if ($method === 'POST') {
     }
     pc_purge_legacy_demo_rows($pdo);
     pc_json(['ok' => true, 'purged' => true]);
+  }
+
+  if ($postAction === 'submit_feedback') {
+    $utility = max(1, min(5, (int)($payload['utility'] ?? 5)));
+    $ease    = max(1, min(5, (int)($payload['ease'] ?? 5)));
+    $comment = trim((string)($payload['comment'] ?? ''));
+    $bizName = trim((string)($payload['businessName'] ?? 'Emprendimiento'));
+    $bizType = trim((string)($payload['type'] ?? 'Sin definir'));
+    $owner   = trim((string)($payload['owner'] ?? 'Usuario'));
+    $sendTicket = !empty($payload['sendTicket']);
+    $monthsEs = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    $todayEs = date('d') . ' ' . $monthsEs[(int)date('n') - 1] . ' ' . date('Y');
+
+    try {
+      $pdo->beginTransaction();
+      $raw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'admin_config' LIMIT 1")->fetchColumn();
+      $admCfg = ($raw && is_array($dec = json_decode((string)$raw, true))) ? $dec : [];
+      $admCfg['validationFeedback'] = is_array($admCfg['validationFeedback'] ?? null) ? $admCfg['validationFeedback'] : [];
+      array_unshift($admCfg['validationFeedback'], [
+        'id'           => 'VAL-' . time() . '-' . random_int(10, 99),
+        'email'        => $email,
+        'businessName' => mb_substr($bizName, 0, 140),
+        'type'         => mb_substr($bizType, 0, 80),
+        'utility'      => $utility,
+        'ease'         => $ease,
+        'comment'      => mb_substr($comment, 0, 800),
+        'date'         => $todayEs
+      ]);
+      if ($sendTicket) {
+        $admCfg['supportTickets'] = is_array($admCfg['supportTickets'] ?? null) ? $admCfg['supportTickets'] : [];
+        array_unshift($admCfg['supportTickets'], [
+          'id'           => 'TCK-' . random_int(210, 999),
+          'businessName' => mb_substr($bizName, 0, 140),
+          'owner'        => mb_substr($owner, 0, 120),
+          'category'     => 'Validación / Consulta',
+          'subject'      => mb_substr($comment ?: 'Consulta desde plataforma', 0, 60),
+          'message'      => mb_substr($comment ?: "Valoración: {$utility}/5 utilidad, {$ease}/5 facilidad", 0, 800),
+          'date'         => $todayEs,
+          'status'       => 'Abierto',
+          'reply'        => ''
+        ]);
+      }
+      $stmt = $pdo->prepare('
+        INSERT INTO app_settings (setting_key, setting_value_json)
+        VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)
+      ');
+      $stmt->execute([':k' => 'admin_config', ':v' => json_encode($admCfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+      $pdo->commit();
+      pc_json(['ok' => true, 'saved' => true]);
+    } catch (Throwable $e) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      pc_json(['ok' => false, 'error' => $e->getMessage()], 500);
+    }
   }
 
   $state = isset($payload['state']) && is_array($payload['state']) ? $payload['state'] : null;
@@ -730,7 +784,7 @@ if ($method === 'POST') {
         ];
         $setStmt->execute([':k' => 'whatsapp_config', ':v' => json_encode($waSave, JSON_UNESCAPED_UNICODE)]);
       }
-      $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
+      $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'validationFeedback', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
       $admCfgPayload = [];
       foreach ($admCfgKeys as $k) {
         if (isset($adm[$k])) $admCfgPayload[$k] = $adm[$k];

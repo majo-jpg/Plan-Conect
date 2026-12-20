@@ -27,6 +27,11 @@
   const ADMIN_EMAILS = ["mariabarzola977@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
   const DEFAULT_GOOGLE_CLIENT_ID = "735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com";
 
+  function formatDateEs(d = new Date()) {
+    const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    return `${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
   function isAdminEmail(email) {
     const clean = (email || "").trim().toLowerCase();
     const extra = (typeof state !== "undefined" && state?.adminData?.adminEmails) || [];
@@ -2050,7 +2055,7 @@
           state.adminData.aiControl = { ...state.adminData.aiControl, ...data.settings.ai_control };
         }
         if (data.settings.admin_config && typeof data.settings.admin_config === "object") {
-          ["plansConfig", "categories", "contentPillars", "seedTrends", "coupons", "supportTickets", "activityLogs", "aiErrorLogs", "platformInfo", "securityPolicy", "adminEmails"].forEach((k) => {
+          ["plansConfig", "categories", "contentPillars", "seedTrends", "coupons", "supportTickets", "validationFeedback", "activityLogs", "aiErrorLogs", "platformInfo", "securityPolicy", "adminEmails"].forEach((k) => {
             if (data.settings.admin_config[k] !== undefined) {
               state.adminData[k] = data.settings.admin_config[k];
             }
@@ -5590,9 +5595,12 @@
           </div>
 
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <div>
-              <h3 style="margin:0">Sugerencias y validación de usuarias (${valRows.length})</h3>
-              <p class="hint" style="margin:4px 0 0">Evaluaciones de utilidad y facilidad de uso enviadas desde la plataforma</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Sugerencias y validación de usuarias (${valRows.length})</h3>
+                <p class="hint" style="margin:4px 0 0">Evaluaciones de utilidad y facilidad de uso enviadas desde la plataforma</p>
+              </div>
+              ${valRows.length ? `<button type="button" class="cta ghost sm" id="btn-adm-export-val">Exportar encuestas (.csv)</button>` : ""}
             </div>
             <div class="adm-log-list">
               ${valRows.length ? valRows.map((v) => `
@@ -8256,11 +8264,12 @@
         render();
       });
     });
-    document.getElementById("btn-val-submit")?.addEventListener("click", () => {
+    document.getElementById("btn-val-submit")?.addEventListener("click", async () => {
       const utility = Number(state.ui.valUtility || 5);
       const ease = Number(state.ui.valEase || 5);
       const comment = (document.getElementById("val-comment")?.value || "").trim();
       const sendTicket = !!document.getElementById("val-is-ticket")?.checked;
+      const todayStr = formatDateEs();
       state.adminData.validationFeedback = state.adminData.validationFeedback || [];
       state.adminData.validationFeedback.unshift({
         id: "VAL-" + Date.now(),
@@ -8269,23 +8278,38 @@
         utility,
         ease,
         comment,
-        date: "07 dic 2026"
+        date: todayStr
       });
-      if (sendTicket || comment) {
-        if (sendTicket) {
-          state.adminData.supportTickets = state.adminData.supportTickets || [];
-          state.adminData.supportTickets.unshift({
-            id: "TCK-" + Math.floor(210 + Math.random() * 789),
+      if (sendTicket) {
+        state.adminData.supportTickets = state.adminData.supportTickets || [];
+        state.adminData.supportTickets.unshift({
+          id: "TCK-" + Math.floor(210 + Math.random() * 789),
+          businessName: state.business.name || "Emprendimiento nuevo",
+          owner: state.session.userName || "Usuario",
+          category: "Validación / Consulta",
+          subject: comment.slice(0, 48) || "Consulta desde plataforma",
+          message: comment || `Valoración: ${utility}/5 utilidad, ${ease}/5 facilidad`,
+          date: todayStr,
+          status: "Abierto",
+          reply: ""
+        });
+      }
+      if (isPhpBackendHost() && state.session?.email) {
+        fetch("api/state.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "submit_feedback",
+            email: state.session.email,
             businessName: state.business.name || "Emprendimiento nuevo",
+            type: getActiveBusinessTypeLabel(state.business) || "Sin definir",
             owner: state.session.userName || "Usuario",
-            category: "Validación / Consulta",
-            subject: comment.slice(0, 48) || "Consulta desde plataforma",
-            message: comment || `Valoración: ${utility}/5 utilidad, ${ease}/5 facilidad`,
-            date: "07 dic 2026",
-            status: "Abierto",
-            reply: ""
-          });
-        }
+            utility,
+            ease,
+            comment,
+            sendTicket
+          })
+        }).catch(() => {});
       }
       saveState();
       showToast(sendTicket ? "Opinión guardada y ticket enviado a Soporte" : "¡Gracias! Tu valoración quedó registrada");
@@ -8728,7 +8752,7 @@
         adm.planChanges = adm.planChanges || [];
         adm.planChanges.unshift({
           id: "CHG-" + Math.floor(400 + Math.random() * 599),
-          date: `08 dic 2026 · ${hhmm}`,
+          date: `${formatDateEs()} · ${hhmm}`,
           businessName: acc.businessName,
           fromPlan: oldPlan,
           toPlan: newPlan,
@@ -8973,8 +8997,8 @@
             adm.payments = adm.payments || [];
             adm.payments.unshift({
               id: "PAY-" + num,
-              invoice: "FAC-2026-" + String(num).slice(-3),
-              date: "08 dic 2026",
+              invoice: "FAC-" + new Date().getFullYear() + "-" + String(num).slice(-3),
+              date: formatDateEs(),
               businessName,
               plan,
               amount: getPlanPrice(plan),
@@ -9266,6 +9290,27 @@
     }
 
     // Soporte
+    document.getElementById("btn-adm-export-val")?.addEventListener("click", () => {
+      const valRows = adm.validationFeedback || [];
+      if (!valRows.length) return showToast("Aún no hay encuestas registradas");
+      const header = ["ID", "Negocio", "Especialidad", "Utilidad (/5)", "Facilidad (/5)", "Comentario", "Fecha"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csvLines = [
+        header.map(esc).join(","),
+        ...valRows.map((v) => [v.id, v.businessName, v.type, v.utility, v.ease, v.comment || "", v.date || ""].map(esc).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "encuestas_validacion_planconect.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Encuestas exportadas (.csv) para Excel");
+    });
+
     document.querySelectorAll("[data-adm-ticket-status]").forEach((sel) => {
       sel.addEventListener("change", () => {
         const tk = (adm.supportTickets || []).find((t) => t.id === sel.getAttribute("data-adm-ticket-status"));
@@ -9329,7 +9374,7 @@
               owner: document.getElementById("nt-owner").value.trim() || "Usuaria",
               subject,
               message: document.getElementById("nt-msg").value.trim() || subject,
-              date: "08 dic 2026",
+              date: formatDateEs(),
               status: "Abierto",
               reply: ""
             });
