@@ -246,4 +246,4 @@ INSERT IGNORE INTO app_settings (setting_key, setting_value_json)
 VALUES
   ('plan_prices', '{"Gratis":0,"Básico":5,"Pro":10,"Premium":20}'),
   ('payment_methods', '["PayPhone (Tarjeta / App)","Transferencia bancaria"]'),
-  ('integrations', '{"googleClientId":"735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconnect.com"}');
+  ('integrations', '{"googleClientId":"735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com","emailjsServiceId":"","emailjsTemplateId":"","emailjsPublicKey":"","fromEmail":"no-reply@planconect.com"}');

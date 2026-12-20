@@ -1764,7 +1764,7 @@
           emailjsServiceId: "",
           emailjsTemplateId: "",
           emailjsPublicKey: "",
-          fromEmail: "no-reply@planconnect.com"
+          fromEmail: "no-reply@planconect.com"
         },
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
         paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
@@ -1899,6 +1899,9 @@
       }
       if (Array.isArray(adm.coupons)) {
         adm.coupons = adm.coupons.filter((c) => !["cp-1", "cp-2"].includes(String(c?.id || "")));
+      }
+      if (adm.integrations && adm.integrations.fromEmail === "no-reply@planconnect.com") {
+        adm.integrations.fromEmail = "no-reply@planconect.com";
       }
     }
     return st;
@@ -2809,6 +2812,14 @@
               <button class="cta ghost" type="button" data-nav="login">Iniciar sesión</button>
             </div>
           </section>
+
+          <footer style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 4px 8px;border-top:1px solid #EFE7F3;font-size:13px;color:#7D6689">
+            <span>© ${new Date().getFullYear()} PlanConect · Contenido estratégico para emprendimientos de belleza</span>
+            <div style="display:flex;gap:16px;flex-wrap:wrap">
+              <a href="terminos.html" style="color:#6F4CE0;text-decoration:none;font-weight:600">Términos de uso</a>
+              <a href="privacidad.html" style="color:#6F4CE0;text-decoration:none;font-weight:600">Política de privacidad</a>
+            </div>
+          </footer>
         </div>
       </div>
     `;
@@ -6418,8 +6429,8 @@
     document.getElementById("link-terms").addEventListener("click", (e) => {
       e.preventDefault();
       openModal("Términos de uso · PlanConect", `
-        <p class="lead">PlanConect ayuda a negocios de belleza en tu ciudad a organizar su estrategia y calendario de contenidos con apoyo de IA.</p>
-        <p class="lead" style="margin-top:10px">Los textos e ideas generados pueden editarse libremente y se almacenan localmente en tu navegador y servidor local.</p>
+        <p class="lead">PlanConect ayuda a negocios de belleza a organizar su estrategia y calendario de contenidos con apoyo de IA.</p>
+        <p class="lead" style="margin-top:10px">Los textos e ideas generados pueden editarse libremente antes de publicarse. <a href="terminos.html" target="_blank" rel="noopener">Ver página completa de Términos</a>.</p>
         <div style="margin-top:16px"><button type="button" class="cta sm" id="terms-ok">Entendido</button></div>
       `, () => { document.getElementById("terms-ok").onclick = closeModal; });
     });
@@ -6427,7 +6438,7 @@
     document.getElementById("link-privacy").addEventListener("click", (e) => {
       e.preventDefault();
       openModal("Política de privacidad · PlanConect", `
-        <p class="lead">Tus datos de negocio, calendario y métricas se utilizan únicamente para personalizar tu estrategia de contenido dentro de la plataforma.</p>
+        <p class="lead">Tus datos de negocio, calendario y métricas se utilizan únicamente para personalizar tu estrategia de contenido dentro de la plataforma. <a href="privacidad.html" target="_blank" rel="noopener">Ver Política completa</a>.</p>
         <div style="margin-top:16px"><button type="button" class="cta sm" id="priv-ok">Cerrar</button></div>
       `, () => { document.getElementById("priv-ok").onclick = closeModal; });
     });
