@@ -1770,7 +1770,7 @@
         paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
         whatsappConfig: { phoneId: "", wabaId: "", templateName: "recordatorio_publicacion", templateLang: "es", enabled: true, hasToken: false, hasCronSecret: false },
-        instagramConfig: { appId: "", hasSecret: false, enabled: true },
+        instagramConfig: { appId: "", configId: "", hasSecret: false, enabled: true },
         cacEstimate: 0,
         churnHistory: [],
         accounts: [],
@@ -5784,12 +5784,15 @@
                 </div>
                 <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "OAuth listo" : "Faltan credenciales Meta Instagram"}</span>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-                <label style="font-size:13px">Instagram App ID (Meta Developers)
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+                <label style="font-size:13px">Meta App ID (Configuración básica)
                   <input type="text" id="adm-ig-app-id" placeholder="Ej. 1217025587896258" value="${escapeHtml(ig.appId || "")}" style="height:38px">
                 </label>
-                <label style="font-size:13px">Instagram App Secret (Meta Developers)
-                  <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret de Instagram aquí"}" value="" style="height:38px">
+                <label style="font-size:13px">ID de configuración (Unified Login · config_id)
+                  <input type="text" id="adm-ig-config-id" placeholder="Ej. 987654321012345" value="${escapeHtml(ig.configId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Meta App Secret (Configuración básica)
+                  <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret aquí"}" value="" style="height:38px">
                 </label>
               </div>
               <label class="opt ${ig.enabled !== false ? "on" : ""}" style="margin:0">
@@ -9786,10 +9789,12 @@
     document.getElementById("btn-adm-save-ig")?.addEventListener("click", async () => {
       const btn = document.getElementById("btn-adm-save-ig");
       const appId = (document.getElementById("adm-ig-app-id")?.value || "").trim();
+      const configId = (document.getElementById("adm-ig-config-id")?.value || "").trim();
       const secretInput = (document.getElementById("adm-ig-app-secret")?.value || "").trim();
       const enabled = document.getElementById("adm-ig-enabled")?.checked !== false;
       const cleanIg = {
         appId,
+        configId,
         enabled,
         hasSecret: Boolean(secretInput || adm.instagramConfig?.hasSecret)
       };

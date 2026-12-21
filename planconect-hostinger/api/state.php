@@ -135,6 +135,7 @@ function pc_fetch_settings(PDO $pdo): array {
       $igSec = trim((string)($val['appSecret'] ?? ''));
       $out['instagram_config'] = [
         'appId'     => (string)($val['appId'] ?? ''),
+        'configId'  => (string)($val['configId'] ?? ''),
         'enabled'   => isset($val['enabled']) ? (bool)$val['enabled'] : true,
         'hasSecret' => $igSec !== ''
       ];
@@ -809,6 +810,7 @@ if ($method === 'POST') {
         $newIgSec = trim((string)($igIn['secretInput'] ?? ''));
         $igSave = [
           'appId'     => trim((string)($igIn['appId'] ?? '')),
+          'configId'  => trim((string)($igIn['configId'] ?? '')),
           'appSecret' => $newIgSec !== '' ? $newIgSec : $exIgSec,
           'enabled'   => isset($igIn['enabled']) ? (bool)$igIn['enabled'] : true
         ];
