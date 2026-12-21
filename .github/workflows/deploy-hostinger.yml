@@ -30,3 +30,10 @@ jobs:
           local-dir: ./planconect-hostinger/
           server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
           dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/api/config.php
+            **/uploads/*.jpg
+            **/uploads/*.jpeg
+            **/uploads/*.png
+            **/uploads/*.webp
