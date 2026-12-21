@@ -131,6 +131,15 @@ function pc_fetch_settings(PDO $pdo): array {
       ];
       continue;
     }
+    if ($key === 'instagram_config' && is_array($val)) {
+      $igSec = trim((string)($val['appSecret'] ?? ''));
+      $out['instagram_config'] = [
+        'appId'     => (string)($val['appId'] ?? ''),
+        'enabled'   => isset($val['enabled']) ? (bool)$val['enabled'] : true,
+        'hasSecret' => $igSec !== ''
+      ];
+      continue;
+    }
     if ($key === 'admin_config' && is_array($val)) {
       $out[$key] = pc_strip_demo_from_admin_config($val);
       continue;
@@ -270,6 +279,9 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   }
   if (isset($settings['whatsapp_config']) && is_array($settings['whatsapp_config'])) {
     $bundle['whatsappConfig'] = $settings['whatsapp_config'];
+  }
+  if (isset($settings['instagram_config']) && is_array($settings['instagram_config'])) {
+    $bundle['instagramConfig'] = $settings['instagram_config'];
   }
   if (isset($settings['admin_config']) && is_array($settings['admin_config'])) {
     foreach (['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'validationFeedback', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'] as $k) {
@@ -783,6 +795,24 @@ if ($method === 'POST') {
           'enabled'      => isset($waIn['enabled']) ? (bool)$waIn['enabled'] : true
         ];
         $setStmt->execute([':k' => 'whatsapp_config', ':v' => json_encode($waSave, JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['instagramConfig']) && is_array($adm['instagramConfig'])) {
+        $igIn = $adm['instagramConfig'];
+        $exIgSec = '';
+        try {
+          $exRaw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'instagram_config' LIMIT 1")->fetchColumn();
+          if ($exRaw) {
+            $exArr = json_decode((string)$exRaw, true);
+            if (is_array($exArr) && !empty($exArr['appSecret'])) $exIgSec = (string)$exArr['appSecret'];
+          }
+        } catch (Throwable $e) {}
+        $newIgSec = trim((string)($igIn['secretInput'] ?? ''));
+        $igSave = [
+          'appId'     => trim((string)($igIn['appId'] ?? '')),
+          'appSecret' => $newIgSec !== '' ? $newIgSec : $exIgSec,
+          'enabled'   => isset($igIn['enabled']) ? (bool)$igIn['enabled'] : true
+        ];
+        $setStmt->execute([':k' => 'instagram_config', ':v' => json_encode($igSave, JSON_UNESCAPED_UNICODE)]);
       }
       $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'validationFeedback', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
       $admCfgPayload = [];

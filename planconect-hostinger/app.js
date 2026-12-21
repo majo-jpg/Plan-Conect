@@ -1770,6 +1770,7 @@
         paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
         whatsappConfig: { phoneId: "", wabaId: "", templateName: "recordatorio_publicacion", templateLang: "es", enabled: true, hasToken: false, hasCronSecret: false },
+        instagramConfig: { appId: "", hasSecret: false, enabled: true },
         cacEstimate: 0,
         churnHistory: [],
         accounts: [],
@@ -2053,6 +2054,9 @@
         }
         if (data.settings.whatsapp_config && typeof data.settings.whatsapp_config === "object") {
           state.adminData.whatsappConfig = { ...state.adminData.whatsappConfig, ...data.settings.whatsapp_config };
+        }
+        if (data.settings.instagram_config && typeof data.settings.instagram_config === "object") {
+          state.adminData.instagramConfig = { ...state.adminData.instagramConfig, ...data.settings.instagram_config };
         }
         if (data.settings.ai_control && typeof data.settings.ai_control === "object") {
           state.adminData.aiControl = { ...state.adminData.aiControl, ...data.settings.ai_control };
@@ -4374,10 +4378,10 @@
 
           <div class="card" style="display:flex;flex-direction:column;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <h3 style="margin:0;font-size:17px">Programación y red social</h3>
-              <span class="chip ${state.subscription === "Premium" ? "ok" : "car"}">${state.subscription === "Premium" ? "Premium" : "Plan " + escapeHtml(displayPlanName(state.subscription))}</span>
+              <h3 style="margin:0;font-size:17px">Programación y publicación automática</h3>
+              <span class="chip ${state.subscription === "Premium" || state.session?.role === "admin" ? "ok" : "car"}">${state.subscription === "Premium" ? "Premium" : state.session?.role === "admin" ? "Admin" : "Plan " + escapeHtml(displayPlanName(state.subscription))}</span>
             </div>
-            <p class="hint" style="margin:0">Define día, hora óptima y red destino para tu publicación con la imagen adjunta.</p>
+            <p class="hint" style="margin:0">Define día, hora óptima, sube tu imagen real y programa o publica directo en Instagram Profesional.</p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <label style="font-size:12.5px">Red social
                 <select id="gen-sched-net" style="height:38px;margin-top:4px">
@@ -4388,11 +4392,29 @@
                 <input type="time" id="gen-sched-time" value="${escapeHtml(post.scheduledTime || "19:00")}" style="height:38px;margin-top:4px">
               </label>
             </div>
-            <div class="acts">
+            <div class="acts" style="flex-wrap:wrap">
               <button type="button" class="cta sm" id="btn-gen-sched-save">📅 Guardar programación (${post.day} ${escapeHtml(plan.shortMonth)})</button>
               <button type="button" class="cta ghost sm" id="btn-gen-open-heatmap">⏰ Mejores horarios</button>
             </div>
-            <span class="hint">La publicación automática directa requiere conectar tus llaves OAuth de Meta (Instagram) y TikTok Content Posting API en el servidor.</span>
+            <div id="gen-ig-box" style="margin-top:4px;padding:12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <b style="font-size:13px">📸 Publicación directa en Instagram</b>
+                <span class="chip ${post.publicImageUrl || (post.customImage && !String(post.customImage).startsWith("data:")) ? "ok" : "car"}" style="font-size:11px">${post.publicImageUrl ? "Imagen en servidor ✓" : "Imagen lista para subir"}</span>
+              </div>
+              <div id="gen-ig-status-line" class="hint" style="font-size:12.5px">Verificando conexión con Instagram...</div>
+              ${(state.subscription === "Premium" || state.session?.role === "admin") ? `
+                <div class="acts" style="flex-wrap:wrap">
+                  <button type="button" class="cta sm" id="btn-gen-ig-schedule">🚀 Programar en Instagram (${post.day} ${escapeHtml(plan.shortMonth)})</button>
+                  <button type="button" class="cta ghost sm" id="btn-gen-ig-publish-now">⚡ Publicar ahora</button>
+                </div>
+              ` : `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span class="hint" style="font-size:12.5px">La auto-publicación en Instagram es exclusiva del <b>Plan Premium</b>.</span>
+                  <button type="button" class="cta sm" data-nav="planes">✨ Pasar a Premium</button>
+                </div>
+              `}
+              <div id="gen-ig-queue"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -5745,6 +5767,42 @@
               </div>
               <div class="notice-box" style="margin:0;font-size:12.5px">
                 <b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.
+              </div>
+            </section>
+          `;
+        })()}
+
+        ${(() => {
+          const ig = adm.instagramConfig || {};
+          const igReady = !!(ig.appId && ig.hasSecret && ig.enabled !== false);
+          return `
+            <section class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div>
+                  <h3 style="margin:0">Publicación automática en Instagram (Meta / Instagram Login)</h3>
+                  <p class="hint" style="margin:4px 0 0">Permite a las cuentas <b>Plan Premium</b> conectar su Instagram Profesional, subir imágenes y programar publicaciones automáticas.</p>
+                </div>
+                <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "OAuth listo" : "Faltan credenciales Meta Instagram"}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+                <label style="font-size:13px">Instagram App ID (Meta Developers)
+                  <input type="text" id="adm-ig-app-id" placeholder="Ej. 1217025587896258" value="${escapeHtml(ig.appId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Instagram App Secret (Meta Developers)
+                  <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret de Instagram aquí"}" value="" style="height:38px">
+                </label>
+              </div>
+              <label class="opt ${ig.enabled !== false ? "on" : ""}" style="margin:0">
+                <input type="checkbox" id="adm-ig-enabled" ${ig.enabled !== false ? "checked" : ""}>Habilitar conexión y programación automática con Instagram
+              </label>
+              <div class="acts" style="flex-wrap:wrap">
+                <button type="button" class="cta sm" id="btn-adm-save-ig">Guardar Instagram API</button>
+                <button type="button" class="cta ghost sm" id="btn-adm-test-ig">Verificar configuración</button>
+                <button type="button" class="cta ghost sm" id="btn-adm-run-ig-cron">Publicar pendientes ahora</button>
+              </div>
+              <div class="notice-box" style="margin:0;font-size:12.5px">
+                <div><b>URL de redirección OAuth (para Meta Developers):</b> <code>https://planconect.com/api/instagram.php?action=callback</code></div>
+                <div style="margin-top:4px"><b>Cron automático (cada 5 min en Hostinger):</b> <code>https://planconect.com/api/instagram.php?action=run_cron&amp;key=TU_CLAVE_CRON</code></div>
               </div>
             </section>
           `;
@@ -7890,13 +7948,202 @@
 
     document.getElementById("gen-upload-photo-input")?.addEventListener("change", (ev) => {
       const file = ev.target.files?.[0];
-      resizeUploadImage(file, 900, (dataUrl) => {
+      if (!file) return;
+      resizeUploadImage(file, 1080, async (dataUrl) => {
         post.customImage = dataUrl;
+        delete post.publicImageUrl;
+        if (isPhpBackendHost()) {
+          showToast("Subiendo imagen al servidor...");
+          try {
+            const upRes = await fetch("api/upload.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ dataUrl })
+            });
+            const upData = await upRes.json();
+            if (upRes.ok && upData?.ok && upData.url) {
+              post.publicImageUrl = upData.url;
+            }
+          } catch {}
+        }
         saveState();
-        showToast("Imagen subida y vinculada a la publicación");
+        showToast(post.publicImageUrl ? "Imagen subida y lista para Instagram ✓" : "Imagen vinculada a la publicación");
         render();
       });
     });
+
+    const ensurePostPublicImageUrl = async () => {
+      if (post.publicImageUrl && /^https?:\/\//i.test(post.publicImageUrl)) return post.publicImageUrl;
+      const candidate = post.customImage || getPostImage(post, state.business);
+      if (candidate && /^https?:\/\//i.test(candidate)) return candidate;
+      if (candidate && !String(candidate).startsWith("data:")) {
+        return `${window.location.origin}/${String(candidate).replace(/^\/+/, "")}`;
+      }
+      if (candidate && String(candidate).startsWith("data:") && isPhpBackendHost()) {
+        const upRes = await fetch("api/upload.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl: candidate })
+        });
+        const upData = await upRes.json();
+        if (upRes.ok && upData?.ok && upData.url) {
+          post.publicImageUrl = upData.url;
+          saveState();
+          return upData.url;
+        }
+      }
+      return "";
+    };
+
+    const refreshIgPanel = async () => {
+      const statusEl = document.getElementById("gen-ig-status-line");
+      const queueEl = document.getElementById("gen-ig-queue");
+      if (!statusEl) return;
+      if (!isPhpBackendHost() || !state.session?.email) {
+        statusEl.textContent = "La conexión con Instagram funciona en planconect.com (con sesión iniciada).";
+        return;
+      }
+      try {
+        const res = await fetch(`api/instagram.php?action=status&email=${encodeURIComponent(state.session.email)}`);
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          statusEl.textContent = "No se pudo consultar api/instagram.php.";
+          return;
+        }
+        if (data.connectedAccount) {
+          statusEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="color:#065F46"><b>Conectado:</b> @${escapeHtml(data.connectedAccount.igUsername || "Instagram")}</span>
+              <button type="button" class="cta ghost sm" style="padding:2px 8px;font-size:11px" id="btn-gen-ig-disconnect">Desconectar</button>
+            </div>
+          `;
+          document.getElementById("btn-gen-ig-disconnect")?.addEventListener("click", async () => {
+            await fetch("api/instagram.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "disconnect", email: state.session.email })
+            });
+            showToast("Instagram desconectado");
+            refreshIgPanel();
+          });
+        } else if (data.configured) {
+          statusEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span>Conecta tu cuenta de Instagram Profesional (Empresa o Creador).</span>
+              <button type="button" class="cta sm" style="padding:5px 12px;font-size:12px" id="btn-gen-ig-connect">Conectar Instagram</button>
+            </div>
+          `;
+          document.getElementById("btn-gen-ig-connect")?.addEventListener("click", () => {
+            window.location.href = `api/instagram.php?action=oauth_start&email=${encodeURIComponent(state.session.email)}`;
+          });
+        } else {
+          statusEl.innerHTML = `Falta configurar <b>Instagram App ID y App Secret</b> en Admin → Seguridad para habilitar el login OAuth (puedes seguir programando en cola).`;
+        }
+
+        if (queueEl && Array.isArray(data.scheduledPosts) && data.scheduledPosts.length) {
+          queueEl.innerHTML = `
+            <div style="margin-top:4px;padding-top:8px;border-top:1px solid #EAE2F6;display:flex;flex-direction:column;gap:6px">
+              <b style="font-size:12px">Cola de Instagram (${data.scheduledPosts.length})</b>
+              ${data.scheduledPosts.slice(0, 5).map((sp) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px">${escapeHtml(sp.publish_at)} · ${escapeHtml((sp.caption || "").slice(0, 32))}</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="chip ${sp.status === "published" ? "ok" : sp.status === "failed" ? "pend" : "car"}" style="font-size:10.5px">${sp.status === "published" ? "Publicado" : sp.status === "failed" ? "Error" : "Programado"}</span>
+                    ${sp.status === "scheduled" ? `<button type="button" class="cta ghost sm" style="padding:2px 6px;font-size:10.5px" data-ig-cancel="${escapeHtml(sp.id)}">Quitar</button>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+          queueEl.querySelectorAll("[data-ig-cancel]").forEach((cBtn) => {
+            cBtn.onclick = async () => {
+              await fetch("api/instagram.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "cancel_scheduled",
+                  email: state.session.email,
+                  id: Number(cBtn.getAttribute("data-ig-cancel"))
+                })
+              });
+              showToast("Publicación programada cancelada");
+              refreshIgPanel();
+            };
+          });
+        } else if (queueEl) {
+          queueEl.innerHTML = "";
+        }
+      } catch {
+        statusEl.textContent = "Error al consultar estado de Instagram.";
+      }
+    };
+
+    refreshIgPanel();
+
+    const submitIgPost = async (publishNow) => {
+      if (!isPhpBackendHost() || !state.session?.email) {
+        showToast("Disponible en línea en planconect.com.");
+        return;
+      }
+      const btnId = publishNow ? "btn-gen-ig-publish-now" : "btn-gen-ig-schedule";
+      const btn = document.getElementById(btnId);
+      const prevTxt = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = publishNow ? "Publicando..." : "Programando..."; }
+      try {
+        const imageUrl = await ensurePostPublicImageUrl();
+        if (!imageUrl) {
+          showToast("Sube una imagen real primero (JPG/PNG) para publicar en Instagram.");
+          return;
+        }
+        const cObj = post.content || {};
+        const caption = [cObj.titulo, cObj.copy, cObj.cta, cObj.hashtags].filter(Boolean).join("\n\n");
+        const scheduledTime = document.getElementById("gen-sched-time")?.value || post.scheduledTime || "19:00";
+        post.scheduledTime = scheduledTime;
+        post.network = "Instagram";
+
+        const res = await fetch("api/instagram.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "schedule_post",
+            publishNow,
+            email: state.session.email,
+            businessName: state.business.name || "",
+            planKey: plan.id || "plan-actual",
+            postKey: post.id,
+            year: plan.year || new Date().getFullYear(),
+            monthLabel: plan.month || plan.shortMonth || "",
+            day: post.day,
+            scheduledTime,
+            imageUrl,
+            caption
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          if (publishNow) {
+            post.status = "Publicada";
+            showToast(`¡Publicado en Instagram (@${data.igUsername || ""})!`);
+          } else {
+            post.status = "Programada";
+            showToast(data.hasAccount
+              ? `Programado en Instagram (@${data.igUsername}) para ${data.publishAt}`
+              : `Guardado en cola (${data.publishAt}); conecta tu Instagram para publicarlo.`);
+          }
+          saveState();
+          refreshIgPanel();
+        } else {
+          showToast(data?.error || "No se pudo completar la acción con Instagram");
+        }
+      } catch {
+        showToast("Error de red al conectar con api/instagram.php");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      }
+    };
+
+    document.getElementById("btn-gen-ig-schedule")?.addEventListener("click", () => submitIgPost(false));
+    document.getElementById("btn-gen-ig-publish-now")?.addEventListener("click", () => submitIgPost(true));
 
     document.getElementById("btn-gen-sched-save")?.addEventListener("click", () => {
       post.network = document.getElementById("gen-sched-net")?.value || post.network;
@@ -7947,6 +8194,7 @@
             const item = bank.find((x) => x.id === btn.getAttribute("data-pick-asset"));
             if (item) {
               post.customImage = item.img;
+              delete post.publicImageUrl;
               saveState();
               closeModal();
               showToast("Foto vinculada a la vista previa y al calendario");
@@ -9535,6 +9783,93 @@
       }
     });
 
+    document.getElementById("btn-adm-save-ig")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-adm-save-ig");
+      const appId = (document.getElementById("adm-ig-app-id")?.value || "").trim();
+      const secretInput = (document.getElementById("adm-ig-app-secret")?.value || "").trim();
+      const enabled = document.getElementById("adm-ig-enabled")?.checked !== false;
+      const cleanIg = {
+        appId,
+        enabled,
+        hasSecret: Boolean(secretInput || adm.instagramConfig?.hasSecret)
+      };
+      adm.instagramConfig = cleanIg;
+
+      if (isPhpBackendHost() && state.session?.email) {
+        if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
+        try {
+          const payloadState = {
+            ...state,
+            adminData: {
+              ...adm,
+              instagramConfig: { ...cleanIg, secretInput }
+            }
+          };
+          const res = await fetch("api/state.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: state.session.email, state: payloadState })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const secEl = document.getElementById("adm-ig-app-secret");
+          if (secEl) secEl.value = "";
+          saveState();
+          showToast(cleanIg.hasSecret && appId ? "Instagram API guardada y lista" : "Configuración de Instagram guardada");
+        } catch {
+          saveState();
+          showToast("No se pudo guardar en servidor; verifica conexión.");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Guardar Instagram API"; }
+        }
+      } else {
+        saveState();
+        showToast("Configuración de Instagram guardada en vista local");
+      }
+      render();
+    });
+
+    document.getElementById("btn-adm-test-ig")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost()) {
+        showToast("Disponible en línea en planconect.com.");
+        return;
+      }
+      try {
+        const res = await fetch(`api/instagram.php?action=status&email=${encodeURIComponent(state.session?.email || "")}`);
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          showToast(data.configured
+            ? `Instagram OAuth listo (${data.appIdPreview}) · ${data.totalScheduled || 0} en cola`
+            : "Faltan Instagram App ID y App Secret para habilitar OAuth");
+        } else {
+          showToast(data?.error || "Error al verificar api/instagram.php");
+        }
+      } catch {
+        showToast("Error de red al verificar Instagram API");
+      }
+    });
+
+    document.getElementById("btn-adm-run-ig-cron")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost() || !state.session?.email) {
+        showToast("Esta acción requiere planconect.com (PHP/MySQL).");
+        return;
+      }
+      const btn = document.getElementById("btn-adm-run-ig-cron");
+      if (btn) { btn.disabled = true; btn.textContent = "Publicando..."; }
+      try {
+        const res = await fetch(`api/instagram.php?action=run_cron&email=${encodeURIComponent(state.session.email)}`);
+        const data = await res.json();
+        if (res.ok && data?.ok) {
+          showToast(`Instagram Cron: ${data.published} publicadas, ${data.failed} fallidas, ${data.remaining} pendientes`);
+        } else {
+          showToast(data?.error || "No se pudo ejecutar la cola de Instagram");
+        }
+      } catch {
+        showToast("Error de red al ejecutar cola de Instagram");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Publicar pendientes ahora"; }
+      }
+    });
+
     const addAdmBtn = document.getElementById("btn-adm-add-admin");
     if (addAdmBtn) {
       addAdmBtn.addEventListener("click", () => {
@@ -9654,8 +9989,23 @@
     }
   });
 
-  function handlePayphoneReturnUrl() {
+  function handleExternalReturnUrls() {
     const params = new URLSearchParams(window.location.search);
+    const igStatus = params.get("ig");
+    if (igStatus) {
+      const igUser = params.get("username") || "";
+      const igReason = params.get("reason") || "";
+      state.ui.igNotice = igStatus === "connected"
+        ? { status: "connected", username: igUser }
+        : { status: "error", reason: igReason };
+      if (state.session?.loggedIn) currentRoute = "generador";
+      saveState();
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname + "#generador");
+      } catch {}
+      return { type: "ig", notice: state.ui.igNotice };
+    }
+
     const ppStatus = params.get("payphone");
     if (!ppStatus) return null;
     const planParam = params.get("plan") || "";
@@ -9696,9 +10046,16 @@
   }
 
   // Boot
-  const bootPayphoneNotice = handlePayphoneReturnUrl();
+  const bootExtNotice = handleExternalReturnUrls();
+  const bootPayphoneNotice = bootExtNotice?.type === "ig" ? null : bootExtNotice;
   render();
-  if (bootPayphoneNotice?.status === "approved") {
+  if (bootExtNotice?.type === "ig") {
+    if (bootExtNotice.notice.status === "connected") {
+      showToast(`Instagram @${bootExtNotice.notice.username || ""} conectado correctamente`);
+    } else {
+      showToast(bootExtNotice.notice.reason || "No se pudo conectar Instagram");
+    }
+  } else if (bootPayphoneNotice?.status === "approved") {
     showToast(`Pago aprobado en PayPhone: plan ${displayPlanName(bootPayphoneNotice.plan)}`);
   }
   Promise.resolve(hydrateFromServerIfEmpty()).then(() => {

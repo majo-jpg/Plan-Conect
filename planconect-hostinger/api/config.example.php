@@ -26,6 +26,9 @@ return [
   'whatsapp_phone_id' => '',
   'whatsapp_token' => '',
   'whatsapp_cron_secret' => '',
+  // Opcional: Instagram Login / Graph API (Meta) para publicación automática programada.
+  'instagram_app_id' => '',
+  'instagram_app_secret' => '',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
     'admin@planconect.ec',

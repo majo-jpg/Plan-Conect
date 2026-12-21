@@ -234,6 +234,46 @@ CREATE TABLE IF NOT EXISTS whatsapp_reminders (
   KEY idx_wa_due (status, remind_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 14. Cuentas de redes sociales vinculadas por OAuth (Instagram Profesional)
+CREATE TABLE IF NOT EXISTS social_accounts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_email VARCHAR(190) NOT NULL,
+  platform VARCHAR(32) NOT NULL DEFAULT 'instagram',
+  ig_user_id VARCHAR(80) NOT NULL,
+  ig_username VARCHAR(120) NOT NULL DEFAULT '',
+  access_token TEXT NOT NULL,
+  token_expires_at DATETIME DEFAULT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'connected',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_social_user_plat (user_email, platform)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Cola de publicaciones automáticas programadas en Instagram
+CREATE TABLE IF NOT EXISTS scheduled_social_posts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_email VARCHAR(190) NOT NULL,
+  platform VARCHAR(32) NOT NULL DEFAULT 'instagram',
+  plan_key VARCHAR(64) NOT NULL DEFAULT '',
+  post_key VARCHAR(64) NOT NULL,
+  business_name VARCHAR(180) NOT NULL DEFAULT '',
+  image_url VARCHAR(500) NOT NULL,
+  caption TEXT NOT NULL,
+  scheduled_date DATE NOT NULL,
+  scheduled_time VARCHAR(16) NOT NULL DEFAULT '19:00',
+  publish_at DATETIME NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'scheduled',
+  ig_media_id VARCHAR(120) DEFAULT NULL,
+  error_msg TEXT,
+  published_at DATETIME DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sp_user_post (user_email, plan_key, post_key),
+  KEY idx_sp_due (status, publish_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================================
 -- Datos iniciales (Seed)
 -- ============================================================================
