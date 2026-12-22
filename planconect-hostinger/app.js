@@ -777,7 +777,43 @@
     return "fot";
   }
 
+  function getNicheImagePool(biz) {
+    const bizType = (biz?.type || "").toLowerCase();
+    const sharedBeauty = [
+      "assets/salon.jpg", "assets/salon-balayage.jpg", "assets/salon-keratin.jpg", "assets/salon-products.jpg",
+      "assets/nails.jpg", "assets/nails-softgel.jpg", "assets/nails-pedicure.jpg",
+      "assets/lashes.jpg", "assets/lashes-brows.jpg",
+      "assets/skincare.jpg", "assets/skincare-facial.jpg",
+      "assets/makeup.jpg", "assets/makeup-bridal.jpg", "assets/makeup-brush.jpg",
+      "assets/spa.jpg", "assets/spa-massage.jpg",
+      "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg"
+    ];
+    if (bizType.includes("barber")) {
+      return ["assets/barber.jpg", "assets/barber-fade.jpg", "assets/barber-beard.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", "assets/skincare-facial.jpg", "assets/spa-massage.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("uña") || bizType.includes("manic")) {
+      return ["assets/nails.jpg", "assets/nails-softgel.jpg", "assets/nails-pedicure.jpg", "assets/seasonal-promo.jpg", "assets/spa-massage.jpg", "assets/salon-products.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("pestaña") || bizType.includes("ceja") || bizType.includes("lash")) {
+      return ["assets/lashes.jpg", "assets/lashes-brows.jpg", "assets/makeup-bridal.jpg", "assets/skincare-facial.jpg", "assets/seasonal-promo.jpg", "assets/makeup-brush.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("skin") || bizType.includes("facial")) {
+      return ["assets/skincare.jpg", "assets/skincare-facial.jpg", "assets/spa-massage.jpg", "assets/salon-products.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("maquill")) {
+      return ["assets/makeup.jpg", "assets/makeup-bridal.jpg", "assets/makeup-brush.jpg", "assets/lashes-brows.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("spa")) {
+      return ["assets/spa.jpg", "assets/spa-massage.jpg", "assets/skincare-facial.jpg", "assets/nails-pedicure.jpg", "assets/seasonal-promo.jpg", "assets/salon-products.jpg", ...sharedBeauty];
+    }
+    if (bizType.includes("otro")) {
+      return ["assets/otro-emprendimiento.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", "assets/salon-products.jpg", "assets/spa-massage.jpg", "assets/makeup-brush.jpg", ...sharedBeauty];
+    }
+    return sharedBeauty.filter((img, i, arr) => arr.indexOf(img) === i);
+  }
+
   function getBeautyImageForPost(post, biz, indexHint = null) {
+    if (post && post.assignedImage && !indexHint) return post.assignedImage;
     const bizType = (biz?.type || "").toLowerCase();
     const text = `${post?.title || ""} ${post?.line || ""} ${post?.seasonTag || ""} ${post?.content?.idea || ""}`.toLowerCase();
     const rawSeed = indexHint !== null && indexHint !== undefined
@@ -785,63 +821,119 @@
       : (Number(post?.day || 0) + (post?.title || "").length);
     const seed = Math.abs(Number.isFinite(rawSeed) ? rawSeed : 0);
 
-    if (text.includes("carnaval") || text.includes("playa") || text.includes("verano") || text.includes("feriado") || text.includes("sol")) {
-      return "assets/seasonal-carnival.jpg";
-    }
-    if (text.includes("navidad") || text.includes("fin de año") || text.includes("año viejo") || text.includes("madre") || text.includes("gift") || text.includes("regalo") || text.includes("black friday") || text.includes("preventa")) {
-      return "assets/seasonal-promo.jpg";
-    }
-    if (bizType.includes("barber")) {
-      const barberImgs = ["assets/barber.jpg", "assets/barber-fade.jpg", "assets/barber-beard.jpg"];
-      if (text.includes("fade") || text.includes("corte") || text.includes("degrad") || text.includes("antes")) return "assets/barber-fade.jpg";
-      if (text.includes("barba") || text.includes("ritual") || text.includes("cuidado") || text.includes("padre")) return "assets/barber-beard.jpg";
-      return barberImgs[seed % barberImgs.length];
-    }
-    if (bizType.includes("maquill")) {
-      const mkImgs = ["assets/makeup.jpg", "assets/makeup-bridal.jpg", "assets/makeup-brush.jpg", "assets/lashes-brows.jpg"];
-      if (text.includes("novia") || text.includes("graduaci") || text.includes("fiesta") || text.includes("evento") || text.includes("glam")) return "assets/makeup-bridal.jpg";
-      if (text.includes("brocha") || text.includes("producto") || text.includes("labial") || text.includes("base") || text.includes("kit")) return "assets/makeup-brush.jpg";
-      return mkImgs[seed % mkImgs.length];
-    }
-    if (bizType.includes("spa")) {
-      const spaImgs = ["assets/spa.jpg", "assets/spa-massage.jpg", "assets/skincare-facial.jpg", "assets/nails-pedicure.jpg"];
-      if (text.includes("masaje") || text.includes("piedra") || text.includes("aroma") || text.includes("relaj") || text.includes("vela")) return "assets/spa-massage.jpg";
+    if (indexHint === null || indexHint === undefined) {
+      if (text.includes("carnaval") || text.includes("playa") || text.includes("verano") || text.includes("feriado") || text.includes("sol")) return "assets/seasonal-carnival.jpg";
+      if (text.includes("navidad") || text.includes("fin de año") || text.includes("año viejo") || text.includes("madre") || text.includes("gift") || text.includes("regalo") || text.includes("black friday") || text.includes("preventa")) return "assets/seasonal-promo.jpg";
+      if (text.includes("producto") || text.includes("serum") || text.includes("aceite")) return "assets/salon-products.jpg";
+      if (text.includes("balayage") || text.includes("color") || text.includes("mecha") || text.includes("tinte")) return "assets/salon-balayage.jpg";
+      if (text.includes("keratina") || text.includes("alisad") || text.includes("botox") || text.includes("brillo") || text.includes("hidrat")) return "assets/salon-keratin.jpg";
       if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
-      return spaImgs[seed % spaImgs.length];
+      if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails-softgel.jpg";
+      if (text.includes("ceja") || text.includes("laminado")) return "assets/lashes-brows.jpg";
+      if (text.includes("pestaña") || text.includes("lifting")) return "assets/lashes.jpg";
+      if (text.includes("facial") || text.includes("limpieza") || text.includes("skin")) return "assets/skincare-facial.jpg";
+      if (text.includes("novia") || text.includes("graduaci") || text.includes("evento") || text.includes("glam") || text.includes("maquill")) return "assets/makeup-bridal.jpg";
+      if (text.includes("brocha") || text.includes("rubor") || text.includes("labial")) return "assets/makeup-brush.jpg";
+      if (text.includes("spa") || text.includes("masaje") || text.includes("vela")) return "assets/spa-massage.jpg";
+      if (bizType.includes("barber")) return text.includes("barba") ? "assets/barber-beard.jpg" : "assets/barber-fade.jpg";
+      if (bizType.includes("otro")) return "assets/otro-emprendimiento.jpg";
     }
-    if (bizType.includes("uña") || bizType.includes("manic")) {
-      const nailImgs = ["assets/nails.jpg", "assets/nails-softgel.jpg", "assets/nails-pedicure.jpg", "assets/seasonal-promo.jpg"];
-      if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
-      if (text.includes("soft gel") || text.includes("pastel") || text.includes("diseño") || text.includes("set")) return "assets/nails-softgel.jpg";
-      return nailImgs[seed % nailImgs.length];
-    }
-    if (bizType.includes("pestaña") || bizType.includes("ceja") || bizType.includes("lash")) {
-      const lashImgs = ["assets/lashes.jpg", "assets/lashes-brows.jpg", "assets/makeup-bridal.jpg", "assets/skincare-facial.jpg"];
-      if (text.includes("ceja") || text.includes("laminado") || text.includes("diseño")) return "assets/lashes-brows.jpg";
-      return lashImgs[seed % lashImgs.length];
-    }
-    if (bizType.includes("skin") || bizType.includes("facial")) {
-      const skinImgs = ["assets/skincare.jpg", "assets/skincare-facial.jpg", "assets/spa-massage.jpg", "assets/seasonal-promo.jpg"];
-      if (text.includes("facial") || text.includes("serum") || text.includes("limpieza") || text.includes("cabina") || text.includes("poros")) return "assets/skincare-facial.jpg";
-      return skinImgs[seed % skinImgs.length];
-    }
-    if (bizType.includes("otro")) {
-      const otroImgs = ["assets/otro-emprendimiento.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", "assets/salon.jpg"];
-      return otroImgs[seed % otroImgs.length];
-    }
-    if (text.includes("balayage") || text.includes("color") || text.includes("mecha") || text.includes("tinte")) return "assets/salon-balayage.jpg";
-    if (text.includes("keratina") || text.includes("alisad") || text.includes("botox") || text.includes("brillo") || text.includes("hidrat")) return "assets/salon-keratin.jpg";
-    if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
-    if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails-softgel.jpg";
-    if (text.includes("ceja") || text.includes("laminado")) return "assets/lashes-brows.jpg";
-    if (text.includes("pestaña") || text.includes("lifting")) return "assets/lashes.jpg";
-    if (text.includes("skin") || text.includes("facial") || text.includes("limpieza")) return "assets/skincare-facial.jpg";
-    if (text.includes("maquill") || text.includes("graduaci")) return "assets/makeup-bridal.jpg";
-    if (text.includes("spa") || text.includes("masaje")) return "assets/spa-massage.jpg";
-    const salonImgs = ["assets/salon.jpg", "assets/salon-balayage.jpg", "assets/salon-keratin.jpg", "assets/seasonal-promo.jpg", "assets/skincare-facial.jpg", "assets/nails-softgel.jpg"];
-    return salonImgs[seed % salonImgs.length];
+    const pool = Array.from(new Set(getNicheImagePool(biz)));
+    return pool[seed % pool.length];
   }
   const getPostImage = getBeautyImageForPost;
+
+  function canonicalCalFormat(fmt = "") {
+    const f = String(fmt || "").toLowerCase();
+    if (f.includes("reel") || f.includes("video")) return "Reel";
+    if (f.includes("carrusel")) return "Carrusel";
+    if (f.includes("historia")) return "Historia";
+    if (f.includes("foto") || f.includes("post")) return "Foto";
+    return "Reel";
+  }
+
+  function getPlanPostImageMap(plan, biz) {
+    const map = {};
+    if (!plan || !Array.isArray(plan.posts)) return map;
+    const pool = Array.from(new Set(getNicheImagePool(biz)));
+    const used = new Set();
+    const sorted = plan.posts.slice().sort((a, b) => a.day - b.day);
+    sorted.forEach((p, idx) => {
+      if (p.customImage) {
+        map[p.id] = p.customImage;
+        return;
+      }
+      const preferred = getBeautyImageForPost(p, biz, null);
+      if (preferred && !used.has(preferred)) {
+        used.add(preferred);
+        map[p.id] = preferred;
+        return;
+      }
+      let pick = pool.find((img) => !used.has(img));
+      if (!pick) {
+        used.clear();
+        pick = pool[idx % pool.length];
+      }
+      used.add(pick);
+      map[p.id] = pick;
+    });
+    return map;
+  }
+
+  function ensurePlanCategoriesAndSeasonal(plan) {
+    if (!plan || !Array.isArray(plan.posts) || !plan.posts.length) return;
+    const sorted = plan.posts.slice().sort((a, b) => a.day - b.day);
+    const cats = new Set(sorted.map((p) => canonicalCalFormat(p.format)));
+    const targets = ["Reel", "Carrusel", "Historia", "Foto"];
+    let changed = false;
+    if (cats.size < Math.min(4, sorted.length)) {
+      sorted.forEach((p, idx) => {
+        if (p.status !== "Publicada") {
+          const nextFmt = targets[idx % targets.length];
+          if (canonicalCalFormat(p.format) !== nextFmt) {
+            p.format = nextFmt;
+            changed = true;
+          }
+        }
+      });
+    }
+    const hasSeasonal = sorted.some((p) => p.seasonTag || p.trendTag);
+    if (!hasSeasonal && sorted.length >= 2) {
+      const monthNum = getMonthNumberFromLabel(plan.monthLabel);
+      const ecList = getEcuadorSeasonalForMonth(monthNum, state.business);
+      const mktList = getMarketSocialTrends(state.business);
+      const targetS = sorted.find((p) => p.status !== "Publicada") || sorted[0];
+      if (ecList[0] && targetS) {
+        const ev = ecList[0];
+        targetS.title = ev.ideaTitle.length > 44 ? ev.ideaTitle.slice(0, 41) + "..." : ev.ideaTitle;
+        targetS.line = ev.name;
+        targetS.seasonTag = ev.badge;
+        targetS.objective = "Aprovechar temporada Ecuador";
+        targetS.content = {
+          ...(targetS.content || {}),
+          idea: `${ev.name}: ${ev.angle}`,
+          titulo: ev.hookResolved,
+          hashtags: `${ev.hashtags} #${(state.business?.location || "Ecuador").replace(/\s+/g, "")}`
+        };
+        changed = true;
+      }
+      const targetT = sorted.find((p) => p !== targetS && p.status !== "Publicada");
+      if (mktList[0] && targetT) {
+        const tr = mktList[0];
+        targetT.title = tr.title.length > 44 ? tr.title.slice(0, 41) + "..." : tr.title;
+        targetT.trendTag = tr.tag;
+        targetT.line = "Tendencia de redes";
+        targetT.objective = "Alcance con tendencia actual";
+        targetT.content = {
+          ...(targetT.content || {}),
+          idea: `${tr.title} — ${tr.action}`,
+          titulo: tr.title
+        };
+        changed = true;
+      }
+    }
+    if (changed) saveState();
+  }
 
   function getPostWorkflowStatus(post) {
     const st = (post?.status || "Pendiente").toLowerCase();
@@ -2624,6 +2716,7 @@
     const ecSeasonal = getEcuadorSeasonalForMonth(monthNum, state.business);
     const mktTrends = getMarketSocialTrends(state.business);
 
+    const formatCycle = ["Reel", "Carrusel", "Historia", "Foto"];
     const generated = daySlots
       .filter((d) => d <= plan.daysInMonth)
       .map((day, idx) => {
@@ -2633,8 +2726,7 @@
         const trendEv = isTrendSlot ? mktTrends[idx % mktTrends.length] : null;
 
         const line = linesPool[idx % linesPool.length];
-        const allowedFormats = line.formats.filter((f) => selectedFormats.includes(f));
-        const fmt = seasonEv ? seasonEv.format : trendEv ? trendEv.format : (allowedFormats[0] || line.formats[0] || selectedFormats[idx % selectedFormats.length] || "Reel");
+        const fmt = formatCycle[idx % formatCycle.length];
         const network = seasonEv ? (netPool.includes(seasonEv.network) ? seasonEv.network : netPool[0]) : trendEv ? (netPool.includes(trendEv.network) ? trendEv.network : netPool[0]) : netPool[idx % netPool.length];
         const ideaTitle = seasonEv
           ? seasonEv.ideaTitle
@@ -3589,6 +3681,8 @@
     }
 
     const plan = getActivePlan();
+    ensurePlanCategoriesAndSeasonal(plan);
+    const imgMap = getPlanPostImageMap(plan, b);
     const posts = (plan.posts || []).slice().sort((a, b2) => a.day - b2.day);
     const pendingToday = posts.filter((p) => p.isToday && p.status !== "Publicada");
     const todayOrNext = pendingToday[0] || posts.find((p) => p.status !== "Publicada") || posts[0];
@@ -3626,8 +3720,8 @@
             <span class="hint" style="margin-left:6px">(${escapeHtml(nextRem.network)} · ${escapeHtml(nextRem.format)})</span>
           </div>
           <div class="acts">
+            <span class="chip ok">📲 Recordatorio WhatsApp automático</span>
             <button type="button" class="cta ghost sm" id="btn-rem-ics-top" data-rem-post="${escapeHtml(nextRem.id)}">📆 Agregar a Calendar</button>
-            <button type="button" class="cta sm" id="btn-rem-wa-top" data-rem-post="${escapeHtml(nextRem.id)}">📲 Recordarme por WhatsApp</button>
           </div>
         </section>
       ` : ""}
@@ -3666,7 +3760,7 @@
           </div>
           <div class="bt-week-cards">
             ${weekPosts.map((p, idx) => {
-              const img = p.customImage || getBeautyImageForPost(p, b, idx);
+              const img = p.customImage || imgMap[p.id] || getBeautyImageForPost(p, b, idx);
               const wf = getPostWorkflowStatus(p);
               return `
                 <article class="bt-post-card" data-open-post="${p.id}">
@@ -3823,26 +3917,26 @@
             </div>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Vincular tus redes y WhatsApp</h3>
-            <p class="hint" style="margin:0">Estos datos personalizan tus botones de citas y recordatorios para tus publicaciones.</p>
+            <h3>Tus perfiles y número de WhatsApp</h3>
+            <p class="hint" style="margin:0">Opcional: escribe tu @usuario para mostrarlo en la vista previa de tus diseños y tu WhatsApp (+593...) para recibir los recordatorios automáticos de publicación.</p>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Usuario o URL de Instagram</span>
-              <input type="text" id="mn-ig" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.instagram || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Instagram de tu negocio (opcional)</span>
+              <input type="text" id="mn-ig" placeholder="Ej. @tunegocio (solo para vista previa)" value="${escapeHtml(b.socialLinks?.instagram || "")}">
             </label>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("TikTok", 18)} Usuario o URL de TikTok</span>
-              <input type="text" id="mn-tt" placeholder="@tunegocio" value="${escapeHtml(b.socialLinks?.tiktok || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("TikTok", 18)} TikTok de tu negocio (opcional)</span>
+              <input type="text" id="mn-tt" placeholder="Ej. @tunegocio" value="${escapeHtml(b.socialLinks?.tiktok || "")}">
             </label>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Facebook", 18)} Página de Facebook</span>
-              <input type="text" id="mn-fb" placeholder="Nombre o enlace de página" value="${escapeHtml(b.socialLinks?.facebook || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Facebook", 18)} Página de Facebook (opcional)</span>
+              <input type="text" id="mn-fb" placeholder="Nombre de tu página" value="${escapeHtml(b.socialLinks?.facebook || "")}">
             </label>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Número WhatsApp Business</span>
-              <input type="text" id="mn-wa" placeholder="+593990000000" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Tu WhatsApp para recordatorios y citas</span>
+              <input type="text" id="mn-wa" placeholder="Ej. +593991234567" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
             </label>
             <div class="acts">
-              <button type="button" class="cta ghost sm" id="btn-test-wa">Probar enlace WhatsApp ↗</button>
+              <button type="button" class="cta ghost sm" id="btn-test-wa">Verificar mi WhatsApp ↗</button>
             </div>
           </div>
         </div>
@@ -4167,6 +4261,8 @@
         </section>
       `;
     }
+    ensurePlanCategoriesAndSeasonal(plan);
+    const imgMap = getPlanPostImageMap(plan, state.business);
     const filter = state.ui.calendarFilter || "Todas";
     const showFullMonth = !!state.ui.showFullMonthCal;
     const showHeatmap = !!state.ui.showHeatmapView;
@@ -4174,6 +4270,13 @@
     const selectedPost = plan.posts.find((p) => p.day === selectedDay);
     const streak = detectSalesStreak(plan);
     const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    const catCounts = {
+      Todas: plan.posts.length,
+      Reel: plan.posts.filter((p) => canonicalCalFormat(p.format) === "Reel").length,
+      Carrusel: plan.posts.filter((p) => canonicalCalFormat(p.format) === "Carrusel").length,
+      Historia: plan.posts.filter((p) => canonicalCalFormat(p.format) === "Historia").length,
+      Foto: plan.posts.filter((p) => canonicalCalFormat(p.format) === "Foto").length
+    };
 
     const cells = [];
     for (let i = 0; i < (plan.startOffset || 0); i++) {
@@ -4183,7 +4286,7 @@
       const post = plan.posts.find((p) => p.day === day);
       const isToday = day === plan.todayDay;
       const isSelected = day === selectedDay;
-      const matchesFilter = !post || filter === "Todas" || post.format === filter;
+      const matchesFilter = !post || filter === "Todas" || canonicalCalFormat(post.format) === filter;
       const cls = ["c"];
       if (!post) cls.push("empty");
       if (isToday) cls.push("hoy");
@@ -4215,7 +4318,7 @@
     const weeklyFiltered = plan.posts
       .slice()
       .sort((a, b) => a.day - b.day)
-      .filter((p) => filter === "Todas" || p.format === filter);
+      .filter((p) => filter === "Todas" || canonicalCalFormat(p.format) === filter);
     const selWeekday = getWeekdayName(plan, selectedDay);
 
     return `
@@ -4294,33 +4397,22 @@
         </div>
       ` : ""}
         <div class="filters">
-          ${["Todas", "Reel", "Carrusel", "Historia", "Foto"].map((f) => `
-            <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
+          ${[
+            { id: "Todas", label: `Todas (${catCounts.Todas})` },
+            { id: "Reel", label: `Reel (${catCounts.Reel})` },
+            { id: "Carrusel", label: `Carrusel (${catCounts.Carrusel})` },
+            { id: "Historia", label: `Historia (${catCounts.Historia})` },
+            { id: "Foto", label: `Post / Foto (${catCounts.Foto})` }
+          ].map((f) => `
+            <button class="f cal-filter ${filter === f.id ? "on" : ""}" type="button" data-cal-filter="${f.id}">${f.label}</button>
           `).join("")}
         </div>
-        ${(() => {
-          const ecList = ECUADOR_SEASONAL_EVENTS.filter((e) => [12, 2, 3, 5, 6, 9, 10, 11].includes(e.month));
-          const activeM = getMonthNumberFromLabel(plan.monthLabel);
-          return `
-            <div class="ec-season-strip">
-              <div>
-                <b style="font-size:13.5px;color:#3A256B">🇪🇨 Fechas clave en Ecuador y tendencias</b>
-                <span class="hint" style="display:block;font-size:12px">Agrega con 1 clic una idea de temporada o tendencia para tu negocio (${escapeHtml(plan.monthLabel)}):</span>
-              </div>
-              <div class="ec-season-pills">
-                ${ecList.map((ev) => `
-                  <button type="button" class="ec-season-pill ${ev.month === activeM ? "on" : ""}" style="${ev.month === activeM ? "background:#6F4CE0;color:#FFFFFF;border-color:#6F4CE0;" : ""}" data-cal-add-season="${ev.id}">+ ${escapeHtml(ev.name)}</button>
-                `).join("")}
-              </div>
-            </div>
-          `;
-        })()}
 
         ${!showFullMonth ? `
           <section class="bt-week-cal-grid">
-            ${weeklyFiltered.map((p, idx) => {
+            ${weeklyFiltered.length ? weeklyFiltered.map((p, idx) => {
               const wf = getPostWorkflowStatus(p);
-              const img = p.customImage || getBeautyImageForPost(p, state.business, idx);
+              const img = p.customImage || imgMap[p.id] || getBeautyImageForPost(p, state.business, idx);
               const hr = p.scheduledTime || "19:00";
               return `
                 <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
@@ -4332,7 +4424,7 @@
                   <div class="bt-post-body">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                       <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(hr)}</span>
-                      <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+                      <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format === "Foto" ? "Post / Foto" : p.format)}</span>
                     </div>
                     <b>${escapeHtml(p.title)}</b>
                     <span class="hint">${escapeHtml(p.seasonTag || p.trendTag || p.line)}</span>
@@ -4344,7 +4436,12 @@
                 </div>
               </article>
             `;
-          }).join("")}
+          }).join("") : `
+            <div class="card" style="grid-column:1 / -1;text-align:center;padding:28px">
+              <p class="lead" style="margin:0 0 12px">No tienes publicaciones en la categoría <b>${escapeHtml(filter === "Foto" ? "Post / Foto" : filter)}</b>.</p>
+              <button type="button" class="cta sm" data-cal-filter="Todas">Ver todas las ideas</button>
+            </div>
+          `}
         </section>
       ` : `
         <section>
@@ -6980,13 +7077,6 @@
         if (p) downloadCalendarIcs(plan, p);
       });
     }
-    const remWaTop = document.getElementById("btn-rem-wa-top");
-    if (remWaTop) {
-      remWaTop.addEventListener("click", () => {
-        const p = plan.posts.find((x) => x.id === remWaTop.getAttribute("data-rem-post"));
-        if (p) openWhatsAppReminder(p, state.business);
-      });
-    }
 
     const addOppBtn = document.getElementById("btn-add-opp");
     if (addOppBtn) {
@@ -7721,58 +7811,6 @@
       btn.addEventListener("click", () => {
         state.ui.calendarFilter = btn.getAttribute("data-cal-filter");
         saveState();
-        render();
-      });
-    });
-
-    document.querySelectorAll("[data-cal-add-season]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const evId = btn.getAttribute("data-cal-add-season");
-        const ev = ECUADOR_SEASONAL_EVENTS.find((x) => x.id === evId);
-        if (!ev) return;
-        const bizName = state.business.name || "tu negocio";
-        const firstSvc = (state.business.services || "tu servicio estrella").split(",")[0].trim();
-        const hookTxt = ev.hook.replace(/\{BIZ\}/g, bizName).replace(/\{SVC\}/g, firstSvc.toLowerCase());
-        const usedDays = new Set(plan.posts.map((p) => p.day));
-        let targetDay = state.ui.selectedDay || plan.todayDay || 5;
-        if (usedDays.has(targetDay)) {
-          for (let d = 1; d <= plan.daysInMonth; d++) {
-            if (!usedDays.has(d)) { targetDay = d; break; }
-          }
-        }
-        const nets = (state.business.networks || []).filter((n) => n !== "WhatsApp Business");
-        const net = nets.includes(ev.network) ? ev.network : (nets[0] || ev.network || "Instagram");
-        const newPost = {
-          id: `ec_${ev.id}_${Date.now()}`,
-          day: targetDay,
-          weekday: getWeekdayName(plan, targetDay),
-          title: `${ev.name}`.slice(0, 44),
-          format: ev.format,
-          network: net,
-          line: ev.name,
-          seasonTag: ev.badge,
-          objective: "Aprovechar temporada Ecuador",
-          status: "En preparación",
-          metricsRegistered: false,
-          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-          content: {
-            idea: `${ev.name}: ${ev.angle}`,
-            titulo: hookTxt,
-            copy: `${hookTxt}. ${ev.angle}. Separa tu horario en ${bizName} por ${state.business.bookingChannel || "WhatsApp"}.`,
-            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cupo de temporada.`,
-            guion: [
-              `Escena 1 (0–3 s): Gancho visual — "${hookTxt}"`,
-              `Escena 2 (3–12 s): ${ev.angle} en ${bizName}`,
-              `Escena 3 (12–18 s): Llamado urgente a reservar por ${state.business.bookingChannel || "WhatsApp"}`
-            ],
-            hashtags: `${ev.hashtags} #${(state.business.location || "Ecuador").replace(/\s+/g, "")}`
-          }
-        };
-        plan.posts.push(newPost);
-        state.ui.selectedDay = targetDay;
-        state.ui.activePostId = newPost.id;
-        saveState();
-        showToast(`Idea de ${ev.name} agregada al día ${targetDay}`);
         render();
       });
     });
