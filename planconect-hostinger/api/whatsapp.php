@@ -90,6 +90,7 @@ function pc_wa_normalize_phone(string $raw): string {
   } elseif (strpos($d, '5930') === 0 && strlen($d) === 13) {
     $d = '593' . substr($d, 4);
   }
+  if (strpos($d, '0') === 0) return '';
   if (strlen($d) < 10 || strlen($d) > 15) return '';
   return $d;
 }
@@ -203,6 +204,9 @@ function pc_wa_send_cloud_message(
   $errMsg = is_array($dec) && !empty($dec['error']['message'])
     ? (string)$dec['error']['message']
     : ($curlErr ?: ('HTTP ' . $code));
+  if (is_array($dec) && !empty($dec['error']['error_data']['details'])) {
+    $errMsg .= ' (' . (string)$dec['error']['error_data']['details'] . ')';
+  }
 
   return [
     'ok'       => false,
