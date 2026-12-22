@@ -1,4 +1,7 @@
 <?php
+/**
+ * Envío de correos de verificación por SMTP autenticado o PHP mail().
+ */
 require_once __DIR__ . '/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
