@@ -3562,7 +3562,7 @@
         </label>
         <div>
           <b style="font-size:14px">Nivel de precios de tu negocio</b>
-          <div class="opts" style="margin-top:8px;grid-template-columns:repeat(3,1fr)">
+          <div class="opts-3" style="margin-top:8px">
             ${PRICE_TIERS.map((tier) => `
               <label class="opt ${b.priceTier === tier ? "on" : ""}">
                 <input type="radio" name="ob-tier" value="${escapeHtml(tier)}" ${b.priceTier === tier ? "checked" : ""}>${escapeHtml(tier)}
@@ -4465,7 +4465,7 @@
               <span class="hint">Horario recomendado seleccionado: <b>${escapeHtml(selHmDay)} a las ${escapeHtml(selHmHour)}</b> en <b>${escapeHtml(hmNet)}</b> (pico máximo: ${hm.best.day} ${hm.best.hour} · ${hm.best.score}%).</span>
               ${targetPost ? `
                 <div class="acts">
-                  <select id="hm-target-day" style="height:38px;width:auto;min-width:210px">
+                  <select id="hm-target-day" style="height:38px;width:100%;max-width:260px">
                     ${orderedPosts.map((p) => `<option value="${p.day}" ${p.day === targetPost.day ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
                   </select>
                   <button type="button" class="cta sm" id="btn-hm-apply-time" data-hm-hour="${escapeHtml(selHmHour)}" data-hm-net="${escapeHtml(hmNet)}">Aplicar ${escapeHtml(selHmHour)}</button>
@@ -4679,7 +4679,7 @@
           <h1>${escapeHtml(heading)}</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <select id="gen-post-select" style="width:auto;min-width:220px;height:44px">
+          <select id="gen-post-select" style="width:auto;max-width:100%;height:44px">
             ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
           </select>
           <button class="cta ghost sm" type="button" id="btn-gen-ics">📆 Calendar</button>
@@ -4732,7 +4732,7 @@
       ` : ""}
 
       <section class="cols" style="align-items:start">
-        <section class="lgrid" style="grid-template-columns:1fr 1fr">
+        <section class="lgrid">
           ${guionHtml}
           ${renderFieldCard("titulo", "Gancho (0–3 s)", c.titulo)}
           ${renderFieldCard("copy", "Copy + publicación", c.copy)}
