@@ -3,6 +3,18 @@ require_once __DIR__ . '/db.php';
 
 date_default_timezone_set('America/Guayaquil');
 
+$reqOrigin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($reqOrigin !== '' && preg_match('#^https://(www\.)?planconect\.com$#i', $reqOrigin)) {
+  header('Access-Control-Allow-Origin: ' . $reqOrigin);
+  header('Vary: Origin');
+  header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+  header('Access-Control-Allow-Headers: Content-Type');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+  http_response_code(204);
+  exit;
+}
+
 $cfg = pc_load_config() ?: [];
 $err = null;
 $pdo = pc_get_pdo($err);
@@ -158,13 +170,29 @@ function pc_ig_publish_single(string $igUserId, string $accessToken, string $ima
 
   if (!$createRes['ok'] || $creationId === '') {
     $msg = is_array($createBody) && !empty($createBody['error']['message'])
-      ? (string)$createBody['error']['message']
+      ? (string)($createBody['error']['error_user_msg'] ?? $createBody['error']['message'])
       : ($createRes['error'] ?: ('Error creando media HTTP ' . $createRes['httpCode']));
     return ['ok' => false, 'error' => $msg];
   }
 
-  // Breve espera para que Instagram descargue y procese el contenedor antes de publicar
-  usleep(1800000);
+  // Esperar activamente hasta que Instagram descargue y procese la imagen (máx ~10 s)
+  for ($attempt = 0; $attempt < 6; $attempt++) {
+    usleep(1600000);
+    $stRes = pc_ig_http_request(
+      $graphHost . rawurlencode($creationId) . '?' . http_build_query([
+        'fields'       => 'status_code,status',
+        'access_token' => $accessToken
+      ]),
+      'GET'
+    );
+    $stBody = is_array($stRes['body']) ? $stRes['body'] : [];
+    $stCode = strtoupper((string)($stBody['status_code'] ?? ''));
+    if ($stCode === 'FINISHED') break;
+    if ($stCode === 'ERROR' || $stCode === 'EXPIRED') {
+      $stMsg = (string)($stBody['status'] ?? 'Instagram no pudo descargar la imagen pública');
+      return ['ok' => false, 'error' => $stMsg];
+    }
+  }
 
   // Paso 2: Publicar contenedor
   $pubRes = pc_ig_http_request(
@@ -183,7 +211,7 @@ function pc_ig_publish_single(string $igUserId, string $accessToken, string $ima
   }
 
   $pubErr = is_array($pubBody) && !empty($pubBody['error']['message'])
-    ? (string)$pubBody['error']['message']
+    ? (string)($pubBody['error']['error_user_msg'] ?? $pubBody['error']['message'])
     : ($pubRes['error'] ?: ('Error publicando HTTP ' . $pubRes['httpCode']));
   return ['ok' => false, 'error' => $pubErr];
 }
@@ -533,28 +561,65 @@ if ($method === 'POST') {
     $publishAt = "{$schedDate} {$schedTime}:00";
     $publishNow = !empty($data['publishNow']);
 
-    $aSt = $pdo->prepare("SELECT ig_user_id, ig_username, access_token FROM social_accounts WHERE user_email = :em AND platform = 'instagram' AND status = 'connected' LIMIT 1");
-    $aSt->execute([':em' => $email]);
-    $acc = $aSt->fetch();
+    try {
+      $aSt = $pdo->prepare("SELECT ig_user_id, ig_username, access_token FROM social_accounts WHERE user_email = :em AND platform = 'instagram' AND status = 'connected' LIMIT 1");
+      $aSt->execute([':em' => $email]);
+      $acc = $aSt->fetch();
 
-    if ($publishNow) {
-      if (!$acc) {
-        pc_json(['ok' => false, 'needsOAuth' => true, 'error' => 'Conecta primero tu cuenta de Instagram Profesional para publicar al instante'], 400);
+      if ($publishNow) {
+        if (!$acc) {
+          pc_json(['ok' => false, 'needsOAuth' => true, 'error' => 'Conecta primero tu cuenta de Instagram Profesional para publicar al instante'], 400);
+        }
+        $pubRes = pc_ig_publish_single((string)$acc['ig_user_id'], (string)$acc['access_token'], $imageUrl, $caption, $creds['configId'] !== '');
+        $statusSave = $pubRes['ok'] ? 'published' : 'failed';
+        $up = $pdo->prepare("
+          INSERT INTO scheduled_social_posts
+            (user_email, platform, plan_key, post_key, business_name, image_url, caption, scheduled_date, scheduled_time, publish_at, status, ig_media_id, error_msg, published_at)
+          VALUES
+            (:em, 'instagram', :plan, :pkey, :biz, :img, :cap, :sdate, :stime, NOW(), :st, :mid, :err, :pubat)
+          ON DUPLICATE KEY UPDATE
+            image_url = VALUES(image_url),
+            caption = VALUES(caption),
+            status = VALUES(status),
+            ig_media_id = VALUES(ig_media_id),
+            error_msg = VALUES(error_msg),
+            published_at = VALUES(published_at)
+        ");
+        $up->execute([
+          ':em'    => $email,
+          ':plan'  => mb_substr($planKey, 0, 64),
+          ':pkey'  => mb_substr($postKey, 0, 64),
+          ':biz'   => mb_substr($bizName, 0, 180),
+          ':img'   => mb_substr($imageUrl, 0, 500),
+          ':cap'   => $caption,
+          ':sdate' => $schedDate,
+          ':stime' => $schedTime,
+          ':st'    => $statusSave,
+          ':mid'   => $pubRes['mediaId'] ?? null,
+          ':err'   => $pubRes['error'] ?? null,
+          ':pubat' => $pubRes['ok'] ? date('Y-m-d H:i:s') : null
+        ]);
+
+        if ($pubRes['ok']) {
+          pc_json(['ok' => true, 'publishedNow' => true, 'mediaId' => $pubRes['mediaId'], 'igUsername' => $acc['ig_username']]);
+        }
+        pc_json(['ok' => false, 'error' => $pubRes['error'] ?: 'Instagram rechazó la publicación'], 422);
       }
-      $pubRes = pc_ig_publish_single((string)$acc['ig_user_id'], (string)$acc['access_token'], $imageUrl, $caption, $creds['configId'] !== '');
-      $statusSave = $pubRes['ok'] ? 'published' : 'failed';
+
+      // Programar en cola MySQL para Cron
       $up = $pdo->prepare("
         INSERT INTO scheduled_social_posts
-          (user_email, platform, plan_key, post_key, business_name, image_url, caption, scheduled_date, scheduled_time, publish_at, status, ig_media_id, error_msg, published_at)
+          (user_email, platform, plan_key, post_key, business_name, image_url, caption, scheduled_date, scheduled_time, publish_at, status, error_msg)
         VALUES
-          (:em, 'instagram', :plan, :pkey, :biz, :img, :cap, :sdate, :stime, NOW(), :st, :mid, :err, :pubat)
+          (:em, 'instagram', :plan, :pkey, :biz, :img, :cap, :sdate, :stime, :pat, 'scheduled', NULL)
         ON DUPLICATE KEY UPDATE
           image_url = VALUES(image_url),
           caption = VALUES(caption),
-          status = VALUES(status),
-          ig_media_id = VALUES(ig_media_id),
-          error_msg = VALUES(error_msg),
-          published_at = VALUES(published_at)
+          scheduled_date = VALUES(scheduled_date),
+          scheduled_time = VALUES(scheduled_time),
+          publish_at = VALUES(publish_at),
+          status = 'scheduled',
+          error_msg = NULL
       ");
       $up->execute([
         ':em'    => $email,
@@ -565,52 +630,19 @@ if ($method === 'POST') {
         ':cap'   => $caption,
         ':sdate' => $schedDate,
         ':stime' => $schedTime,
-        ':st'    => $statusSave,
-        ':mid'   => $pubRes['mediaId'] ?? null,
-        ':err'   => $pubRes['error'] ?? null,
-        ':pubat' => $pubRes['ok'] ? date('Y-m-d H:i:s') : null
+        ':pat'   => $publishAt
       ]);
 
-      if ($pubRes['ok']) {
-        pc_json(['ok' => true, 'publishedNow' => true, 'mediaId' => $pubRes['mediaId'], 'igUsername' => $acc['ig_username']]);
-      }
-      pc_json(['ok' => false, 'error' => $pubRes['error'] ?: 'Instagram rechazó la publicación'], 502);
+      pc_json([
+        'ok'          => true,
+        'scheduled'   => true,
+        'publishAt'   => $publishAt,
+        'hasAccount'  => (bool)$acc,
+        'igUsername'  => $acc ? $acc['ig_username'] : null
+      ]);
+    } catch (Throwable $e) {
+      pc_json(['ok' => false, 'error' => 'Error interno en Instagram API: ' . $e->getMessage()], 400);
     }
-
-    // Programar en cola MySQL para Cron
-    $up = $pdo->prepare("
-      INSERT INTO scheduled_social_posts
-        (user_email, platform, plan_key, post_key, business_name, image_url, caption, scheduled_date, scheduled_time, publish_at, status, error_msg)
-      VALUES
-        (:em, 'instagram', :plan, :pkey, :biz, :img, :cap, :sdate, :stime, :pat, 'scheduled', NULL)
-      ON DUPLICATE KEY UPDATE
-        image_url = VALUES(image_url),
-        caption = VALUES(caption),
-        scheduled_date = VALUES(scheduled_date),
-        scheduled_time = VALUES(scheduled_time),
-        publish_at = VALUES(publish_at),
-        status = 'scheduled',
-        error_msg = NULL
-    ");
-    $up->execute([
-      ':em'    => $email,
-      ':plan'  => mb_substr($planKey, 0, 64),
-      ':pkey'  => mb_substr($postKey, 0, 64),
-      ':biz'   => mb_substr($bizName, 0, 180),
-      ':img'   => mb_substr($imageUrl, 0, 500),
-      ':cap'   => $caption,
-      ':sdate' => $schedDate,
-      ':stime' => $schedTime,
-      ':pat'   => $publishAt
-    ]);
-
-    pc_json([
-      'ok'          => true,
-      'scheduled'   => true,
-      'publishAt'   => $publishAt,
-      'hasAccount'  => (bool)$acc,
-      'igUsername'  => $acc ? $acc['ig_username'] : null
-    ]);
   }
 }
 

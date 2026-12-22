@@ -4414,3 +4414,60 @@ body.dark .sched-upload-row {
     font-size: 10px;
   }
 }
+
+/* ==================== PAYPHONE CAJITA & SEASONAL ECUADOR STRIP ==================== */
+.pp-box-shell {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid #DCD2FA;
+  box-shadow: 0 8px 24px rgba(111, 76, 224, 0.08);
+  min-height: 120px;
+}
+body.dark .pp-box-shell {
+  background: #1B1525;
+  border-color: #463A5C;
+}
+.ec-season-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FAF6FF 0%, #FDF2F8 100%);
+  border: 1px solid #E9DCF7;
+  margin-bottom: 14px;
+}
+body.dark .ec-season-strip {
+  background: linear-gradient(135deg, #241C33 0%, #2D1E2E 100%);
+  border-color: #45365E;
+}
+.ec-season-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ec-season-pill {
+  border: 1px solid #DFD2F2;
+  background: #FFFFFF;
+  color: #3A256B;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ec-season-pill:hover {
+  border-color: #6F4CE0;
+  background: #F4EEFF;
+}
+body.dark .ec-season-pill {
+  background: #1B1525;
+  border-color: #4A3A63;
+  color: #EAE2FA;
+}

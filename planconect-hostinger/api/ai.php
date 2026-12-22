@@ -1,6 +1,33 @@
 <?php
 require_once __DIR__ . '/db.php';
 
+date_default_timezone_set('America/Guayaquil');
+
+function pc_ecuador_seasonal_context(int $monthNum, string $extraSeason = ''): string {
+  $map = [
+    1  => 'Enero en Ecuador: Año Nuevo, metas de autocuidado, regreso de playa y renovaciones de imagen post-fiestas.',
+    2  => 'Febrero en Ecuador: Carnaval (feriado playero/sol, protección y looks resistentes al agua/calor) y San Valentín (14 feb: citas en pareja, gift cards y promos para amigas).',
+    3  => 'Marzo en Ecuador: Día de la Mujer (8M: homenaje, combos especiales y empoderamiento) y fin de vacaciones / regreso a clases en la Costa.',
+    4  => 'Abril en Ecuador: Semana Santa y feriados de descanso familiar; escapadas y autocuidado.',
+    5  => 'Mayo en Ecuador: Día de la Madre (segundo domingo: pico comercial #1 en regalos, gift cards, paquetes mamá e hija y reservas anticipadas) + temporada de eventos sociales.',
+    6  => 'Junio en Ecuador: Día del Padre (tercer domingo: barbería, cuidado masculino y regalos) + temporada de graduaciones en la Sierra.',
+    7  => 'Julio en Ecuador: Fiestas de Guayaquil (25 jul: eventos sociales y celebraciones julianas) + vacaciones escolares.',
+    8  => 'Agosto en Ecuador: Primer Grito de Independencia (10 ago: feriado turístico) + Mes de las Artes y regreso a clases en la Sierra.',
+    9  => 'Septiembre en Ecuador: Día del Amor y la Amistad + graduaciones en la Costa y renovación de temporada.',
+    10 => 'Octubre en Ecuador: Fiestas de Independencia de Guayaquil (9 oct) y Halloween (31 oct: looks creativos, maquillaje temático y nails de temporada).',
+    11 => 'Noviembre en Ecuador: Día de los Difuntos e Independencia de Cuenca (2-3 nov: feriado largo) + Black Friday y Cyber Days Ecuador (ofertas estratégicas y separación anticipada).',
+    12 => 'Diciembre en Ecuador: Navidad (cenas de empresa, regalos, gift cards) y Fin de Año / Año Viejo (citas de última semana, looks festivos de gala y agenda llena).'
+  ];
+  $cur = $map[$monthNum] ?? $map[(int)date('n')];
+  $nextM = $monthNum === 12 ? 1 : ($monthNum + 1);
+  $next = $map[$nextM] ?? '';
+  $out = "Contexto comercial de temporada en Ecuador -> Mes activo: {$cur} | Próximo mes: {$next}";
+  if ($extraSeason !== '') {
+    $out .= " | Enfoque estacional prioritario: {$extraSeason}";
+  }
+  return $out;
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method !== 'POST') {
   pc_json(['ok' => false, 'error' => 'Método no permitido'], 405);
@@ -58,14 +85,26 @@ $adminInstrBlock = $systemInstructions !== ''
   ? "Directriz general del administrador de PlanConect: {$systemInstructions}\n"
   : "";
 
+$monthNum = (int)($body['monthNum'] ?? date('n'));
+$seasonHint = trim((string)($body['seasonHint'] ?? ''));
+$trendHint = trim((string)($body['trendHint'] ?? ''));
+$ecuadorContext = pc_ecuador_seasonal_context($monthNum, $seasonHint);
+$marketTrendsContext = "Tendencias vigentes del mercado y algoritmos sociales (2026): "
+  . "Instagram prioriza Reels breves de 12-20 s con gancho visual en los primeros 2 s y carruseles guardables (tips/antes-después); "
+  . "TikTok premia contenido auténtico tipo POV, ASMR de textura/proceso, storytelling cercano y audios en tendencia; "
+  . "el mercado de belleza y emprendimientos locales valora transparencia, higiene, resultados sin filtro, ahorro de tiempo y reservas directas por WhatsApp."
+  . ($trendHint !== '' ? " Tendencia sugerida: {$trendHint}." : "");
+
 if ($mode === 'business_plan') {
-  $prompt = "Eres un estratega de marketing digital para emprendimientos en Latinoamérica.\n"
+  $prompt = "Eres un estratega de marketing digital para emprendimientos en Ecuador y Latinoamérica.\n"
     . $adminInstrBlock
+    . $ecuadorContext . "\n"
+    . $marketTrendsContext . "\n"
     . "Crea un plan estratégico y contenido 100% adaptado a este negocio específico:\n"
     . "Nombre: {$bizName} | Rubro/Giro: {$bizType} | Servicios/Productos: {$services}"
     . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
     . "Público objetivo: {$audience} | Tono: {$tones} | Redes: {$networks} | Formatos: {$formats} | Canal de contacto/reservas: {$channel} | Meta mensual: {$goal}.\n"
-    . "IMPORTANTE: Adapta cada línea temática, diagnóstico y publicación al giro real \"{$bizType}\" y a sus servicios \"{$services}\" (no uses ejemplos de belleza si el rubro es otro).\n"
+    . "IMPORTANTE: Adapta cada línea temática, diagnóstico y publicación al giro real \"{$bizType}\" y a sus servicios \"{$services}\" (no uses ejemplos de belleza si el rubro es otro), e incluye al menos 2 ideas conectadas con las festividades/temporadas de Ecuador y las tendencias actuales de redes sociales.\n"
     . "Responde ÚNICAMENTE un JSON válido sin markdown con esta estructura exacta:\n"
     . "{\n"
     . "  \"description\": \"descripción corta y atractiva del negocio (1-2 frases)\",\n"
@@ -83,8 +122,8 @@ if ($mode === 'business_plan') {
     . "  \"lines\": [\n"
     . "    {\"title\": \"<título creativo específico para prueba social del rubro>\", \"pilar\": \"Prueba social\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
     . "    {\"title\": \"<título creativo específico educativo del rubro>\", \"pilar\": \"Educativo\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
-    . "    {\"title\": \"<título creativo específico comercial del rubro>\", \"pilar\": \"Comercial\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
-    . "    {\"title\": \"<título creativo específico cercano o detrás de cámaras>\", \"pilar\": \"Entretenimiento\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]}\n"
+    . "    {\"title\": \"<título creativo específico comercial o de temporada en Ecuador>\", \"pilar\": \"Comercial\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]},\n"
+    . "    {\"title\": \"<título creativo específico con tendencia actual de TikTok/Reels>\", \"pilar\": \"Entretenimiento\", \"example\": \"Ejemplo concreto\", \"ideas\": [\"idea 1\", \"idea 2\", \"idea 3\", \"idea 4\"]}\n"
     . "  ],\n"
     . "  \"posts\": [\n"
     . "    {\"idea\": \"tema específico\", \"titulo\": \"gancho corto max 12 palabras\", \"copy\": \"caption atractivo de 2 líneas en español\", \"cta\": \"llamado a la acción hacia {$channel}\", \"guion\": [\"Escena 1 (0-3 s): ...\", \"Escena 2 (3-12 s): ...\", \"Escena 3 (12-18 s): ...\"], \"hashtags\": \"#tag1 #tag2 #tag3 #tag4\"}\n"
@@ -98,11 +137,14 @@ if ($mode === 'business_plan') {
   $format = trim((string)($post['format'] ?? 'Reel'));
   $objective = trim((string)($post['objective'] ?? 'Mostrar resultados reales'));
 
-  $prompt = "Eres un estratega de marketing digital para emprendimientos.\n"
+  $prompt = "Eres un estratega de marketing digital para emprendimientos en Ecuador.\n"
     . $adminInstrBlock
+    . $ecuadorContext . "\n"
+    . $marketTrendsContext . "\n"
     . "Negocio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
     . "Tono: {$tones} | Canal de reserva: {$channel} | Meta: {$goal}\n"
     . "Publicación: Tema=\"{$topic}\", Red={$network}, Formato={$format}, Objetivo=\"{$objective}\", Campo solicitado=\"{$field}\".\n"
+    . "Alinea el formato y el gancho a las tendencias vigentes en {$network} y, si aplica al tema, aprovecha la temporada comercial en Ecuador.\n"
     . "Responde ÚNICAMENTE un JSON válido sin markdown con las claves exactas:\n"
     . "{\"idea\":\"...\",\"titulo\":\"gancho corto max 12 palabras\",\"copy\":\"caption atractivo de 2-3 líneas en español\",\"cta\":\"llamado a la acción hacia {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-15 s): ...\",\"Escena 3 (15-20 s): ...\"],\"hashtags\":\"4 hashtags relevantes sin comas\"}";
   $maxTokens = 1600;

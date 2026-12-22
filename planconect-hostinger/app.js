@@ -15,7 +15,7 @@
     estrategia: { title: "Estrategia", auth: true },
     lineas: { title: "Líneas temáticas", auth: true },
     calendario: { title: "Calendario editorial", auth: true },
-    generador: { title: "Generador de contenido", auth: true },
+    generador: { title: "Crear publicación", auth: true },
     seguimiento: { title: "Seguimiento", auth: true },
     historial: { title: "Historial de planes", auth: true },
     planes: { title: "Mi Plan", auth: true },
@@ -60,7 +60,7 @@
     {
       cat: "Salón",
       niche: "Salón de belleza",
-      img: "assets/salon.jpg",
+      img: "assets/salon-balayage.jpg",
       network: "Instagram",
       format: "Reel",
       title: "Transformación de balayage en 12 s",
@@ -68,8 +68,8 @@
     },
     {
       cat: "Uñas",
-      niche: "Uñas y manicure",
-      img: "assets/nails.jpg",
+      niche: "Uñas acrílicas",
+      img: "assets/nails-softgel.jpg",
       network: "TikTok",
       format: "Carrusel",
       title: "3 diseños minimalistas en tendencia",
@@ -78,7 +78,7 @@
     {
       cat: "Pestañas",
       niche: "Pestañas y cejas",
-      img: "assets/lashes.jpg",
+      img: "assets/lashes-brows.jpg",
       network: "Instagram",
       format: "Historia",
       title: "Cuidados clave las primeras 24 horas",
@@ -86,12 +86,30 @@
     },
     {
       cat: "Skincare",
-      niche: "Maquillaje y Skincare",
-      img: "assets/skincare.jpg",
+      niche: "Skincare y faciales",
+      img: "assets/skincare-facial.jpg",
       network: "TikTok",
       format: "Reel",
       title: "Rutina glowy de 3 pasos en casa",
       caption: "Educa rápido con productos reales e invita a tu diagnóstico facial."
+    },
+    {
+      cat: "Maquillaje",
+      niche: "Maquillaje",
+      img: "assets/makeup-bridal.jpg",
+      network: "Instagram",
+      format: "Reel",
+      title: "Piel luminosa para graduaciones y eventos",
+      caption: "Transición natural → glam de larga duración con agenda abierta."
+    },
+    {
+      cat: "Temporada EC",
+      niche: "Salón de belleza",
+      img: "assets/seasonal-promo.jpg",
+      network: "Instagram",
+      format: "Historia",
+      title: "Gift cards y combos de temporada en Ecuador",
+      caption: "Impulsa reservas para Navidad, Fin de Año o Día de las Madres."
     }
   ];
 
@@ -106,11 +124,11 @@
         pillColor: "#3A256B",
         price: `$${getPlanPrice("Gratis")}`,
         period: "para siempre",
-        sub: "Prueba la plataforma sin costo",
+        sub: "Prueba la plataforma sin riesgo",
         rec: false,
         btnText: "Empezar Free",
         icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F4CE0" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>`,
-        features: ["Perfil de marca y logo", "1 plan mensual", "8 ideas listas", "4 copys con IA", "1 red social"]
+        features: ["12,000 tokens IA / mes", "1 plan y calendario mensual", "8 ideas · 4 copys IA", "Pruebas limitadas de creación", "1 red social"]
       },
       {
         id: "Básico",
@@ -120,11 +138,11 @@
         pillColor: "#2A356B",
         price: `$${getPlanPrice("Básico")}`,
         period: "/ mes",
-        sub: "Ordena tus publicaciones",
+        sub: "Ordena tus publicaciones cada mes",
         rec: false,
         btnText: "Elegir Básico",
         icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B55B5" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>`,
-        features: ["Todo lo de Free", "20 ideas mensuales", "12 copys + 4 guiones", "Hasta 2 redes sociales", "Exportación PDF"]
+        features: ["45,000 tokens IA / mes", "20 ideas · 12 copys · 4 guiones", "Hasta 2 redes sociales", "Mejores horarios de publicación", "Exportación PDF"]
       },
       {
         id: "Pro",
@@ -138,21 +156,21 @@
         rec: true,
         btnText: "Elegir Emprendedor",
         icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F4CE0" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>`,
-        features: ["40 ideas + 20 copys IA", "8 guiones para Reels", "Hasta 3 redes sociales", "Pilares y competencia", "Exportar PDF y Excel"]
+        features: ["120,000 tokens IA / mes", "40 ideas · 20 copys · 8 guiones", "Hasta 3 redes sociales", "Pilares, competencia y tendencias", "Exportar PDF y Excel"]
       },
       {
         id: "Premium",
         title: "Premium",
-        badge: "Estudio pro",
+        badge: "Automatizado",
         pillBg: "#F6DCEB",
         pillColor: "#6B274C",
         price: `$${getPlanPrice("Premium")}`,
         period: "/ mes",
-        sub: "Estrategia y métricas al máximo",
+        sub: "Publicación directa y WhatsApp automático",
         rec: false,
         btnText: "Elegir Premium",
         icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9C366B" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>`,
-        features: ["80 ideas + 40 copys IA", "16 guiones para Reels", "Hasta 5 redes sociales", "Campañas y seguimiento", "Historial completo"]
+        features: ["300,000 tokens IA / mes", "80 ideas · 40 copys · 16 guiones", "Subida de imagen + publicar en Instagram", "Recordatorios automáticos WhatsApp", "Hasta 5 redes y analíticas"]
       }
     ];
     const customPlans = Object.entries(cfgMap)
@@ -202,7 +220,7 @@
     { id: "mi-negocio", label: "Editar perfil" },
     { id: "estrategia", label: "Mi Estrategia" },
     { id: "calendario", label: "Calendario Editorial" },
-    { id: "generador", label: "Copilot de Guiones" },
+    { id: "generador", label: "Crear publicación" },
     { id: "herramientas", label: "Herramientas de Negocio" },
     { id: "planes", label: "Mi Plan" }
   ];
@@ -218,12 +236,12 @@
     "Otro emprendimiento"
   ];
   const PLAN_LIMITS = {
-    "": { ideas: 8, copys: 4, scripts: 2 },
-    "Sin plan": { ideas: 8, copys: 4, scripts: 2 },
-    Gratis: { ideas: 8, copys: 4, scripts: 2 },
-    "Básico": { ideas: 20, copys: 12, scripts: 4 },
-    Pro: { ideas: 40, copys: 20, scripts: 8 },
-    Premium: { ideas: 80, copys: 40, scripts: 16 }
+    "": { ideas: 8, copys: 4, scripts: 2, tokens: 12000, networks: 1 },
+    "Sin plan": { ideas: 8, copys: 4, scripts: 2, tokens: 12000, networks: 1 },
+    Gratis: { ideas: 8, copys: 4, scripts: 2, tokens: 12000, networks: 1 },
+    "Básico": { ideas: 20, copys: 12, scripts: 4, tokens: 45000, networks: 2 },
+    Pro: { ideas: 40, copys: 20, scripts: 8, tokens: 120000, networks: 3 },
+    Premium: { ideas: 80, copys: 40, scripts: 16, tokens: 300000, networks: 5 }
   };
   const PRICE_TIERS = ["Low-cost", "Medio", "Premium"];
   const SOCIAL_NETWORKS = ["Instagram", "TikTok", "Facebook", "WhatsApp Business"];
@@ -583,11 +601,116 @@
     };
   }
 
+  const ECUADOR_SEASONAL_EVENTS = [
+    { id: "ec-ene", month: 1, name: "Año Nuevo y Renovación", dates: "Enero", badge: "Temporada Ecuador", format: "Reel", network: "Instagram", img: "assets/salon-keratin.jpg", angle: "Rituales de recuperación, cambios de look de inicio de año y paquetes mensuales", hook: "Empieza el año renovando tu imagen en {BIZ}", hashtags: "#AñoNuevoEcuador #RenuevaTuLook #BellezaEcuador" },
+    { id: "ec-carnaval", month: 2, name: "Carnaval y San Valentín", dates: "Febrero", badge: "Feriado Carnaval · EC", format: "Reel", network: "TikTok", img: "assets/seasonal-carnival.jpg", angle: "Looks resistentes al sol, piscina y playa, protección capilar/SPF y promos 2x1 de pareja o amigas", hook: "Prepárate para el feriado de Carnaval sin dañar tu {SVC}", hashtags: "#CarnavalEcuador #SanValentinEcuador #FeriadoEcuador" },
+    { id: "ec-mujer", month: 3, name: "Día de la Mujer (8M) y Clases Costa", dates: "Marzo", badge: "8M · Ecuador", format: "Carrusel", network: "Instagram", img: "assets/nails-softgel.jpg", angle: "Combos de autocuidado por el Día de la Mujer y looks rápidos antes de volver a clases/oficina", hook: "Regálate un momento para ti este 8M en {BIZ}", hashtags: "#DiaDeLaMujerEcuador #AutocuidadoEC #8MEcuador" },
+    { id: "ec-abril", month: 4, name: "Semana Santa y Feriado de Abril", dates: "Abril", badge: "Feriado Ecuador", format: "Historia", network: "Instagram", img: "assets/spa-massage.jpg", angle: "Descanso, mantenimiento rápido de larga duración antes de viajar en el feriado", hook: "Agenda tu cita antes del feriado y luce impecable", hashtags: "#FeriadoEcuador #SemanaSantaEC #CitasDisponibles" },
+    { id: "ec-madres", month: 5, name: "Día de las Madres (Ecuador)", dates: "Mayo", badge: "Pico Comercial · EC", format: "Reel", network: "Instagram", img: "assets/seasonal-promo.jpg", angle: "Gift cards, combos Mamá e Hija y cupos limitados para el segundo domingo de mayo", hook: "El regalo que toda mamá disfruta de verdad está en {BIZ}", hashtags: "#DiaDeLasMadresEcuador #RegaloParaMamaEC #GiftCardEC" },
+    { id: "ec-grad-padre", month: 6, name: "Día del Padre y Graduaciones Sierra", dates: "Junio", badge: "Temporada Eventos · EC", format: "Reel", network: "TikTok", img: "assets/makeup-bridal.jpg", angle: "Agenda de graduaciones en la Sierra y paquetes de regalo / fade & barba para papá", hook: "Agenda abierta para graduaciones y Día del Padre en {BIZ}", hashtags: "#GraduacionesEcuador #DiaDelPadreEC #EventosEcuador" },
+    { id: "ec-julio", month: 7, name: "Fiestas de Guayaquil (25 Jul)", dates: "Julio", badge: "Fiestas Julianas · EC", format: "Reel", network: "Instagram", img: "assets/salon-balayage.jpg", angle: "Looks elegantes para eventos julianos, cenas y paseos de temporada", hook: "Luce espectacular en las Fiestas Julianas con {BIZ}", hashtags: "#FiestasDeGuayaquil #GuayaquilBelleza #JulioEC" },
+    { id: "ec-agosto", month: 8, name: "10 de Agosto y Regreso a Clases Sierra", dates: "Agosto", badge: "Feriado 10 Ago · EC", format: "Carrusel", network: "Instagram", img: "assets/skincare-facial.jpg", angle: "Feriado del Primer Grito y rutinas prácticas de cuidado diario para regreso a clases", hook: "Rutina de 10 minutos para verte impecable todo agosto", hashtags: "#10DeAgostoEC #RegresoAClasesEC #BellezaPractica" },
+    { id: "ec-grad-costa", month: 9, name: "Amor, Amistad y Graduaciones", dates: "Septiembre", badge: "Temporada Social · EC", format: "Reel", network: "Instagram", img: "assets/lashes-brows.jpg", angle: "Promos entre amigas y preparación para ceremonias, fotos y eventos sociales", hook: "Ven con tu mejor amiga y aprovechen el dúo de septiembre", hashtags: "#AmoryAmistadEC #GraduacionesEC #BellezaEcuador" },
+    { id: "ec-oct", month: 10, name: "9 de Octubre y Halloween", dates: "Octubre", badge: "Fiestas Oct & Halloween", format: "Reel", network: "TikTok", img: "assets/makeup-brush.jpg", angle: "Fiestas de Independencia de Guayaquil y diseños creativos / glam temático de Halloween", hook: "Tendencias creativas de octubre en {BIZ} (solo cupos limitados)", hashtags: "#OctubreEnEcuador #HalloweenEcuador #NailArtEC" },
+    { id: "ec-nov", month: 11, name: "Cuenca, Difuntos y Black Friday", dates: "Noviembre", badge: "Black Friday · EC", format: "Carrusel", network: "Instagram", img: "assets/seasonal-promo.jpg", angle: "Feriado de noviembre y preventa exclusiva de Black Friday / Cyber Days con reserva anticipada", hook: "Preventa Black Friday en {BIZ}: separa tu cupo antes que se agote", hashtags: "#BlackFridayEcuador #FeriadoNoviembreEC #PromoEcuador" },
+    { id: "ec-navidad", month: 12, name: "Navidad y Fin de Año / Año Viejo", dates: "Diciembre", badge: "Navidad y Fin de Año · EC", format: "Reel", network: "Instagram", img: "assets/seasonal-promo.jpg", angle: "Agenda navideña, cenas de empresa, gift cards de regalo y looks de gala para Fin de Año en Ecuador", hook: "Navidad y Fin de Año con agenda llena: separa tu hora hoy en {BIZ}", hashtags: "#NavidadEcuador #FinDeAñoEcuador #CitasDiciembreEC" }
+  ];
+
+  function getMonthNumberFromLabel(label = "") {
+    const m = String(label).toLowerCase();
+    const names = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const idx = names.findIndex((n) => m.includes(n) || m.includes(n.slice(0, 3)));
+    return idx >= 0 ? idx + 1 : (new Date().getMonth() + 1);
+  }
+
+  function getEcuadorSeasonalForMonth(monthNum, biz) {
+    const m = Number(monthNum || (new Date().getMonth() + 1));
+    const bizName = biz?.name || "tu negocio";
+    const firstSvc = (biz?.services || "cuidado profesional").split(",")[0].trim();
+    const typeLower = (biz?.type || "").toLowerCase();
+    const matches = ECUADOR_SEASONAL_EVENTS.filter((ev) => ev.month === m);
+    const nextM = m === 12 ? 1 : m + 1;
+    const nextEv = ECUADOR_SEASONAL_EVENTS.find((ev) => ev.month === nextM);
+    const list = [...matches, ...(nextEv ? [nextEv] : [])];
+    return list.map((ev) => {
+      let customImg = ev.img;
+      if (typeLower.includes("barber") && ev.month !== 12 && ev.month !== 5 && ev.month !== 11) {
+        customImg = "assets/barber-fade.jpg";
+      } else if (typeLower.includes("otro")) {
+        customImg = ev.month === 2 ? "assets/seasonal-carnival.jpg" : ev.month === 12 || ev.month === 5 || ev.month === 11 ? "assets/seasonal-promo.jpg" : "assets/otro-emprendimiento.jpg";
+      }
+      return {
+        ...ev,
+        img: customImg,
+        hookResolved: ev.hook.replace(/\{BIZ\}/g, bizName).replace(/\{SVC\}/g, firstSvc.toLowerCase()),
+        ideaTitle: `${ev.name}: ${firstSvc}`
+      };
+    });
+  }
+
+  function getMarketSocialTrends(biz) {
+    const type = (biz?.type || "Salón de belleza").toLowerCase();
+    const bizName = biz?.name || "tu emprendimiento";
+    const firstSvc = (biz?.services || "servicio estrella").split(",")[0].trim();
+    const base = [
+      {
+        tag: "Tendencia Instagram · Reels 12 s",
+        network: "Instagram",
+        format: "Reel",
+        title: `"Lo que nadie te cuenta antes de hacerte ${firstSvc.toLowerCase()}"`,
+        action: `Gancho en los primeros 2 s resolviendo un mito real y cierre con resultado final en ${bizName}.`
+      },
+      {
+        tag: "Tendencia TikTok · ASMR / POV",
+        network: "TikTok",
+        format: "Reel",
+        title: `POV: llegas estresada y sales renovada con ${firstSvc.toLowerCase()}`,
+        action: "Planos cerrados de textura, audio limpio en tendencia y transición al acabado bajo luz natural."
+      },
+      {
+        tag: "Tendencia Mercado · Guardables",
+        network: "Instagram",
+        format: "Carrusel",
+        title: `3 señales de que necesitas ${firstSvc.toLowerCase()} esta semana`,
+        action: "Carrusel educativo de 4 láminas con tip práctico + llamado directo a reservar por WhatsApp."
+      }
+    ];
+    if (type.includes("barber")) {
+      base[0] = {
+        tag: "Tendencia Barbería · TikTok / Reels",
+        network: "TikTok",
+        format: "Reel",
+        title: "De corte crecido a fade limpio + reacción frente al espejo",
+        action: "0–3 s cabello inicial, 3–12 s detalle de navaja/máquina y giro final al espejo."
+      };
+    } else if (type.includes("uña")) {
+      base[0] = {
+        tag: "Tendencia Uñas · Encuesta viral",
+        network: "Instagram",
+        format: "Reel",
+        title: `"¿Cuál elegirías? 3 diseños tendencia en ${firstSvc.toLowerCase()}"`,
+        action: "Plano macro bajo luz natural mostrando sellado de cutícula y brillo soft gel."
+      };
+    }
+    return base;
+  }
+
   function getTrendAlertsForBusiness(biz) {
     const type = (biz?.type || "Salón de belleza").toLowerCase();
     const seedList = (state && state.adminData && Array.isArray(state.adminData.seedTrends))
       ? state.adminData.seedTrends.filter((t) => t.active !== false)
       : [];
+    const socialTrends = getMarketSocialTrends(biz);
+    const activeMonth = getMonthNumberFromLabel(getActivePlan?.()?.monthLabel || "");
+    const ecSeasonal = getEcuadorSeasonalForMonth(activeMonth, biz);
+    const seasonalCard = ecSeasonal[0] ? [{
+      tag: `Ecuador · ${ecSeasonal[0].dates}`,
+      title: ecSeasonal[0].hookResolved,
+      action: ecSeasonal[0].angle,
+      network: ecSeasonal[0].network,
+      format: ecSeasonal[0].format,
+      seasonName: ecSeasonal[0].name
+    }] : [];
     if (seedList.length) {
       const matched = seedList.filter((t) => {
         const n = (t.niche || "Todos").toLowerCase();
@@ -600,46 +723,21 @@
         if ((type.includes("salón") || type.includes("peluq") || type.includes("belleza")) && (n.includes("salón") || n.includes("estética") || n.includes("belleza"))) return true;
         return false;
       });
-      const rest = seedList.filter((t) => !matched.includes(t));
-      return [...matched, ...rest].slice(0, 4);
+      return [...seasonalCard, ...socialTrends.slice(0, 2), ...matched].slice(0, 4);
     }
-    const common = [
-      { tag: "Audio viral · 12 s", title: "Transición rápida de 'Antes → Después' al ritmo del beat", action: "Graba 2 s sin filtro + corte con luz natural al resultado final." },
-      { tag: "Formato ASMR", title: "Plano macro de textura, aplicación o brillo", action: "Graba de cerca sin música alta y añade subtítulos grandes." }
-    ];
-    if (type.includes("uña")) {
-      return [
-        { tag: "Tendencia Uñas", title: "\"¿Cuál elegirías para esta semana?\" (3 diseños en mano)", action: "Muestra 3 sets pastel y pide que voten en comentarios." },
-        ...common
-      ];
-    }
-    if (type.includes("barber")) {
-      return [
-        { tag: "Tendencia Barbería", title: "Transformación con fade + reacción frente al espejo", action: "0–3 s cabello largo, 3–12 s máquina en detalle, 12–18 s resultado." },
-        ...common
-      ];
-    }
-    if (type.includes("pestaña")) {
-      return [
-        { tag: "Tendencia Pestañas", title: "\"3 cosas que arruinan tu lifting en las primeras 24 h\"", action: "Lista rápida en pantalla mientras cepillas las pestañas." },
-        ...common
-      ];
-    }
-    return [
-      { tag: "Tendencia Estética", title: "\"No te hagas este servicio sin saber esto primero\"", action: "Gancho directo en los primeros 3 s resolviendo una duda real." },
-      ...common
-    ];
+    return [...seasonalCard, ...socialTrends].slice(0, 4);
   }
 
   function localHashtagPack(biz) {
-    const cleanCity = (biz?.location || "TuCiudad").replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "");
+    const cleanCity = (biz?.location || "Ecuador").replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "");
     const type = (biz?.type || "Belleza").toLowerCase();
-    const base = type.includes("uña") ? ["Uñas", "Manicure", "NailArt"]
+    const base = type.includes("uña") ? ["Uñas", "Manicure", "SoftGel"]
       : type.includes("barber") ? ["Barberia", "Fade", "CorteMasculino"]
       : type.includes("pestaña") || type.includes("ceja") ? ["Pestañas", "LiftingDePestañas", "CejasPerfectas"]
       : type.includes("skin") || type.includes("facial") ? ["Skincare", "LimpiezaFacial", "PielGlow"]
       : type.includes("maquill") ? ["MaquillajePro", "PielBlindada", "MaquillajeEventos"]
       : type.includes("spa") ? ["SpaBienestar", "MasajeRelajante", "Aromaterapia"]
+      : type.includes("otro") ? ["EmprendimientoEC", "Calidad", "NegocioLocal"]
       : ["Peluqueria", "CabelloSano", "SalonDeBelleza"];
     const cityTag = cleanCity || "Ecuador";
     return [
@@ -681,48 +779,69 @@
 
   function getBeautyImageForPost(post, biz, indexHint = null) {
     const bizType = (biz?.type || "").toLowerCase();
-    const text = `${post?.title || ""} ${post?.line || ""}`.toLowerCase();
+    const text = `${post?.title || ""} ${post?.line || ""} ${post?.seasonTag || ""} ${post?.content?.idea || ""}`.toLowerCase();
     const rawSeed = indexHint !== null && indexHint !== undefined
       ? Number(indexHint)
       : (Number(post?.day || 0) + (post?.title || "").length);
     const seed = Math.abs(Number.isFinite(rawSeed) ? rawSeed : 0);
 
+    if (text.includes("carnaval") || text.includes("playa") || text.includes("verano") || text.includes("feriado") || text.includes("sol")) {
+      return "assets/seasonal-carnival.jpg";
+    }
+    if (text.includes("navidad") || text.includes("fin de año") || text.includes("año viejo") || text.includes("madre") || text.includes("gift") || text.includes("regalo") || text.includes("black friday") || text.includes("preventa")) {
+      return "assets/seasonal-promo.jpg";
+    }
     if (bizType.includes("barber")) {
       const barberImgs = ["assets/barber.jpg", "assets/barber-fade.jpg", "assets/barber-beard.jpg"];
-      if (indexHint === null) {
-        if (text.includes("fade") || text.includes("corte") || text.includes("degrad") || text.includes("antes")) return "assets/barber-fade.jpg";
-        if (text.includes("barba") || text.includes("ritual") || text.includes("cuidado") || text.includes("testimonio")) return "assets/barber-beard.jpg";
-      }
+      if (text.includes("fade") || text.includes("corte") || text.includes("degrad") || text.includes("antes")) return "assets/barber-fade.jpg";
+      if (text.includes("barba") || text.includes("ritual") || text.includes("cuidado") || text.includes("padre")) return "assets/barber-beard.jpg";
       return barberImgs[seed % barberImgs.length];
     }
     if (bizType.includes("maquill")) {
-      const mkImgs = ["assets/makeup.jpg", "assets/skincare.jpg", "assets/lashes.jpg"];
-      return indexHint !== null ? mkImgs[seed % mkImgs.length] : "assets/makeup.jpg";
+      const mkImgs = ["assets/makeup.jpg", "assets/makeup-bridal.jpg", "assets/makeup-brush.jpg", "assets/lashes-brows.jpg"];
+      if (text.includes("novia") || text.includes("graduaci") || text.includes("fiesta") || text.includes("evento") || text.includes("glam")) return "assets/makeup-bridal.jpg";
+      if (text.includes("brocha") || text.includes("producto") || text.includes("labial") || text.includes("base") || text.includes("kit")) return "assets/makeup-brush.jpg";
+      return mkImgs[seed % mkImgs.length];
     }
     if (bizType.includes("spa")) {
-      const spaImgs = ["assets/spa.jpg", "assets/skincare.jpg", "assets/nails.jpg"];
-      return indexHint !== null ? spaImgs[seed % spaImgs.length] : "assets/spa.jpg";
+      const spaImgs = ["assets/spa.jpg", "assets/spa-massage.jpg", "assets/skincare-facial.jpg", "assets/nails-pedicure.jpg"];
+      if (text.includes("masaje") || text.includes("piedra") || text.includes("aroma") || text.includes("relaj") || text.includes("vela")) return "assets/spa-massage.jpg";
+      if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
+      return spaImgs[seed % spaImgs.length];
     }
     if (bizType.includes("uña") || bizType.includes("manic")) {
-      const nailImgs = ["assets/nails.jpg", "assets/spa.jpg", "assets/skincare.jpg"];
-      return indexHint !== null ? nailImgs[seed % nailImgs.length] : "assets/nails.jpg";
+      const nailImgs = ["assets/nails.jpg", "assets/nails-softgel.jpg", "assets/nails-pedicure.jpg", "assets/seasonal-promo.jpg"];
+      if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
+      if (text.includes("soft gel") || text.includes("pastel") || text.includes("diseño") || text.includes("set")) return "assets/nails-softgel.jpg";
+      return nailImgs[seed % nailImgs.length];
     }
     if (bizType.includes("pestaña") || bizType.includes("ceja") || bizType.includes("lash")) {
-      const lashImgs = ["assets/lashes.jpg", "assets/makeup.jpg", "assets/skincare.jpg"];
-      return indexHint !== null ? lashImgs[seed % lashImgs.length] : "assets/lashes.jpg";
+      const lashImgs = ["assets/lashes.jpg", "assets/lashes-brows.jpg", "assets/makeup-bridal.jpg", "assets/skincare-facial.jpg"];
+      if (text.includes("ceja") || text.includes("laminado") || text.includes("diseño")) return "assets/lashes-brows.jpg";
+      return lashImgs[seed % lashImgs.length];
     }
     if (bizType.includes("skin") || bizType.includes("facial")) {
-      const skinImgs = ["assets/skincare.jpg", "assets/spa.jpg", "assets/makeup.jpg"];
-      return indexHint !== null ? skinImgs[seed % skinImgs.length] : "assets/skincare.jpg";
+      const skinImgs = ["assets/skincare.jpg", "assets/skincare-facial.jpg", "assets/spa-massage.jpg", "assets/seasonal-promo.jpg"];
+      if (text.includes("facial") || text.includes("serum") || text.includes("limpieza") || text.includes("cabina") || text.includes("poros")) return "assets/skincare-facial.jpg";
+      return skinImgs[seed % skinImgs.length];
     }
-    if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails.jpg";
-    if (text.includes("pestaña") || text.includes("ceja") || text.includes("lifting")) return "assets/lashes.jpg";
-    if (text.includes("skin") || text.includes("facial") || text.includes("cuidado") || text.includes("hidrat") || text.includes("lavar")) return "assets/skincare.jpg";
-    if (text.includes("maquill")) return "assets/makeup.jpg";
-    if (text.includes("spa") || text.includes("masaje")) return "assets/spa.jpg";
-    const salonImgs = ["assets/salon.jpg", "assets/skincare.jpg", "assets/lashes.jpg", "assets/nails.jpg"];
+    if (bizType.includes("otro")) {
+      const otroImgs = ["assets/otro-emprendimiento.jpg", "assets/seasonal-promo.jpg", "assets/seasonal-carnival.jpg", "assets/salon.jpg"];
+      return otroImgs[seed % otroImgs.length];
+    }
+    if (text.includes("balayage") || text.includes("color") || text.includes("mecha") || text.includes("tinte")) return "assets/salon-balayage.jpg";
+    if (text.includes("keratina") || text.includes("alisad") || text.includes("botox") || text.includes("brillo") || text.includes("hidrat")) return "assets/salon-keratin.jpg";
+    if (text.includes("pedicure") || text.includes("pies")) return "assets/nails-pedicure.jpg";
+    if (text.includes("uña") || text.includes("manic") || text.includes("acrílic")) return "assets/nails-softgel.jpg";
+    if (text.includes("ceja") || text.includes("laminado")) return "assets/lashes-brows.jpg";
+    if (text.includes("pestaña") || text.includes("lifting")) return "assets/lashes.jpg";
+    if (text.includes("skin") || text.includes("facial") || text.includes("limpieza")) return "assets/skincare-facial.jpg";
+    if (text.includes("maquill") || text.includes("graduaci")) return "assets/makeup-bridal.jpg";
+    if (text.includes("spa") || text.includes("masaje")) return "assets/spa-massage.jpg";
+    const salonImgs = ["assets/salon.jpg", "assets/salon-balayage.jpg", "assets/salon-keratin.jpg", "assets/seasonal-promo.jpg", "assets/skincare-facial.jpg", "assets/nails-softgel.jpg"];
     return salonImgs[seed % salonImgs.length];
   }
+  const getPostImage = getBeautyImageForPost;
 
   function getPostWorkflowStatus(post) {
     const st = (post?.status || "Pendiente").toLowerCase();
@@ -777,22 +896,26 @@
 
   function ensureUsageState() {
     if (!state.usage || typeof state.usage !== "object") {
-      state.usage = { month: "2026-12", ideas: 0, copys: 0, scripts: 0 };
+      state.usage = { month: "2026-12", ideas: 0, copys: 0, scripts: 0, tokens: 0 };
     }
+    if (state.usage.tokens === undefined) state.usage.tokens = 0;
     return state.usage;
   }
 
   function getActivePlanLimits() {
     const planKey = state.subscription || "Gratis";
+    const def = PLAN_LIMITS[planKey] || PLAN_LIMITS.Gratis;
     const over = state?.adminData?.plansConfig?.[planKey];
-    if (over && (over.ideas !== undefined || over.copys !== undefined || over.scripts !== undefined)) {
+    if (over && (over.ideas !== undefined || over.copys !== undefined || over.scripts !== undefined || over.tokens !== undefined)) {
       return {
-        ideas: Number(over.ideas ?? 8),
-        copys: Number(over.copys ?? 4),
-        scripts: Number(over.scripts ?? 2)
+        ideas: Number(over.ideas ?? def.ideas ?? 8),
+        copys: Number(over.copys ?? def.copys ?? 4),
+        scripts: Number(over.scripts ?? def.scripts ?? 2),
+        tokens: Number(over.tokens ?? def.tokens ?? 12000),
+        networks: Number(over.networks ?? def.networks ?? 1)
       };
     }
-    return PLAN_LIMITS[planKey] || PLAN_LIMITS.Gratis;
+    return def;
   }
 
   function recordAdminActivity(action, detail = "") {
@@ -830,6 +953,10 @@
   function consumePlanQuota(field) {
     const u = ensureUsageState();
     const lim = getActivePlanLimits();
+    if ((u.tokens || 0) >= (lim.tokens || 12000)) {
+      showToast(`Alcanzaste los ${(lim.tokens || 12000).toLocaleString("es-EC")} tokens IA mensuales de tu plan. Mejora tu plan en Mi Plan.`);
+      return false;
+    }
     if (field === "idea" || field === "titulo" || field === "all") {
       if (u.ideas >= lim.ideas) {
         showToast(`Alcanzaste el límite de ${lim.ideas} ideas de tu plan. Mejora tu plan en Mi Plan.`);
@@ -864,6 +991,10 @@
     const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
     let usedLiveAi = false;
     let provider = "Asistente local";
+    const activePlan = getActivePlan();
+    const activeMonth = getMonthNumberFromLabel(activePlan?.monthLabel || "");
+    const ecSeason = getEcuadorSeasonalForMonth(activeMonth, state.business)[0];
+    const mktTrend = getMarketSocialTrends(state.business).find((t) => t.network === post.network) || getMarketSocialTrends(state.business)[0];
 
     if (isPhpBackendHost()) {
       try {
@@ -874,6 +1005,9 @@
             mode: "post",
             field,
             email: state.session.email || "",
+            monthNum: activeMonth,
+            seasonHint: post.seasonTag || ecSeason?.name || "",
+            trendHint: mktTrend?.title || "",
             business: state.business,
             post: { title: post.title, format: post.format, network: post.network, objective: post.objective, line: post.line }
           })
@@ -896,19 +1030,21 @@
             if ((field === "all" || field === "guion") && Array.isArray(c.guion) && c.guion.length) {
               post.content.guion = c.guion.map(String);
             }
-            const usedTok = Number(data.tokensUsed || 420);
+            const usedTok = Number(data.tokensUsed || 450);
+            const u = ensureUsageState();
+            u.tokens = (u.tokens || 0) + usedTok;
             if (mainAcc) {
               mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + usedTok;
               mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + (field === "all" || field === "guion" ? 1 : 0);
             }
           } else if (data && data.reason) {
-            logAiError(`Copilot (${field})`, data.reason);
+            logAiError(`Crear publicación (${field})`, data.reason);
           }
         } else {
-          logAiError(`Copilot (${field})`, `HTTP ${res.status}`);
+          logAiError(`Crear publicación (${field})`, `HTTP ${res.status}`);
         }
       } catch (err) {
-        logAiError(`Copilot (${field})`, err?.message || "Tiempo de espera agotado");
+        logAiError(`Crear publicación (${field})`, err?.message || "Tiempo de espera agotado");
       }
     }
 
@@ -918,8 +1054,11 @@
       } else {
         generateVariation(post, field);
       }
+      const fallbackTok = field === "all" ? 650 : 180;
+      const u = ensureUsageState();
+      u.tokens = (u.tokens || 0) + fallbackTok;
       if (mainAcc) {
-        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + (field === "all" ? 650 : 180);
+        mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + fallbackTok;
         if (field === "all" || field === "guion") mainAcc.scriptsCount = (mainAcc.scriptsCount || 0) + 1;
       }
     }
@@ -936,12 +1075,18 @@
   async function enrichBusinessWorkspaceWithAi({ overwriteDescription = false } = {}) {
     if (!isPhpBackendHost() || state.adminData?.aiControl?.killSwitch) return false;
     try {
+      const activeMonth = getMonthNumberFromLabel(getActivePlan()?.monthLabel || "");
+      const ecSeason = getEcuadorSeasonalForMonth(activeMonth, state.business)[0];
+      const mktTrend = getMarketSocialTrends(state.business)[0];
       const res = await fetch("api/ai.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "business_plan",
           email: state.session.email || "",
+          monthNum: activeMonth,
+          seasonHint: ecSeason?.name || "",
+          trendHint: mktTrend?.title || "",
           business: state.business
         })
       });
@@ -1780,10 +1925,10 @@
           trimestral: []
         },
         plansConfig: {
-          Gratis: { title: "Free", price: 0, ideas: 8, copys: 4, scripts: 2, active: true, sub: "Prueba la plataforma sin costo", features: ["Perfil de marca y logo", "1 plan mensual", "8 ideas listas", "4 copys con IA", "1 red social"] },
-          "Básico": { title: "Básico", price: 5, ideas: 20, copys: 12, scripts: 4, active: true, sub: "Ordena tus publicaciones", features: ["Todo lo de Free", "20 ideas mensuales", "12 copys + 4 guiones", "Hasta 2 redes sociales", "Exportación PDF"] },
-          Pro: { title: "Emprendedor", price: 10, ideas: 40, copys: 20, scripts: 8, active: true, sub: "El favorito para crecer cada mes", features: ["40 ideas + 20 copys IA", "8 guiones para Reels", "Hasta 3 redes sociales", "Pilares y competencia", "Exportar PDF y Excel"] },
-          Premium: { title: "Premium", price: 20, ideas: 80, copys: 40, scripts: 16, active: true, sub: "Estrategia y métricas al máximo", features: ["80 ideas + 40 copys IA", "16 guiones para Reels", "Hasta 5 redes sociales", "Campañas y seguimiento", "Historial completo"] }
+          Gratis: { title: "Free", price: 0, ideas: 8, copys: 4, scripts: 2, tokens: 12000, networks: 1, active: true, sub: "Prueba la plataforma sin riesgo", features: ["12,000 tokens IA / mes", "1 plan y calendario mensual", "8 ideas · 4 copys IA", "Pruebas limitadas de creación", "1 red social"] },
+          "Básico": { title: "Básico", price: 5, ideas: 20, copys: 12, scripts: 4, tokens: 45000, networks: 2, active: true, sub: "Ordena tus publicaciones cada mes", features: ["45,000 tokens IA / mes", "20 ideas · 12 copys · 4 guiones", "Hasta 2 redes sociales", "Mejores horarios de publicación", "Exportación PDF"] },
+          Pro: { title: "Emprendedor", price: 10, ideas: 40, copys: 20, scripts: 8, tokens: 120000, networks: 3, active: true, sub: "El favorito para crecer cada mes", features: ["120,000 tokens IA / mes", "40 ideas · 20 copys · 8 guiones", "Hasta 3 redes sociales", "Pilares, competencia y tendencias", "Exportar PDF y Excel"] },
+          Premium: { title: "Premium", price: 20, ideas: 80, copys: 40, scripts: 16, tokens: 300000, networks: 5, active: true, sub: "Publicación directa y WhatsApp automático", features: ["300,000 tokens IA / mes", "80 ideas · 40 copys · 16 guiones", "Subida de imagen + publicar en Instagram", "Recordatorios automáticos WhatsApp", "Hasta 5 redes y analíticas"] }
         },
         categories: [
           { id: "cat-1", name: "Salón de belleza", group: "Belleza", specialty: "Colorimetría, balayage, cortes y tratamientos capilares", active: true },
@@ -1836,7 +1981,7 @@
       },
       activePlanId: "",
       plans: [],
-      usage: { month: "2026-12", ideas: 0, copys: 0, scripts: 0 }
+      usage: { month: "2026-12", ideas: 0, copys: 0, scripts: 0, tokens: 0 }
     };
   }
 
@@ -2065,6 +2210,18 @@
           ["plansConfig", "categories", "contentPillars", "seedTrends", "coupons", "supportTickets", "validationFeedback", "activityLogs", "aiErrorLogs", "platformInfo", "securityPolicy", "adminEmails"].forEach((k) => {
             if (data.settings.admin_config[k] !== undefined) {
               state.adminData[k] = data.settings.admin_config[k];
+            }
+          });
+        }
+        // Asegurar límites de tokens y beneficios establecidos en planes sincronizados desde BD
+        const defPlans = defaultState().adminData.plansConfig;
+        if (state.adminData.plansConfig && typeof state.adminData.plansConfig === "object") {
+          Object.keys(defPlans).forEach((pId) => {
+            const curP = state.adminData.plansConfig[pId];
+            if (!curP) {
+              state.adminData.plansConfig[pId] = defPlans[pId];
+            } else if (curP.tokens === undefined) {
+              state.adminData.plansConfig[pId] = { ...defPlans[pId], ...curP, tokens: defPlans[pId].tokens, networks: defPlans[pId].networks, sub: defPlans[pId].sub, features: defPlans[pId].features };
             }
           });
         }
@@ -2395,13 +2552,29 @@
       `Invitar a reservar por ${b.bookingChannel || "WhatsApp"} en cada publicación`,
       np.recommendations[1]?.what || "Alternar consejos en casa con testimonios reales"
     ];
-    state.assetsBank = np.lines.slice(0, 3).map((l, idx) => ({
+    const baseAssets = np.lines.slice(0, 4).map((l, idx) => ({
       id: `ast-${np.label.toLowerCase().replace(/[^a-z0-9]/g, "")}-${idx + 1}`,
       service: l.title,
       stage: l.pilar === "Prueba social" ? "Antes y Después" : l.pilar === "Educativo" ? "Proceso y tips" : "Promoción directa",
       title: l.example || l.ideas?.[0] || l.title,
-      img: getBeautyImageForPost({ title: l.title, line: l.title, day: idx + 1 }, b, idx)
+      img: getBeautyImageForPost({ title: `${l.example || ""} ${l.title}`, line: l.title, day: idx + 1 }, b, idx)
     }));
+    const svcAssets = (b.servicesCatalog || []).slice(0, 2).map((sv, idx) => ({
+      id: `ast-svc-${idx + 1}`,
+      service: sv.name,
+      stage: "Servicio estrella",
+      title: `${sv.name} (${sv.price})`,
+      img: getBeautyImageForPost({ title: sv.name, line: "Servicios", day: idx + 10 }, b, idx + 4)
+    }));
+    const ecEventsNow = getEcuadorSeasonalForMonth(getMonthNumberFromLabel(state.plans?.[0]?.monthLabel || ""), b);
+    const seasonalAsset = ecEventsNow[0] ? [{
+      id: `ast-ec-${ecEventsNow[0].id}`,
+      service: "Temporada Ecuador",
+      stage: ecEventsNow[0].dates,
+      title: ecEventsNow[0].name,
+      img: ecEventsNow[0].img
+    }] : [];
+    state.assetsBank = [...baseAssets, ...svcAssets, ...seasonalAsset];
     if (!state.plans || !state.plans.length) {
       const firstPlan = {
         id: "plan-dic-2026",
@@ -2447,18 +2620,33 @@
     const prevByDay = {};
     plan.posts.forEach((p) => { prevByDay[p.day] = p; });
 
+    const monthNum = getMonthNumberFromLabel(plan.monthLabel);
+    const ecSeasonal = getEcuadorSeasonalForMonth(monthNum, state.business);
+    const mktTrends = getMarketSocialTrends(state.business);
+
     const generated = daySlots
       .filter((d) => d <= plan.daysInMonth)
       .map((day, idx) => {
+        const isSeasonSlot = ecSeasonal.length && (idx === 1 || (daySlots.length > 5 && idx === daySlots.length - 2));
+        const isTrendSlot = !isSeasonSlot && mktTrends.length && (idx === 2 || (daySlots.length > 6 && idx === 4));
+        const seasonEv = isSeasonSlot ? ecSeasonal[(idx === 1 ? 0 : 1) % ecSeasonal.length] : null;
+        const trendEv = isTrendSlot ? mktTrends[idx % mktTrends.length] : null;
+
         const line = linesPool[idx % linesPool.length];
         const allowedFormats = line.formats.filter((f) => selectedFormats.includes(f));
-        const fmt = (allowedFormats[0] || line.formats[0] || selectedFormats[idx % selectedFormats.length] || "Reel");
-        const network = netPool[idx % netPool.length];
-        const ideaTitle = (line.ideas && line.ideas[idx % line.ideas.length]) || line.example || line.title;
+        const fmt = seasonEv ? seasonEv.format : trendEv ? trendEv.format : (allowedFormats[0] || line.formats[0] || selectedFormats[idx % selectedFormats.length] || "Reel");
+        const network = seasonEv ? (netPool.includes(seasonEv.network) ? seasonEv.network : netPool[0]) : trendEv ? (netPool.includes(trendEv.network) ? trendEv.network : netPool[0]) : netPool[idx % netPool.length];
+        const ideaTitle = seasonEv
+          ? seasonEv.ideaTitle
+          : trendEv
+            ? trendEv.title
+            : ((line.ideas && line.ideas[idx % line.ideas.length]) || line.example || line.title);
         const old = prevByDay[day];
         const weekday = getWeekdayName(plan, day);
         const scriptSample = np.scripts[idx % np.scripts.length] || np.scripts[0];
-        const cleanTags = [...np.hashtags.slice(0, 3), `#${(state.business.location || "TuCiudad").replace(/\s+/g, "")}`].join(" ");
+        const cleanTags = seasonEv
+          ? `${seasonEv.hashtags} #${(state.business.location || "Ecuador").replace(/\s+/g, "")}`
+          : [...np.hashtags.slice(0, 3), `#${(state.business.location || "Ecuador").replace(/\s+/g, "")}`].join(" ");
         return {
           id: old ? old.id : `p_${plan.id}_${day}`,
           day,
@@ -2466,22 +2654,34 @@
           title: ideaTitle.length > 44 ? ideaTitle.slice(0, 41) + "..." : ideaTitle,
           format: fmt,
           network,
-          line: line.title,
-          objective: line.pilar === "Comercial" ? "Aumentar reservas" : line.pilar === "Educativo" ? "Educar a la audiencia" : "Generar confianza",
+          line: seasonEv ? seasonEv.name : trendEv ? "Tendencia viral" : line.title,
+          seasonTag: seasonEv ? seasonEv.badge : "",
+          trendTag: trendEv ? trendEv.tag : "",
+          objective: seasonEv ? "Aprovechar temporada Ecuador" : trendEv ? "Alcance con tendencia actual" : (line.pilar === "Comercial" ? "Aumentar reservas" : line.pilar === "Educativo" ? "Educar a la audiencia" : "Generar confianza"),
           status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old ? old.status : "Programada"),
           isToday: day === plan.todayDay,
           metricsRegistered: old ? old.metricsRegistered : false,
           metrics: old ? old.metrics : { reach: "", interactions: "", views: "", newFollowers: "" },
           content: {
-            idea: ideaTitle,
-            titulo: np.hooks[idx % np.hooks.length] || `${line.title}: ${ideaTitle}`,
-            copy: `En ${state.business.name} (${np.label} en ${state.business.location}) te mostramos: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
-            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cita.`,
-            guion: [
-              scriptSample[0] || `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
-              scriptSample[1] || `Escena 2 (3–10 s): Proceso real de ${np.label.toLowerCase()} en ${state.business.name}`,
-              scriptSample[2] || `Escena 3 (10–15 s): Resultado final e invitación a reservar`
-            ],
+            idea: seasonEv ? `${seasonEv.name}: ${seasonEv.angle}` : trendEv ? `${trendEv.title} — ${trendEv.action}` : ideaTitle,
+            titulo: seasonEv ? seasonEv.hookResolved : trendEv ? trendEv.title : (np.hooks[idx % np.hooks.length] || `${line.title}: ${ideaTitle}`),
+            copy: seasonEv
+              ? `${seasonEv.hookResolved}. ${seasonEv.angle}. Reserva tu horario en ${state.business.name} por ${state.business.bookingChannel || "WhatsApp"}.`
+              : trendEv
+                ? `${trendEv.title} ✨ ${trendEv.action} Escríbenos por ${state.business.bookingChannel || "WhatsApp"}.`
+                : `En ${state.business.name} (${np.label} en ${state.business.location}) te mostramos: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
+            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y separa tu cita.`,
+            guion: seasonEv
+              ? [
+                  `Escena 1 (0–3 s): Gancho de temporada — "${seasonEv.hookResolved}"`,
+                  `Escena 2 (3–12 s): ${seasonEv.angle} mostrando tus resultados reales`,
+                  `Escena 3 (12–18 s): Invitación urgente a separar cupo por ${state.business.bookingChannel || "WhatsApp"}`
+                ]
+              : [
+                  scriptSample[0] || `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
+                  scriptSample[1] || `Escena 2 (3–10 s): Proceso real de ${np.label.toLowerCase()} en ${state.business.name}`,
+                  scriptSample[2] || `Escena 3 (10–15 s): Resultado final e invitación a reservar`
+                ],
             hashtags: cleanTags
           }
         };
@@ -2677,7 +2877,7 @@
                         <span class="on">Inicio</span>
                         <span>Editar perfil</span>
                         <span>Calendario</span>
-                        <span>Copilot</span>
+                        <span>Crear publicación</span>
                         <span>Almacén visual</span>
                         <span>Mi Plan</span>
                       </div>
@@ -3513,7 +3713,7 @@
           <div class="bt-next-card">
             <span class="bt-opp-tag" style="align-self:flex-start;margin:0;background:#FFFFFF;color:#8A2C64">✦ Tu próximo paso</span>
             <h3>${escapeHtml(todayOrNext ? todayOrNext.title : "Crear publicación de hoy")}</h3>
-            <p class="lead" style="font-size:13.5px;margin:0">Abre el Copilot estructurado para generar gancho, guion y copy optimizados para reservar citas.</p>
+            <p class="lead" style="font-size:13.5px;margin:0">Abre el estudio de publicaciones para generar gancho, guion y copy optimizados para reservar citas.</p>
             <div style="margin-top:4px">
               <button type="button" class="cta sm bt-btn-plum" id="btn-step-today">Crear publicación →</button>
             </div>
@@ -4093,32 +4293,49 @@
           <button type="button" class="cta sm" id="btn-cal-fix-streak" data-fix-post="${escapeHtml(streak[2].id)}">Cambiar día ${streak[2].day} a Educativo</button>
         </div>
       ` : ""}
-      <div class="filters">
-        ${["Todas", "Reel", "Carrusel", "Historia", "Foto"].map((f) => `
-          <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
-        `).join("")}
-      </div>
+        <div class="filters">
+          ${["Todas", "Reel", "Carrusel", "Historia", "Foto"].map((f) => `
+            <button class="f cal-filter ${filter === f ? "on" : ""}" type="button" data-cal-filter="${f}">${f}</button>
+          `).join("")}
+        </div>
+        ${(() => {
+          const ecList = ECUADOR_SEASONAL_EVENTS.filter((e) => [12, 2, 3, 5, 6, 9, 10, 11].includes(e.month));
+          const activeM = getMonthNumberFromLabel(plan.monthLabel);
+          return `
+            <div class="ec-season-strip">
+              <div>
+                <b style="font-size:13.5px;color:#3A256B">🇪🇨 Fechas clave en Ecuador y tendencias</b>
+                <span class="hint" style="display:block;font-size:12px">Agrega con 1 clic una idea de temporada o tendencia para tu negocio (${escapeHtml(plan.monthLabel)}):</span>
+              </div>
+              <div class="ec-season-pills">
+                ${ecList.map((ev) => `
+                  <button type="button" class="ec-season-pill ${ev.month === activeM ? "on" : ""}" style="${ev.month === activeM ? "background:#6F4CE0;color:#FFFFFF;border-color:#6F4CE0;" : ""}" data-cal-add-season="${ev.id}">+ ${escapeHtml(ev.name)}</button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        })()}
 
-      ${!showFullMonth ? `
-        <section class="bt-week-cal-grid">
-          ${weeklyFiltered.map((p, idx) => {
-            const wf = getPostWorkflowStatus(p);
-            const img = p.customImage || getBeautyImageForPost(p, state.business, idx);
-            const hr = p.scheduledTime || "19:00";
-            return `
-              <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
-                <div class="bt-post-cover">
-                  <img src="${img}" alt="${escapeHtml(p.title)}">
-                  <span class="bt-net-badge">${renderSocialIcon(p.network, 14)} ${escapeHtml(p.network)}</span>
-                  <span class="bt-status-pill ${wf.cls}">${escapeHtml(wf.label)}</span>
-                </div>
-                <div class="bt-post-body">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(hr)}</span>
-                    <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+        ${!showFullMonth ? `
+          <section class="bt-week-cal-grid">
+            ${weeklyFiltered.map((p, idx) => {
+              const wf = getPostWorkflowStatus(p);
+              const img = p.customImage || getBeautyImageForPost(p, state.business, idx);
+              const hr = p.scheduledTime || "19:00";
+              return `
+                <article class="bt-post-card" style="${p.day === selectedDay ? "border-color:#6F4CE0;" : ""}" data-cal-day="${p.day}">
+                  <div class="bt-post-cover">
+                    <img src="${img}" alt="${escapeHtml(p.title)}">
+                    <span class="bt-net-badge">${renderSocialIcon(p.network, 14)} ${escapeHtml(p.network)}</span>
+                    <span class="bt-status-pill ${wf.cls}">${escapeHtml(wf.label)}</span>
                   </div>
-                  <b>${escapeHtml(p.title)}</b>
-                  <span class="hint">${escapeHtml(p.line)}</span>
+                  <div class="bt-post-body">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                      <span class="hint" style="font-weight:700">${escapeHtml(getShortWeekday(p.weekday || getWeekdayName(plan, p.day)))} ${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(hr)}</span>
+                      <span class="chip ${formatChipClass(p.format)}">${escapeHtml(p.format)}</span>
+                    </div>
+                    <b>${escapeHtml(p.title)}</b>
+                    <span class="hint">${escapeHtml(p.seasonTag || p.trendTag || p.line)}</span>
                   <div class="acts" style="margin-top:6px">
                     <button type="button" class="cta ghost sm" data-cal-cycle-wf="${escapeHtml(p.id)}">Estado</button>
                     <button type="button" class="cta ghost sm" data-cal-ics="${escapeHtml(p.id)}" title="Agregar recordatorio a Google/Apple Calendar">📆</button>
@@ -4244,7 +4461,7 @@
       `
       : `
         <div class="card out sp">
-          <span class="lbl">Copilot Estético · Guion estructurado (0–20 seg)</span>
+          <span class="lbl">Guion estructurado (0–20 seg)</span>
           <div style="display:flex;flex-direction:column;gap:8px">
             ${(c.guion || []).map((sc, idx) => {
               const slot = idx === 0 ? "0–3 seg · Gancho visual" : idx === 1 ? "3–15 seg · Plano detalle" : "15–20 seg · CTA WhatsApp";
@@ -4276,7 +4493,7 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Copilot de Guiones · Listo para publicar</p>
+          <p class="eyebrow">Crear publicación · Listo para publicar</p>
           <h1>${escapeHtml(heading)}</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -4859,6 +5076,10 @@
             </div>
             <div class="plan-usage-grid">
               <div class="plan-usage-item">
+                <div class="row"><b style="font-size:13.5px">Tokens IA / mes</b><span><b>${(u.tokens || 0).toLocaleString("es-EC")}</b> / ${(lim.tokens || 12000).toLocaleString("es-EC")}</span></div>
+                <div class="pb"><i style="width:${Math.min(100, Math.round(((u.tokens || 0) / (lim.tokens || 12000)) * 100))}%"></i></div>
+              </div>
+              <div class="plan-usage-item">
                 <div class="row"><b style="font-size:13.5px">Ideas</b><span><b>${u.ideas}</b> / ${lim.ideas}</span></div>
                 <div class="pb"><i style="width:${Math.min(100, Math.round((u.ideas / lim.ideas) * 100))}%"></i></div>
               </div>
@@ -4908,12 +5129,14 @@
           <table class="tbl">
             <thead><tr><th>Incluye</th><th>Free ($${getPlanPrice("Gratis")})</th><th>Básico ($${getPlanPrice("Básico")})</th><th>Emprendedor ($${getPlanPrice("Pro")})</th><th>Premium ($${getPlanPrice("Premium")})</th></tr></thead>
             <tbody>
+              <tr><td><b>Tokens IA / mes</b></td><td>12,000</td><td>45,000</td><td>120,000</td><td>300,000</td></tr>
               <tr><td><b>Ideas al mes</b></td><td>8</td><td>20</td><td>40</td><td>80</td></tr>
               <tr><td><b>Copys con IA</b></td><td>4</td><td>12</td><td>20</td><td>40</td></tr>
-              <tr><td><b>Guiones Reels</b></td><td>—</td><td>4</td><td>8</td><td>16</td></tr>
-              <tr><td><b>Redes</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
+              <tr><td><b>Guiones Reels</b></td><td>2</td><td>4</td><td>8</td><td>16</td></tr>
+              <tr><td><b>Redes sociales</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
+              <tr><td><b>Publicar directo Instagram</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+              <tr><td><b>Recordatorios WhatsApp</b></td><td>—</td><td>—</td><td>—</td><td>Automático</td></tr>
               <tr><td><b>Exportar</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
-              <tr><td><b>Seguimiento</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
             </tbody>
           </table>
         </div>
@@ -5206,7 +5429,7 @@
           <div class="admin-toolbar">
             <div>
               <h3 style="margin:0">Editor de planes, funcionalidades y límites de uso</h3>
-              <p class="hint" style="margin:4px 0 0">Los cambios de precio, funcionalidades y límites se aplican directamente en <b>Mi Plan</b> y el <b>Copilot</b>, sin requerir pasarela de pagos en línea.</p>
+              <p class="hint" style="margin:4px 0 0">Los cambios de precio, funcionalidades y límites se aplican directamente en <b>Mi Plan</b> y <b>Crear publicación</b>.</p>
             </div>
             <button type="button" class="cta sm" id="btn-adm-new-plan">+ Crear nuevo plan</button>
           </div>
@@ -5510,13 +5733,15 @@
             </div>
             <div style="overflow-x:auto">
               <table class="tbl">
-                <thead><tr><th>Plan</th><th>Ideas</th><th>Copys</th><th>Guiones</th></tr></thead>
+                <thead><tr><th>Plan</th><th>Tokens</th><th>Ideas</th><th>Copys</th><th>Guiones</th></tr></thead>
                 <tbody>
                   ${Object.keys(plansMap).map((pId) => {
                     const p = plansMap[pId] || {};
+                    const defP = PLAN_LIMITS[pId] || PLAN_LIMITS.Gratis;
                     return `
                       <tr>
                         <td><b>${escapeHtml(p.title || pId)}</b></td>
+                        <td><input type="number" min="1000" step="1000" data-ai-lim="${escapeHtml(pId)}:tokens" value="${Number(p.tokens ?? defP.tokens ?? 12000)}" style="width:90px;height:34px"></td>
                         <td><input type="number" min="1" data-ai-lim="${escapeHtml(pId)}:ideas" value="${Number(p.ideas ?? 8)}" style="width:70px;height:34px"></td>
                         <td><input type="number" min="1" data-ai-lim="${escapeHtml(pId)}:copys" value="${Number(p.copys ?? 4)}" style="width:70px;height:34px"></td>
                         <td><input type="number" min="1" data-ai-lim="${escapeHtml(pId)}:scripts" value="${Number(p.scripts ?? 2)}" style="width:70px;height:34px"></td>
@@ -7500,6 +7725,58 @@
       });
     });
 
+    document.querySelectorAll("[data-cal-add-season]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const evId = btn.getAttribute("data-cal-add-season");
+        const ev = ECUADOR_SEASONAL_EVENTS.find((x) => x.id === evId);
+        if (!ev) return;
+        const bizName = state.business.name || "tu negocio";
+        const firstSvc = (state.business.services || "tu servicio estrella").split(",")[0].trim();
+        const hookTxt = ev.hook.replace(/\{BIZ\}/g, bizName).replace(/\{SVC\}/g, firstSvc.toLowerCase());
+        const usedDays = new Set(plan.posts.map((p) => p.day));
+        let targetDay = state.ui.selectedDay || plan.todayDay || 5;
+        if (usedDays.has(targetDay)) {
+          for (let d = 1; d <= plan.daysInMonth; d++) {
+            if (!usedDays.has(d)) { targetDay = d; break; }
+          }
+        }
+        const nets = (state.business.networks || []).filter((n) => n !== "WhatsApp Business");
+        const net = nets.includes(ev.network) ? ev.network : (nets[0] || ev.network || "Instagram");
+        const newPost = {
+          id: `ec_${ev.id}_${Date.now()}`,
+          day: targetDay,
+          weekday: getWeekdayName(plan, targetDay),
+          title: `${ev.name}`.slice(0, 44),
+          format: ev.format,
+          network: net,
+          line: ev.name,
+          seasonTag: ev.badge,
+          objective: "Aprovechar temporada Ecuador",
+          status: "En preparación",
+          metricsRegistered: false,
+          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+          content: {
+            idea: `${ev.name}: ${ev.angle}`,
+            titulo: hookTxt,
+            copy: `${hookTxt}. ${ev.angle}. Separa tu horario en ${bizName} por ${state.business.bookingChannel || "WhatsApp"}.`,
+            cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y reserva tu cupo de temporada.`,
+            guion: [
+              `Escena 1 (0–3 s): Gancho visual — "${hookTxt}"`,
+              `Escena 2 (3–12 s): ${ev.angle} en ${bizName}`,
+              `Escena 3 (12–18 s): Llamado urgente a reservar por ${state.business.bookingChannel || "WhatsApp"}`
+            ],
+            hashtags: `${ev.hashtags} #${(state.business.location || "Ecuador").replace(/\s+/g, "")}`
+          }
+        };
+        plan.posts.push(newPost);
+        state.ui.selectedDay = targetDay;
+        state.ui.activePostId = newPost.id;
+        saveState();
+        showToast(`Idea de ${ev.name} agregada al día ${targetDay}`);
+        render();
+      });
+    });
+
     document.querySelectorAll("[data-cal-day]").forEach((cell) => {
       cell.addEventListener("click", () => {
         state.ui.selectedDay = Number(cell.getAttribute("data-cal-day"));
@@ -7977,7 +8254,7 @@
 
     const ensurePostPublicImageUrl = async () => {
       if (post.publicImageUrl && /^https?:\/\//i.test(post.publicImageUrl)) return post.publicImageUrl;
-      const candidate = post.customImage || getPostImage(post, state.business);
+      const candidate = post.customImage || getBeautyImageForPost(post, state.business, 0);
       if (candidate && /^https?:\/\//i.test(candidate)) return candidate;
       if (candidate && !String(candidate).startsWith("data:")) {
         return `${window.location.origin}/${String(candidate).replace(/^\/+/, "")}`;
@@ -7988,12 +8265,15 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ dataUrl: candidate })
         });
-        const upData = await upRes.json();
+        const upText = await upRes.text();
+        let upData = null;
+        try { upData = upText ? JSON.parse(upText) : null; } catch {}
         if (upRes.ok && upData?.ok && upData.url) {
           post.publicImageUrl = upData.url;
           saveState();
           return upData.url;
         }
+        throw new Error(upData?.error || `Error subiendo imagen (HTTP ${upRes.status})`);
       }
       return "";
     };
@@ -8122,7 +8402,9 @@
             caption
           })
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try { data = rawText ? JSON.parse(rawText) : null; } catch {}
         if (res.ok && data?.ok) {
           if (publishNow) {
             post.status = "Publicada";
@@ -8136,10 +8418,12 @@
           saveState();
           refreshIgPanel();
         } else {
-          showToast(data?.error || "No se pudo completar la acción con Instagram");
+          showToast(data?.error || `Instagram devolvió error (HTTP ${res.status}). Verifica tu conexión y vuelve a intentar.`);
         }
-      } catch {
-        showToast("Error de red al conectar con api/instagram.php");
+      } catch (err) {
+        showToast(err?.message && !/failed to fetch/i.test(err.message)
+          ? err.message
+          : "No se pudo conectar con api/instagram.php. Verifica tu conexión.");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
       }
@@ -8758,7 +9042,10 @@
         const priceCheck = getPlanPrice(planName);
         const ppCfg = state.adminData?.payphoneConfig || {};
         const ppReady = ppCfg.enabled !== false && !!ppCfg.storeId && !!ppCfg.hasToken;
-        const methods = state.adminData?.paymentMethods || ["PayPhone (Tarjeta / App)", "Transferencia bancaria"];
+        const rawMethods = state.adminData?.paymentMethods || ["PayPhone (Tarjeta / App)", "Transferencia bancaria"];
+        const methods = ppReady
+          ? [...rawMethods].sort((a, b) => (/payphone|tarjeta|deuna/i.test(a) ? -1 : 1) - (/payphone|tarjeta|deuna/i.test(b) ? -1 : 1))
+          : rawMethods;
 
         openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Activar plan ${displayPlanName(planName)}`, `
           <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?</p>
@@ -8891,15 +9178,16 @@
             }
 
             confirmBtn.disabled = true;
-            confirmBtn.textContent = "Conectando con PayPhone...";
+            confirmBtn.textContent = "Cargando cajita de pago PayPhone...";
             if (feedbackEl) feedbackEl.style.display = "none";
 
             try {
+              const useInlineBox = typeof window.PPaymentButtonBox === "function";
               const res = await fetch("api/payphone.php", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  action: "prepare",
+                  action: useInlineBox ? "box_prepare" : "prepare",
                   email: state.session?.email || "",
                   businessName: state.business.name || "Emprendimiento",
                   planId: planName,
@@ -8909,8 +9197,60 @@
               });
               const data = await res.json();
 
+              if (res.ok && data?.ok && data.mode === "live_box" && data.boxConfig && useInlineBox && feedbackEl) {
+                confirmBtn.style.display = "none";
+                if (methodEl) methodEl.disabled = true;
+                feedbackEl.style.display = "block";
+                feedbackEl.style.background = "transparent";
+                feedbackEl.style.border = "0";
+                feedbackEl.style.padding = "0";
+                feedbackEl.innerHTML = `
+                  <div style="font-size:12.5px;color:#065F46;margin-bottom:6px;font-weight:600">
+                    💳 Completa tu pago aquí mismo sin salir de PlanConect (Ref: ${escapeHtml(data.clientTxId)})
+                  </div>
+                  <div class="pp-box-shell"><div id="pp-button"></div></div>
+                `;
+                try {
+                  const ppb = new window.PPaymentButtonBox({
+                    ...data.boxConfig,
+                    showPaymentMethodSelector: true,
+                    showCardPayment: true,
+                    showPayphonePayment: true,
+                    showCashPayment: false,
+                    showMainButton: true,
+                    isAsyncResponse: false
+                  });
+                  if (typeof ppb.onCompletedPayment === "function") {
+                    ppb.onCompletedPayment(async (detail) => {
+                      const ppTxId = Number(detail?.transactionId || detail?.id || 0);
+                      const cTx = detail?.clientTransactionId || data.clientTxId;
+                      if (!ppTxId) return;
+                      try {
+                        const cRes = await fetch("api/payphone.php", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ action: "box_confirm", id: ppTxId, clientTxId: cTx })
+                        });
+                        const cData = await cRes.json();
+                        if (cRes.ok && cData?.approved) {
+                          activatePlanLocally(planName, "PayPhone Cajita", cTx, "Pagado", cTx);
+                        }
+                      } catch {}
+                    });
+                  }
+                  ppb.render("pp-button");
+                } catch (boxErr) {
+                  confirmBtn.style.display = "";
+                  confirmBtn.disabled = false;
+                  if (methodEl) methodEl.disabled = false;
+                  syncMethodUi();
+                  feedbackEl.innerHTML = `<span style="color:#B42318">No se pudo renderizar la cajita PayPhone (${escapeHtml(boxErr?.message || "")}).</span>`;
+                }
+                return;
+              }
+
               if (res.ok && data?.ok && data.mode === "live" && data.checkoutUrl) {
-                showToast("Redirigiendo a la pasarela segura de PayPhone...");
+                showToast("Abriendo checkout PayPhone...");
                 window.location.href = data.checkoutUrl;
                 return;
               }
@@ -9515,9 +9855,12 @@
       saveAiLimBtn.addEventListener("click", () => {
         adm.plansConfig = adm.plansConfig || {};
         Object.keys(adm.plansConfig).forEach((pId) => {
+          const defP = PLAN_LIMITS[pId] || PLAN_LIMITS.Gratis;
+          const tokens = Number(document.querySelector(`[data-ai-lim="${pId}:tokens"]`)?.value ?? adm.plansConfig[pId].tokens ?? defP.tokens ?? 12000);
           const ideas = Number(document.querySelector(`[data-ai-lim="${pId}:ideas"]`)?.value ?? adm.plansConfig[pId].ideas);
           const copys = Number(document.querySelector(`[data-ai-lim="${pId}:copys"]`)?.value ?? adm.plansConfig[pId].copys);
           const scripts = Number(document.querySelector(`[data-ai-lim="${pId}:scripts"]`)?.value ?? adm.plansConfig[pId].scripts);
+          adm.plansConfig[pId].tokens = Math.max(1000, tokens);
           adm.plansConfig[pId].ideas = Math.max(1, ideas);
           adm.plansConfig[pId].copys = Math.max(1, copys);
           adm.plansConfig[pId].scripts = Math.max(1, scripts);

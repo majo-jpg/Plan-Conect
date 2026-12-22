@@ -240,6 +240,72 @@ if ($method === 'GET' && $action === 'callback') {
 if ($method === 'POST') {
   $data = pc_read_body();
   $postAction = (string)($data['action'] ?? 'prepare');
+  $creds = pc_payphone_load_creds($pdo, $cfg);
+
+  if ($postAction === 'box_confirm') {
+    $ppId = (int)($data['id'] ?? $data['transactionId'] ?? 0);
+    $clientTxId = trim((string)($data['clientTxId'] ?? $data['clientTransactionId'] ?? ''));
+    if (!$ppId || $clientTxId === '') {
+      pc_json(['ok' => false, 'error' => 'Faltan parámetros de confirmación PayPhone'], 400);
+    }
+    if (!$creds['configured']) {
+      pc_json(['ok' => false, 'error' => 'PayPhone no está configurado en el servidor'], 400);
+    }
+
+    $txMeta = ['email' => '', 'businessName' => 'Emprendimiento', 'planId' => 'Pro', 'amountUsd' => 10.0];
+    if ($pdo) {
+      try {
+        $st = $pdo->prepare('SELECT setting_value_json FROM app_settings WHERE setting_key = :k LIMIT 1');
+        $st->execute([':k' => 'payphone_tx_' . $clientTxId]);
+        $rawMeta = $st->fetchColumn();
+        if ($rawMeta) {
+          $dec = json_decode((string)$rawMeta, true);
+          if (is_array($dec)) $txMeta = array_merge($txMeta, $dec);
+        }
+      } catch (Throwable $e) {}
+    }
+
+    $confirmRes = pc_payphone_post('https://pay.payphonetodoesposible.com/api/button/V2/Confirm', $creds['token'], [
+      'id'         => $ppId,
+      'clientTxId' => $clientTxId
+    ]);
+    $body = is_array($confirmRes['body']) ? $confirmRes['body'] : [];
+    $statusCode = (int)($body['statusCode'] ?? 0);
+    $txStatus = (string)($body['transactionStatus'] ?? '');
+
+    if ($confirmRes['httpCode'] >= 200 && $confirmRes['httpCode'] < 300 && ($statusCode === 3 || strcasecmp($txStatus, 'Approved') === 0)) {
+      if ($pdo) {
+        try {
+          pc_payphone_activate_plan(
+            $pdo,
+            (string)$txMeta['email'],
+            (string)$txMeta['businessName'],
+            (string)$txMeta['planId'],
+            $clientTxId,
+            (float)$txMeta['amountUsd'],
+            'PayPhone Cajita'
+          );
+        } catch (Throwable $e) {}
+      }
+      pc_json([
+        'ok'       => true,
+        'approved' => true,
+        'planId'   => (string)$txMeta['planId'],
+        'tx'       => $clientTxId,
+        'ppId'     => $ppId
+      ]);
+    }
+
+    if ($pdo) {
+      try {
+        $upd = $pdo->prepare("UPDATE payments SET status = 'Rechazado' WHERE payment_code = :code");
+        $upd->execute([':code' => $clientTxId]);
+      } catch (Throwable $e) {}
+    }
+    $reason = (string)($body['message'] ?? $txStatus ?? 'Transacción no aprobada');
+    pc_json(['ok' => false, 'approved' => false, 'error' => $reason], 422);
+  }
+
   $email = strtolower(trim((string)($data['email'] ?? '')));
   $bizName = trim((string)($data['businessName'] ?? 'Emprendimiento'));
   $planId = trim((string)($data['planId'] ?? 'Pro'));
@@ -250,7 +316,6 @@ if ($method === 'POST') {
     pc_json(['ok' => false, 'error' => 'El plan seleccionado no requiere cobro'], 400);
   }
 
-  $creds = pc_payphone_load_creds($pdo, $cfg);
   $clientTxId = 'PC' . date('ymdHis') . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
   $clientTxId = substr($clientTxId, 0, 15);
   $todayEs = date('d') . ' ' . ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][(int)date('n') - 1] . ' ' . date('Y');
@@ -329,6 +394,33 @@ if ($method === 'POST') {
   }
 
   $baseUrl = pc_payphone_base_url();
+
+  if ($postAction === 'box_prepare') {
+    pc_json([
+      'ok'         => true,
+      'mode'       => 'live_box',
+      'configured' => true,
+      'clientTxId' => $clientTxId,
+      'boxConfig'  => [
+        'token'               => $creds['token'],
+        'storeId'             => $creds['storeId'],
+        'clientTransactionId' => $clientTxId,
+        'amount'              => $totalCents,
+        'amountWithoutTax'    => $withoutTax,
+        'amountWithTax'       => $withTax,
+        'tax'                 => $taxCents,
+        'service'             => 0,
+        'tip'                 => 0,
+        'currency'            => 'USD',
+        'reference'           => mb_substr("Plan {$planTitle} - {$bizName}", 0, 90),
+        'lang'                => 'es',
+        'defaultMethod'       => 'card',
+        'timeZone'            => -5,
+        'responseUrl'         => $baseUrl . '/api/payphone.php?action=callback'
+      ]
+    ]);
+  }
+
   $prepPayload = [
     'amount'              => $totalCents,
     'amountWithoutTax'    => $withoutTax,
@@ -367,7 +459,7 @@ if ($method === 'POST') {
     'configured' => true,
     'httpCode'   => $prepRes['httpCode'],
     'error'      => $errMsg ?: 'No se pudo preparar la transacción en PayPhone'
-  ], 502);
+  ], 422);
 }
 
 pc_json(['ok' => false, 'error' => 'Solicitud inválida'], 400);
