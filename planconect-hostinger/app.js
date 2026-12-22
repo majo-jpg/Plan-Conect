@@ -1518,7 +1518,7 @@
           return;
         }
         box.innerHTML = `
-          <div style="padding:10px 12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border)">
+          <div class="rem-item-box">
             <b style="font-size:12.5px">Cola automática guardada (${rows.length})</b>
             <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:130px;overflow-y:auto">
               ${rows.slice(0, 6).map((r) => `
@@ -3827,7 +3827,7 @@
       <section class="bt-goal-bar">
         <div class="bt-goal-head">
           <div>
-            <b style="font-size:15px;color:#362149">Tu meta de ${escapeHtml(plan.monthLabel.toLowerCase())}: ${bookingsCount} reservas de 15 estimadas</b>
+            <b style="font-size:15px">Tu meta de ${escapeHtml(plan.monthLabel.toLowerCase())}: ${bookingsCount} reservas de 15 estimadas</b>
             <span class="hint" style="display:block;margin-top:2px">${bookingsCount === 0 ? "Tu contador inicia en 0. Registra tus primeras publicaciones y citas en Vistas y citas." : "¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda."}</span>
           </div>
           <span class="chip reel">${Math.min(100, Math.round((bookingsCount / 15) * 100))}%</span>
@@ -3890,7 +3890,7 @@
           </div>
 
           <div class="bt-next-card">
-            <span class="bt-opp-tag" style="align-self:flex-start;margin:0;background:#FFFFFF;color:#8A2C64">✦ Tu próximo paso</span>
+            <span class="bt-opp-tag" style="align-self:flex-start;margin:0">✦ Tu próximo paso</span>
             <h3>${escapeHtml(todayOrNext ? todayOrNext.title : "Crear publicación de hoy")}</h3>
             <p class="lead" style="font-size:13.5px;margin:0">Abre el estudio de publicaciones para generar gancho, guion y copy optimizados para reservar citas.</p>
             <div style="margin-top:4px">
@@ -4242,7 +4242,7 @@
             <h3 style="margin:0">Oportunidades de esta semana</h3>
           </div>
           ${trends.slice(0, 2).map((tr, idx) => `
-            <div class="idea" style="background:#FAF7FD;border:1px solid #ECE3F5;display:flex;flex-direction:column;gap:4px">
+            <div class="idea" style="display:flex;flex-direction:column;gap:4px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <span class="chip ${idx === 0 ? "reel" : "car"}">${escapeHtml(tr.tag)}</span>
                 <button type="button" class="small-link" data-use-trend="${idx}">+ Al calendario</button>
@@ -4388,13 +4388,13 @@
               <span class="chip ${formatChipClass(post.format)}">${escapeHtml(post.format)}</span>
               ${renderSocialIcon(post.network, 15)}
             </div>
-            <span style="font-size:10.5px;color:#6B5E78;font-weight:600">${escapeHtml(wf.label)}${isToday ? " · Hoy" : ""}</span>
+            <span class="cal-wf-txt">${escapeHtml(wf.label)}${isToday ? " · Hoy" : ""}</span>
           </button>
         `);
       } else {
         cells.push(`
           <button type="button" class="${cls.join(" ")}" data-cal-day="${day}">
-            <b style="color:#6B6070;font-weight:600">${day}</b>
+            <b class="cal-empty-day">${day}</b>
           </button>
         `);
       }
@@ -4795,7 +4795,7 @@
               <button type="button" class="cta sm" id="btn-gen-sched-save">📅 Guardar programación (${post.day} ${escapeHtml(plan.shortMonth)})</button>
               <button type="button" class="cta ghost sm" id="btn-gen-open-heatmap">⏰ Mejores horarios</button>
             </div>
-            <div id="gen-ig-box" style="margin-top:4px;padding:12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+            <div id="gen-ig-box" class="gen-ig-box">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <b style="font-size:13px">📸 Publicación directa en Instagram</b>
                 <span class="chip ${post.publicImageUrl || (post.customImage && !String(post.customImage).startsWith("data:")) ? "ok" : "car"}" style="font-size:11px">${post.publicImageUrl ? "Imagen en servidor ✓" : "Imagen lista para subir"}</span>
@@ -8482,7 +8482,7 @@
         if (data.connectedAccount) {
           statusEl.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <span style="color:#065F46"><b>Conectado:</b> @${escapeHtml(data.connectedAccount.igUsername || "Instagram")}</span>
+              <span class="ig-conn-ok"><b>Conectado:</b> @${escapeHtml(data.connectedAccount.igUsername || "Instagram")}</span>
               <button type="button" class="cta ghost sm" style="padding:2px 8px;font-size:11px" id="btn-gen-ig-disconnect">Desconectar</button>
             </div>
           `;
@@ -9249,7 +9249,7 @@
             </div>
           ` : priceCheck > 0 ? `
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
-              <div style="padding:10px 12px;border-radius:12px;background:${ppReady ? "#ECFDF5" : "#FFFBEB"};border:1px solid ${ppReady ? "#A7F3D0" : "#FDE68A"};font-size:12.5px;color:${ppReady ? "#065F46" : "#92400E"}">
+              <div class="${ppReady ? "pp-notice-live" : "pp-notice-test"}">
                 ${ppReady
                   ? `<b>PayPhone Ecuador activo:</b> Puedes pagar al instante con tarjeta o app PayPhone${ppCfg.taxPct > 0 ? ` (incluye IVA ${ppCfg.taxPct}%)` : " (sin IVA / RIMPE)"}.`
                   : `<b>Pasarela PayPhone en modo prueba:</b> Aún no ingresas Token y StoreID en Administración, así que podrás simular el pago sin cargo real o registrar una transferencia.`}
@@ -9262,7 +9262,7 @@
               <label class="f" id="pl-ref-wrap" style="display:none">Número de comprobante o referencia (opcional)
                 <input type="text" id="pl-pay-ref" placeholder="Ej. Transferencia Pichincha #84920">
               </label>
-              <div id="pl-payphone-feedback" style="display:none;padding:12px;border-radius:12px;background:#F8F9F7;border:1px solid var(--border);font-size:13px"></div>
+              <div id="pl-payphone-feedback" class="pp-feedback-box" style="display:none"></div>
             </div>
           ` : `<p class="hint" style="margin-top:8px">El plan Free se activa al instante sin costo.</p>`}
           <div class="foot" style="margin-top:16px">
@@ -9328,7 +9328,7 @@
               if (!feedbackEl) return;
               feedbackEl.style.display = "block";
               feedbackEl.innerHTML = `
-                <p style="margin:0 0 10px;color:#475467;line-height:1.45">${escapeHtml(msg)}</p>
+                <p class="pp-status-muted">${escapeHtml(msg)}</p>
                 <button type="button" class="cta sm" id="pl-sim-approve">Simular pago aprobado (Modo prueba)</button>
               `;
               document.getElementById("pl-sim-approve").onclick = async () => {
@@ -9391,7 +9391,7 @@
                 feedbackEl.style.border = "0";
                 feedbackEl.style.padding = "0";
                 feedbackEl.innerHTML = `
-                  <div style="font-size:12.5px;color:#065F46;margin-bottom:6px;font-weight:600">
+                  <div class="ig-conn-ok" style="font-size:12.5px;margin-bottom:6px;font-weight:600">
                     💳 Completa tu pago aquí mismo sin salir de PlanConect (Ref: ${escapeHtml(data.clientTxId)})
                   </div>
                   <div class="pp-box-shell"><div id="pp-button"></div></div>
@@ -9430,7 +9430,7 @@
                   confirmBtn.disabled = false;
                   if (methodEl) methodEl.disabled = false;
                   syncMethodUi();
-                  feedbackEl.innerHTML = `<span style="color:#B42318">No se pudo renderizar la cajita PayPhone (${escapeHtml(boxErr?.message || "")}).</span>`;
+                  feedbackEl.innerHTML = `<span class="pp-status-err">No se pudo renderizar la cajita PayPhone (${escapeHtml(boxErr?.message || "")}).</span>`;
                 }
                 return;
               }
@@ -9452,7 +9452,7 @@
               const errMsg = data?.error || "No se pudo iniciar el pago con PayPhone.";
               if (feedbackEl) {
                 feedbackEl.style.display = "block";
-                feedbackEl.innerHTML = `<span style="color:#B42318"><b>Error PayPhone:</b> ${escapeHtml(errMsg)}</span>`;
+                feedbackEl.innerHTML = `<span class="pp-status-err"><b>Error PayPhone:</b> ${escapeHtml(errMsg)}</span>`;
               }
               showToast(errMsg);
             } catch {
@@ -9461,7 +9461,7 @@
               const netMsg = "No se pudo conectar con api/payphone.php. Verifica tu conexión e intenta nuevamente.";
               if (feedbackEl) {
                 feedbackEl.style.display = "block";
-                feedbackEl.innerHTML = `<span style="color:#B42318">${escapeHtml(netMsg)}</span>`;
+                feedbackEl.innerHTML = `<span class="pp-status-err">${escapeHtml(netMsg)}</span>`;
               }
             }
           };
