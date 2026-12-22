@@ -95,7 +95,23 @@ $marketTrendsContext = "Tendencias vigentes del mercado y algoritmos sociales (2
   . "el mercado de belleza y emprendimientos locales valora transparencia, higiene, resultados sin filtro, ahorro de tiempo y reservas directas por WhatsApp."
   . ($trendHint !== '' ? " Tendencia sugerida: {$trendHint}." : "");
 
-if ($mode === 'business_plan') {
+if ($mode === 'calendar_refresh') {
+  $count = min(14, max(4, (int)($body['count'] ?? 8)));
+  $avoid = is_array($body['avoidTitles'] ?? null) ? array_slice(array_map('strval', $body['avoidTitles']), 0, 20) : [];
+  $avoidText = count($avoid) ? ('NO repitas ni parafrasees ninguno de estos títulos ya usados: ' . implode(' | ', $avoid) . "\n") : '';
+  $prompt = "Eres un director creativo de marketing digital en Ecuador especializado en tendencias virales 2026.\n"
+    . $adminInstrBlock
+    . $ecuadorContext . "\n"
+    . $marketTrendsContext . "\n"
+    . "Negocio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
+    . "Público: {$audience} | Tono: {$tones} | Canal de reserva: {$channel} | Meta: {$goal}.\n"
+    . $avoidText
+    . "Genera exactamente {$count} ideas COMPLETAMENTE NUEVAS, variadas y en tendencia actual (mezclando POV/ASMR TikTok, Reels educativos de 12-18s, mitos del rubro, comparativas reales, historias interactivas, testimonios y mínimo 2 ideas conectadas con temporadas/eventos de Ecuador).\n"
+    . "Distribuye los formatos equitativamente entre: Reel, Carrusel, Historia, Foto.\n"
+    . "Responde ÚNICAMENTE un JSON válido sin markdown con esta estructura exacta:\n"
+    . "{\"posts\":[{\"title\":\"título corto distinto max 42 caracteres\",\"format\":\"Reel|Carrusel|Historia|Foto\",\"network\":\"Instagram|TikTok|Facebook\",\"line\":\"Tendencia o Temporada EC\",\"trendTag\":\"Tendencia 2026 o Temporada Ecuador\",\"idea\":\"explicación concreta\",\"titulo\":\"gancho viral 0-3s max 12 palabras\",\"copy\":\"caption atractivo 2 líneas en español\",\"cta\":\"llamado a {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-12 s): ...\",\"Escena 3 (12-18 s): ...\"],\"hashtags\":\"#tag1 #tag2 #tag3 #tag4\"}]}";
+  $maxTokens = 4096;
+} else if ($mode === 'business_plan') {
   $prompt = "Eres un estratega de marketing digital para emprendimientos en Ecuador y Latinoamérica.\n"
     . $adminInstrBlock
     . $ecuadorContext . "\n"

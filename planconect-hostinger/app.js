@@ -650,49 +650,46 @@
 
   function getMarketSocialTrends(biz) {
     const type = (biz?.type || "Salón de belleza").toLowerCase();
-    const bizName = biz?.name || "tu emprendimiento";
-    const firstSvc = (biz?.services || "servicio estrella").split(",")[0].trim();
-    const base = [
-      {
-        tag: "Tendencia Instagram · Reels 12 s",
-        network: "Instagram",
-        format: "Reel",
-        title: `"Lo que nadie te cuenta antes de hacerte ${firstSvc.toLowerCase()}"`,
-        action: `Gancho en los primeros 2 s resolviendo un mito real y cierre con resultado final en ${bizName}.`
-      },
-      {
-        tag: "Tendencia TikTok · ASMR / POV",
-        network: "TikTok",
-        format: "Reel",
-        title: `POV: llegas estresada y sales renovada con ${firstSvc.toLowerCase()}`,
-        action: "Planos cerrados de textura, audio limpio en tendencia y transición al acabado bajo luz natural."
-      },
-      {
-        tag: "Tendencia Mercado · Guardables",
-        network: "Instagram",
-        format: "Carrusel",
-        title: `3 señales de que necesitas ${firstSvc.toLowerCase()} esta semana`,
-        action: "Carrusel educativo de 4 láminas con tip práctico + llamado directo a reservar por WhatsApp."
-      }
+    const bizName = biz?.name || "tu negocio";
+    const loc = biz?.location || "Ecuador";
+    const svcs = (biz?.services || "servicio estrella, asesoría, cuidado en casa").split(",").map((s) => s.trim()).filter(Boolean);
+    const s1 = (svcs[0] || "tu servicio estrella").toLowerCase();
+    const s2 = (svcs[1] || svcs[0] || "tratamiento").toLowerCase();
+    const isBeauty = !type.includes("otro");
+    const nicheNoun = type.includes("barber") ? "barbería"
+      : type.includes("uña") ? "estudio de uñas"
+      : type.includes("pestaña") ? "estudio de mirada"
+      : type.includes("skin") ? "cabina facial"
+      : type.includes("maquill") ? "maquillaje profesional"
+      : type.includes("spa") ? "spa y bienestar"
+      : isBeauty ? "salón" : (biz?.customType || "negocio");
+
+    const pool = [
+      { tag: "Tendencia TikTok · POV 2026", network: "TikTok", format: "Reel", title: `POV: llegas buscando ${s1} y sales renovada`, action: `Muestra la llegada, 3 segundos de proceso real y la sonrisa final en ${bizName}.` },
+      { tag: "Tendencia Instagram · Mito viral", network: "Instagram", format: "Carrusel", title: `El mito #1 sobre ${s1} que te hace gastar doble`, action: "Carrusel de 4 láminas: mito arriba, verdad profesional abajo y llamado a asesoría." },
+      { tag: "Tendencia TikTok · ASMR textura", network: "TikTok", format: "Reel", title: `ASMR sin hablar: así preparamos ${s2}`, action: "Planos macro con sonido ambiente real de pinceles/productos y subtítulos grandes." },
+      { tag: "Tendencia Historias · Encuesta", network: "Instagram", format: "Historia", title: `¿Equipo A o Equipo B? Elige tu favorito de ${s1}`, action: "Sube 2 resultados reales en pantalla con cajita de votación para generar interacción." },
+      { tag: "Tendencia Mercado · Transparencia", network: "Instagram", format: "Foto", title: `Qué incluye realmente tu cita de ${s1} en ${bizName}`, action: "Foto limpia con 4 viñetas de valor incluido, duración y garantía sin filtro." },
+      { tag: "Tendencia Reels · Comparativa", network: "Instagram", format: "Reel", title: `En casa vs en ${nicheNoun}: por qué cambia la duración`, action: "Pantalla dividida o transición rápida explicando técnica y productos profesionales." },
+      { tag: "Tendencia Redes · Storytime", network: "TikTok", format: "Reel", title: `Rescate real: llegó preocupada y así salvamos su ${s1}`, action: "Cuenta en 15 s el diagnóstico inicial, el cuidado aplicado y el resultado final." },
+      { tag: "Tendencia Guardables · Checklist", network: "Instagram", format: "Carrusel", title: `3 errores en las primeras 48 h tras tu ${s1}`, action: "Lista práctica fácil de guardar y compartir para cuidar su inversión en casa." },
+      { tag: "Tendencia Historias · Cupos hoy", network: "Instagram", format: "Historia", title: `Cuánto dura tu ${s1} y agenda libre esta semana`, action: "Sticker de enlace directo a WhatsApp mostrando 3 horarios disponibles." },
+      { tag: "Tendencia Confianza · Higiene", network: "Instagram", format: "Reel", title: `Detrás de cámaras: así preparamos tu estación en ${loc}`, action: "Muestra limpieza, esterilización y recepción cálida en 12 segundos con audio suave." },
+      { tag: "Tendencia Post · Guía por estilo", network: "Facebook", format: "Foto", title: `Cómo saber qué tipo de ${s2} te favorece más`, action: "Imagen comparativa clara ayudando a elegir según estilo diario o evento." },
+      { tag: "Tendencia Reels · Luz natural", network: "Instagram", format: "Reel", title: `Resultado de ${s1} bajo luz del día (cero filtros)`, action: "Sal al exterior o ventana con iluminación natural para demostrar acabado real." },
+      { tag: "Tendencia TikTok · FAQ WhatsApp", network: "TikTok", format: "Reel", title: `Respondiendo la pregunta #1 que nos hacen antes de venir`, action: "Toma directa respondiendo duda sobre precio, dolor, duración o preparación." },
+      { tag: "Tendencia Carrusel · Mantenimiento", network: "Instagram", format: "Carrusel", title: `Cada cuánto volver por tu ${s2} sin dañar nada`, action: "Calendario visual de mantenimiento ideal para fidelizar citas mensuales." },
+      { tag: "Tendencia Historias · Detrás del look", network: "Instagram", format: "Historia", title: `Checklist rápido antes de tu cita en ${bizName}`, action: "3 recomendaciones simples (llegar sin prisas, traer referencia, etc.) antes de asistir." },
+      { tag: "Tendencia Facebook · Prueba social", network: "Facebook", format: "Foto", title: `Lo que opinan en ${loc} después de probar ${s1}`, action: "Foto del resultado con captura o cita corta real de cliente satisfecho." }
     ];
     if (type.includes("barber")) {
-      base[0] = {
-        tag: "Tendencia Barbería · TikTok / Reels",
-        network: "TikTok",
-        format: "Reel",
-        title: "De corte crecido a fade limpio + reacción frente al espejo",
-        action: "0–3 s cabello inicial, 3–12 s detalle de navaja/máquina y giro final al espejo."
-      };
+      pool[0] = { tag: "Tendencia Barbería · TikTok", network: "TikTok", format: "Reel", title: "De corte crecido a fade limpio + reacción al espejo", action: "Transición al ritmo del beat de cabello largo a degradado con navaja." };
+      pool[3] = { tag: "Tendencia Encuesta · Barbería", network: "Instagram", format: "Historia", title: "¿Mid Fade o Taper Fade? Vota tu estilo para el finde", action: "Sube dos ángulos nítidos en historia con encuesta interactiva." };
     } else if (type.includes("uña")) {
-      base[0] = {
-        tag: "Tendencia Uñas · Encuesta viral",
-        network: "Instagram",
-        format: "Reel",
-        title: `"¿Cuál elegirías? 3 diseños tendencia en ${firstSvc.toLowerCase()}"`,
-        action: "Plano macro bajo luz natural mostrando sellado de cutícula y brillo soft gel."
-      };
+      pool[0] = { tag: "Tendencia Uñas · Macro viral", network: "Instagram", format: "Reel", title: "Sellado de cutícula en macro + brillo espejo 12 s", action: "Zoom limpio con luz de mesa mostrando acabado impecable sin burbujas." };
+      pool[3] = { tag: "Tendencia Uñas · Encuesta", network: "Instagram", format: "Historia", title: "¿Almendrada nude o francesa milky? Elige tu set", action: "Encuesta en historias para medir tonos favoritos de la semana." };
     }
-    return base;
+    return pool;
   }
 
   function getTrendAlertsForBusiness(biz) {
@@ -897,13 +894,78 @@
         }
       });
     }
-    const hasSeasonal = sorted.some((p) => p.seasonTag || p.trendTag);
-    if (!hasSeasonal && sorted.length >= 2) {
-      const monthNum = getMonthNumberFromLabel(plan.monthLabel);
-      const ecList = getEcuadorSeasonalForMonth(monthNum, state.business);
-      const mktList = getMarketSocialTrends(state.business);
-      const targetS = sorted.find((p) => p.status !== "Publicada") || sorted[0];
-      if (ecList[0] && targetS) {
+
+    const monthNum = getMonthNumberFromLabel(plan.monthLabel);
+    const ecList = getEcuadorSeasonalForMonth(monthNum, state.business);
+    const mktList = getMarketSocialTrends(state.business);
+    const seenTitles = new Set();
+    let ecCursor = 0;
+    let mktCursor = 0;
+
+    sorted.forEach((p) => {
+      const norm = String(p.title || "").trim().toLowerCase();
+      const isDup = !norm || seenTitles.has(norm);
+      if (!isDup) {
+        seenTitles.add(norm);
+        return;
+      }
+      if (p.status === "Publicada") return;
+      let chosen = null;
+      while (ecCursor < ecList.length) {
+        const cand = ecList[ecCursor++];
+        if (!seenTitles.has(cand.ideaTitle.toLowerCase().slice(0, 40))) {
+          chosen = {
+            title: cand.ideaTitle.length > 44 ? cand.ideaTitle.slice(0, 41) + "..." : cand.ideaTitle,
+            line: cand.name,
+            seasonTag: cand.badge,
+            trendTag: "",
+            objective: "Aprovechar temporada Ecuador",
+            idea: `${cand.name}: ${cand.angle}`,
+            titulo: cand.hookResolved,
+            hashtags: `${cand.hashtags} #${(state.business?.location || "Ecuador").replace(/\s+/g, "")}`
+          };
+          break;
+        }
+      }
+      if (!chosen) {
+        while (mktCursor < mktList.length) {
+          const cand = mktList[mktCursor++];
+          if (!seenTitles.has(cand.title.toLowerCase().slice(0, 40))) {
+            chosen = {
+              title: cand.title.length > 44 ? cand.title.slice(0, 41) + "..." : cand.title,
+              line: "Tendencia 2026",
+              seasonTag: "",
+              trendTag: cand.tag,
+              objective: "Alcance con tendencia actual",
+              idea: `${cand.title} — ${cand.action}`,
+              titulo: cand.title,
+              hashtags: localHashtagPack(state.business)
+            };
+            break;
+          }
+        }
+      }
+      if (chosen) {
+        p.title = chosen.title;
+        p.line = chosen.line;
+        p.seasonTag = chosen.seasonTag;
+        p.trendTag = chosen.trendTag;
+        p.objective = chosen.objective;
+        p.content = {
+          ...(p.content || {}),
+          idea: chosen.idea,
+          titulo: chosen.titulo,
+          hashtags: chosen.hashtags
+        };
+        seenTitles.add(chosen.title.trim().toLowerCase());
+        changed = true;
+      }
+    });
+
+    const hasSeasonal = sorted.some((p) => p.seasonTag);
+    if (!hasSeasonal && ecList[0]) {
+      const targetS = sorted.find((p) => p.status !== "Publicada");
+      if (targetS) {
         const ev = ecList[0];
         targetS.title = ev.ideaTitle.length > 44 ? ev.ideaTitle.slice(0, 41) + "..." : ev.ideaTitle;
         targetS.line = ev.name;
@@ -914,20 +976,6 @@
           idea: `${ev.name}: ${ev.angle}`,
           titulo: ev.hookResolved,
           hashtags: `${ev.hashtags} #${(state.business?.location || "Ecuador").replace(/\s+/g, "")}`
-        };
-        changed = true;
-      }
-      const targetT = sorted.find((p) => p !== targetS && p.status !== "Publicada");
-      if (mktList[0] && targetT) {
-        const tr = mktList[0];
-        targetT.title = tr.title.length > 44 ? tr.title.slice(0, 41) + "..." : tr.title;
-        targetT.trendTag = tr.tag;
-        targetT.line = "Tendencia de redes";
-        targetT.objective = "Alcance con tendencia actual";
-        targetT.content = {
-          ...(targetT.content || {}),
-          idea: `${tr.title} — ${tr.action}`,
-          titulo: tr.title
         };
         changed = true;
       }
@@ -2688,15 +2736,19 @@
     buildCalendarFromLines(getActivePlan());
   }
 
-  function buildCalendarFromLines(targetPlan) {
+  function buildCalendarFromLines(targetPlan, opts = {}) {
     const plan = targetPlan || getActivePlan();
     const np = getNicheProfile(state.business.type, state.business);
     const activeLines = state.thematicLines.filter((l) => l.active);
     const linesPool = activeLines.length ? activeLines : state.thematicLines;
-    const selectedFormats = state.business.preferredFormats.length ? state.business.preferredFormats : ["Reel", "Carrusel", "Historia", "Foto"];
     const networks = state.business.networks.filter((n) => n !== "WhatsApp Business");
     const netPool = networks.length ? networks : ["Instagram"];
     const perWeek = Number(state.business.postsPerWeek || 2);
+
+    if (opts.fresh) {
+      plan.regenSeed = (plan.regenSeed || 0) + 1;
+    }
+    const seedOffset = plan.regenSeed || 0;
 
     const targetWeekdays = perWeek === 2 ? [0, 3] : perWeek === 3 ? [0, 2, 4] : [0, 2, 4, 5];
     const daySlots = [];
@@ -2715,53 +2767,86 @@
     const monthNum = getMonthNumberFromLabel(plan.monthLabel);
     const ecSeasonal = getEcuadorSeasonalForMonth(monthNum, state.business);
     const mktTrends = getMarketSocialTrends(state.business);
-
     const formatCycle = ["Reel", "Carrusel", "Historia", "Foto"];
+    const usedTitles = new Set((opts.avoidTitles || []).map((t) => String(t).trim().toLowerCase()));
+    const lineCounters = {};
+    let trendCursor = (seedOffset * 4) % mktTrends.length;
+
     const generated = daySlots
       .filter((d) => d <= plan.daysInMonth)
       .map((day, idx) => {
-        const isSeasonSlot = ecSeasonal.length && (idx === 1 || (daySlots.length > 5 && idx === daySlots.length - 2));
-        const isTrendSlot = !isSeasonSlot && mktTrends.length && (idx === 2 || (daySlots.length > 6 && idx === 4));
-        const seasonEv = isSeasonSlot ? ecSeasonal[(idx === 1 ? 0 : 1) % ecSeasonal.length] : null;
-        const trendEv = isTrendSlot ? mktTrends[idx % mktTrends.length] : null;
-
-        const line = linesPool[idx % linesPool.length];
+        const line = linesPool[(idx + seedOffset) % linesPool.length];
         const fmt = formatCycle[idx % formatCycle.length];
-        const network = seasonEv ? (netPool.includes(seasonEv.network) ? seasonEv.network : netPool[0]) : trendEv ? (netPool.includes(trendEv.network) ? trendEv.network : netPool[0]) : netPool[idx % netPool.length];
-        const ideaTitle = seasonEv
-          ? seasonEv.ideaTitle
+        const isSeasonSlot = ecSeasonal.length && (idx === 1 || (daySlots.length > 5 && idx === daySlots.length - 2));
+        const seasonEv = isSeasonSlot ? ecSeasonal[(idx === 1 ? 0 : 1) % ecSeasonal.length] : null;
+
+        let trendEv = null;
+        if (!seasonEv && (idx % 2 === 0 || opts.fresh)) {
+          for (let t = 0; t < mktTrends.length; t++) {
+            const cand = mktTrends[(trendCursor + t) % mktTrends.length];
+            const candShort = (cand.title.length > 44 ? cand.title.slice(0, 41) + "..." : cand.title).toLowerCase();
+            if (!usedTitles.has(candShort) && !usedTitles.has(cand.title.toLowerCase())) {
+              trendEv = cand;
+              trendCursor = (trendCursor + t + 1) % mktTrends.length;
+              break;
+            }
+          }
+        }
+
+        const lId = line.id || line.title;
+        lineCounters[lId] = (lineCounters[lId] || 0);
+        const lineIdeas = Array.isArray(line.ideas) && line.ideas.length ? line.ideas : [line.example || line.title];
+        let pickedLineIdea = lineIdeas[(lineCounters[lId] + seedOffset) % lineIdeas.length];
+        for (let k = 0; k < lineIdeas.length; k++) {
+          const cand = lineIdeas[(lineCounters[lId] + seedOffset + k) % lineIdeas.length];
+          const candShort = (cand.length > 44 ? cand.slice(0, 41) + "..." : cand).toLowerCase();
+          if (!usedTitles.has(candShort)) {
+            pickedLineIdea = cand;
+            break;
+          }
+        }
+        lineCounters[lId] += 1;
+
+        const network = seasonEv
+          ? (netPool.includes(seasonEv.network) ? seasonEv.network : netPool[0])
           : trendEv
-            ? trendEv.title
-            : ((line.ideas && line.ideas[idx % line.ideas.length]) || line.example || line.title);
+            ? (netPool.includes(trendEv.network) ? trendEv.network : netPool[0])
+            : netPool[idx % netPool.length];
+        const rawIdeaTitle = seasonEv ? seasonEv.ideaTitle : trendEv ? trendEv.title : pickedLineIdea;
+        const shortTitle = rawIdeaTitle.length > 44 ? rawIdeaTitle.slice(0, 41) + "..." : rawIdeaTitle;
+        usedTitles.add(shortTitle.toLowerCase());
+        usedTitles.add(rawIdeaTitle.toLowerCase());
+
         const old = prevByDay[day];
         const weekday = getWeekdayName(plan, day);
-        const scriptSample = np.scripts[idx % np.scripts.length] || np.scripts[0];
+        const scriptSample = np.scripts[(idx + seedOffset) % np.scripts.length] || np.scripts[0];
         const cleanTags = seasonEv
           ? `${seasonEv.hashtags} #${(state.business.location || "Ecuador").replace(/\s+/g, "")}`
           : [...np.hashtags.slice(0, 3), `#${(state.business.location || "Ecuador").replace(/\s+/g, "")}`].join(" ");
+
         return {
-          id: old ? old.id : `p_${plan.id}_${day}`,
+          id: old && !opts.fresh ? old.id : `p_${plan.id}_${day}_${seedOffset}`,
           day,
           weekday,
-          title: ideaTitle.length > 44 ? ideaTitle.slice(0, 41) + "..." : ideaTitle,
+          title: shortTitle,
           format: fmt,
           network,
-          line: seasonEv ? seasonEv.name : trendEv ? "Tendencia viral" : line.title,
+          line: seasonEv ? seasonEv.name : trendEv ? "Tendencia 2026" : line.title,
           seasonTag: seasonEv ? seasonEv.badge : "",
           trendTag: trendEv ? trendEv.tag : "",
           objective: seasonEv ? "Aprovechar temporada Ecuador" : trendEv ? "Alcance con tendencia actual" : (line.pilar === "Comercial" ? "Aumentar reservas" : line.pilar === "Educativo" ? "Educar a la audiencia" : "Generar confianza"),
-          status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old ? old.status : "Programada"),
+          status: (plan.todayDay && day < plan.todayDay) ? "Publicada" : (old && !opts.fresh ? old.status : "Programada"),
           isToday: day === plan.todayDay,
           metricsRegistered: old ? old.metricsRegistered : false,
           metrics: old ? old.metrics : { reach: "", interactions: "", views: "", newFollowers: "" },
           content: {
-            idea: seasonEv ? `${seasonEv.name}: ${seasonEv.angle}` : trendEv ? `${trendEv.title} — ${trendEv.action}` : ideaTitle,
-            titulo: seasonEv ? seasonEv.hookResolved : trendEv ? trendEv.title : (np.hooks[idx % np.hooks.length] || `${line.title}: ${ideaTitle}`),
+            idea: seasonEv ? `${seasonEv.name}: ${seasonEv.angle}` : trendEv ? `${trendEv.title} — ${trendEv.action}` : rawIdeaTitle,
+            titulo: seasonEv ? seasonEv.hookResolved : trendEv ? trendEv.title : (np.hooks[(idx + seedOffset) % np.hooks.length] || `${line.title}: ${rawIdeaTitle}`),
             copy: seasonEv
               ? `${seasonEv.hookResolved}. ${seasonEv.angle}. Reserva tu horario en ${state.business.name} por ${state.business.bookingChannel || "WhatsApp"}.`
               : trendEv
                 ? `${trendEv.title} ✨ ${trendEv.action} Escríbenos por ${state.business.bookingChannel || "WhatsApp"}.`
-                : `En ${state.business.name} (${np.label} en ${state.business.location}) te mostramos: ${ideaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
+                : `En ${state.business.name} (${np.label} en ${state.business.location}) te mostramos: ${rawIdeaTitle}. Escríbenos por ${state.business.bookingChannel || "WhatsApp"} para reservar.`,
             cta: `Escríbenos por ${state.business.bookingChannel || "WhatsApp"} y separa tu cita.`,
             guion: seasonEv
               ? [
@@ -2770,7 +2855,7 @@
                   `Escena 3 (12–18 s): Invitación urgente a separar cupo por ${state.business.bookingChannel || "WhatsApp"}`
                 ]
               : [
-                  scriptSample[0] || `Escena 1 (0–3 s): Gancho visual sobre "${ideaTitle}"`,
+                  scriptSample[0] || `Escena 1 (0–3 s): Gancho visual sobre "${rawIdeaTitle}"`,
                   scriptSample[1] || `Escena 2 (3–10 s): Proceso real de ${np.label.toLowerCase()} en ${state.business.name}`,
                   scriptSample[2] || `Escena 3 (10–15 s): Resultado final e invitación a reservar`
                 ],
@@ -7878,9 +7963,72 @@
       });
     }
 
-    document.getElementById("btn-cal-regen")?.addEventListener("click", () => {
-      buildCalendarFromLines(plan);
-      showToast("Calendario regenerado con tus líneas activas");
+    document.getElementById("btn-cal-regen")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-cal-regen");
+      const prevTxt = btn ? btn.textContent : "Regenerar";
+      const avoidTitles = (plan.posts || []).map((p) => p.title).filter(Boolean);
+      if (btn) { btn.disabled = true; btn.textContent = "Generando ideas nuevas..."; }
+
+      let aiUsed = false;
+      if (isPhpBackendHost() && !state.adminData?.aiControl?.killSwitch && plan.posts?.length) {
+        try {
+          const monthNum = getMonthNumberFromLabel(plan.monthLabel);
+          const ecSeason = getEcuadorSeasonalForMonth(monthNum, state.business)[0];
+          const res = await fetch("api/ai.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: "calendar_refresh",
+              email: state.session?.email || "",
+              count: Math.min(12, Math.max(6, plan.posts.length)),
+              monthNum,
+              seasonHint: ecSeason?.name || "",
+              avoidTitles,
+              business: state.business
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.usedLiveAi && Array.isArray(data.content?.posts) && data.content.posts.length >= 4) {
+              const aiPosts = data.content.posts;
+              const fmts = ["Reel", "Carrusel", "Historia", "Foto"];
+              const ordered = plan.posts.slice().sort((a, b) => a.day - b.day);
+              let k = 0;
+              ordered.forEach((p, idx) => {
+                if (p.status === "Publicada") return;
+                const src = aiPosts[k % aiPosts.length];
+                k++;
+                const t = String(src.title || src.titulo || p.title);
+                p.title = t.length > 44 ? t.slice(0, 41) + "..." : t;
+                p.format = fmts[idx % fmts.length];
+                if (src.network && ["Instagram", "TikTok", "Facebook"].includes(src.network)) p.network = src.network;
+                p.line = String(src.line || "Tendencia 2026");
+                p.trendTag = String(src.trendTag || "Tendencia IA 2026");
+                p.seasonTag = /ecuador|navidad|carnaval|madre|padre|fiesta/i.test(p.trendTag + " " + p.line) ? p.trendTag : "";
+                p.content = {
+                  idea: String(src.idea || t),
+                  titulo: String(src.titulo || t),
+                  copy: String(src.copy || p.content?.copy || ""),
+                  cta: String(src.cta || p.content?.cta || ""),
+                  guion: Array.isArray(src.guion) && src.guion.length ? src.guion.map(String) : (p.content?.guion || []),
+                  hashtags: String(src.hashtags || localHashtagPack(state.business))
+                };
+              });
+              const u = ensureUsageState();
+              u.tokens = (u.tokens || 0) + Number(data.tokensUsed || 900);
+              aiUsed = true;
+            }
+          }
+        } catch {}
+      }
+
+      if (!aiUsed) {
+        buildCalendarFromLines(plan, { fresh: true, avoidTitles });
+      } else {
+        saveState();
+      }
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      showToast(aiUsed ? "✨ Nuevas ideas en tendencia generadas con IA" : "✨ Nuevas ideas y tendencias aplicadas");
       render();
     });
 
