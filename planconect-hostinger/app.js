@@ -1942,7 +1942,9 @@
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && data.sent) return { sent: true, via: "Hostinger Correo" };
+          if (data && data.sent) {
+            return { sent: true, via: data.provider === "smtp" ? "SMTP Autenticado" : "Hostinger Correo" };
+          }
         }
       } catch {}
     }
@@ -2056,6 +2058,7 @@
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
         whatsappConfig: { phoneId: "", wabaId: "", templateName: "recordatorio_publicacion", templateLang: "es", enabled: true, hasToken: false, hasCronSecret: false },
         instagramConfig: { appId: "", configId: "", hasSecret: false, enabled: true },
+        smtpConfig: { host: "smtp.hostinger.com", port: 465, secure: "ssl", user: "", fromEmail: "no-reply@planconect.com", fromName: "PlanConect", enabled: true, hasPassword: false },
         cacEstimate: 0,
         churnHistory: [],
         accounts: [],
@@ -2342,6 +2345,9 @@
         }
         if (data.settings.instagram_config && typeof data.settings.instagram_config === "object") {
           state.adminData.instagramConfig = { ...state.adminData.instagramConfig, ...data.settings.instagram_config };
+        }
+        if (data.settings.smtp_config && typeof data.settings.smtp_config === "object") {
+          state.adminData.smtpConfig = { ...state.adminData.smtpConfig, ...data.settings.smtp_config };
         }
         if (data.settings.ai_control && typeof data.settings.ai_control === "object") {
           state.adminData.aiControl = { ...state.adminData.aiControl, ...data.settings.ai_control };
@@ -6088,9 +6094,6 @@
             <label style="font-size:13px">Alcance geográfico<input type="text" id="adm-pf-city" value="${escapeHtml(pInfo.cityScope || "Vía a la Costa · Guayaquil")}" style="height:38px"></label>
             <label style="font-size:13px">Correo oficial de contacto<input type="email" id="adm-int-from" value="${escapeHtml(adm.integrations?.fromEmail || pInfo.contactEmail || "soporte@planconect.com")}" style="height:38px"></label>
             <label style="font-size:13px">Google OAuth Client ID<input type="text" id="adm-int-gclient" value="${escapeHtml(adm.integrations?.googleClientId || "")}" style="height:38px"></label>
-            <input type="hidden" id="adm-int-ejs-svc" value="${escapeHtml(adm.integrations?.emailjsServiceId || "")}">
-            <input type="hidden" id="adm-int-ejs-tpl" value="${escapeHtml(adm.integrations?.emailjsTemplateId || "")}">
-            <input type="hidden" id="adm-int-ejs-pub" value="${escapeHtml(adm.integrations?.emailjsPublicKey || "")}">
             <div><button type="button" class="cta sm" id="btn-adm-save-platform">Guardar datos generales</button></div>
           </div>
 
@@ -6126,6 +6129,73 @@
             </div>
           </div>
         </section>
+
+        ${(() => {
+          const sm = adm.smtpConfig || {};
+          const ejs = adm.integrations || {};
+          const smtpReady = !!(sm.host && sm.user && sm.hasPassword && sm.enabled !== false);
+          const ejsReady = !!(ejs.emailjsServiceId && ejs.emailjsTemplateId && ejs.emailjsPublicKey);
+          return `
+            <section class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div>
+                  <h3 style="margin:0">Entregabilidad de correos de verificación (SMTP Hostinger / EmailJS)</h3>
+                  <p class="hint" style="margin:4px 0 0">Configura tu correo corporativo con autenticación SMTP (recomendado) o EmailJS para que los códigos de 6 dígitos lleguen a la <b>Bandeja de entrada</b> y no a Spam.</p>
+                </div>
+                <span class="chip ${smtpReady || ejsReady ? "ok" : "car"}">${smtpReady ? "SMTP autenticado activo" : (ejsReady ? "EmailJS activo" : "Solo PHP mail() básico")}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+                <label style="font-size:13px">Servidor SMTP (Hostinger)
+                  <input type="text" id="adm-smtp-host" placeholder="smtp.hostinger.com" value="${escapeHtml(sm.host || "smtp.hostinger.com")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Puerto SMTP
+                  <input type="number" id="adm-smtp-port" min="1" max="65535" value="${Number(sm.port || 465)}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Cifrado
+                  <select id="adm-smtp-secure" style="height:38px">
+                    <option value="ssl" ${(sm.secure || "ssl") === "ssl" ? "selected" : ""}>SSL (puerto 465 · recomendado)</option>
+                    <option value="tls" ${sm.secure === "tls" ? "selected" : ""}>STARTTLS (puerto 587)</option>
+                    <option value="none" ${sm.secure === "none" ? "selected" : ""}>Sin cifrado</option>
+                  </select>
+                </label>
+                <label style="font-size:13px">Usuario / Correo SMTP
+                  <input type="email" id="adm-smtp-user" placeholder="no-reply@planconect.com" value="${escapeHtml(sm.user || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">Contraseña del correo SMTP
+                  <input type="password" id="adm-smtp-pass" placeholder="${sm.hasPassword ? "•••••••••••• (guardada en servidor)" : "Contraseña de tu buzón Hostinger"}" value="" style="height:38px">
+                </label>
+                <label style="font-size:13px">Correo remitente visible (From)
+                  <input type="email" id="adm-smtp-from" placeholder="no-reply@planconect.com" value="${escapeHtml(sm.fromEmail || sm.user || adm.integrations?.fromEmail || "no-reply@planconect.com")}" style="height:38px">
+                </label>
+              </div>
+              <label class="opt ${sm.enabled !== false ? "on" : ""}" style="margin:0">
+                <input type="checkbox" id="adm-smtp-enabled" ${sm.enabled !== false ? "checked" : ""}>Usar SMTP autenticado al enviar códigos de verificación
+              </label>
+              <div style="border-top:1px solid var(--border);padding-top:10px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:8px">Respaldo opcional con EmailJS (si prefieres enviar sin buzón propio)</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+                  <label style="font-size:13px">EmailJS Service ID
+                    <input type="text" id="adm-int-ejs-svc" placeholder="service_xxxxxxx" value="${escapeHtml(ejs.emailjsServiceId || "")}" style="height:38px">
+                  </label>
+                  <label style="font-size:13px">EmailJS Template ID
+                    <input type="text" id="adm-int-ejs-tpl" placeholder="template_xxxxxxx" value="${escapeHtml(ejs.emailjsTemplateId || "")}" style="height:38px">
+                  </label>
+                  <label style="font-size:13px">EmailJS Public Key
+                    <input type="text" id="adm-int-ejs-pub" placeholder="public_xxxxxxxxxxxx" value="${escapeHtml(ejs.emailjsPublicKey || "")}" style="height:38px">
+                  </label>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button type="button" class="cta sm" id="btn-adm-save-smtp">Guardar correo SMTP / EmailJS</button>
+                <input type="email" id="adm-smtp-test-email" placeholder="Correo destino de prueba" value="${escapeHtml(state.session?.email || "")}" style="height:36px;max-width:240px">
+                <button type="button" class="cta ghost sm" id="btn-adm-test-smtp">Enviar correo de prueba</button>
+              </div>
+              <div class="notice-box" style="margin:0;font-size:12.5px">
+                <b>Recomendado en Hostinger:</b> en hPanel → <b>Correos</b>, crea <code>no-reply@planconect.com</code>, pon aquí <code>smtp.hostinger.com</code> (puerto <code>465 SSL</code>) y haz clic en <b>Enviar correo de prueba</b>. Hostinger firma tus correos con DKIM y SPF para evitar Spam.
+              </div>
+            </section>
+          `;
+        })()}
 
         ${(() => {
           const wa = adm.whatsappConfig || {};
@@ -10181,7 +10251,7 @@
     // Seguridad y configuración
     const savePlatBtn = document.getElementById("btn-adm-save-platform");
     if (savePlatBtn) {
-      savePlatBtn.addEventListener("click", () => {
+      savePlatBtn.addEventListener("click", async () => {
         adm.platformInfo = {
           name: document.getElementById("adm-pf-name")?.value.trim() || "PlanConect",
           tagline: document.getElementById("adm-pf-tagline")?.value.trim() || "",
@@ -10197,10 +10267,131 @@
         };
         recordAdminActivity("Configuración general guardada", `${adm.platformInfo.name} · ${adm.platformInfo.cityScope}`);
         saveState();
+        if (isPhpBackendHost() && state.session?.email) {
+          savePlatBtn.disabled = true;
+          try {
+            await fetch("api/state.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: state.session.email, state })
+            });
+          } catch {} finally {
+            savePlatBtn.disabled = false;
+          }
+        }
         showToast("Datos generales guardados");
         render();
       });
     }
+
+    document.getElementById("adm-smtp-port")?.addEventListener("change", (ev) => {
+      const p = Number(ev.target.value);
+      const secEl = document.getElementById("adm-smtp-secure");
+      if (secEl && p === 465) secEl.value = "ssl";
+      if (secEl && p === 587) secEl.value = "tls";
+    });
+
+    document.getElementById("btn-adm-save-smtp")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-adm-save-smtp");
+      const host = (document.getElementById("adm-smtp-host")?.value || "").trim() || "smtp.hostinger.com";
+      const port = Math.min(65535, Math.max(1, Number(document.getElementById("adm-smtp-port")?.value) || 465));
+      const secure = document.getElementById("adm-smtp-secure")?.value || (port === 587 ? "tls" : "ssl");
+      const user = (document.getElementById("adm-smtp-user")?.value || "").trim();
+      const passInput = (document.getElementById("adm-smtp-pass")?.value || "").trim();
+      const fromEmail = (document.getElementById("adm-smtp-from")?.value || "").trim() || user || adm.integrations?.fromEmail || "no-reply@planconect.com";
+      const enabled = document.getElementById("adm-smtp-enabled")?.checked !== false;
+
+      const cleanSmtp = {
+        host,
+        port,
+        secure,
+        user,
+        fromEmail,
+        fromName: "PlanConect",
+        enabled,
+        hasPassword: Boolean(passInput || adm.smtpConfig?.hasPassword)
+      };
+      adm.smtpConfig = cleanSmtp;
+      adm.integrations = {
+        ...(adm.integrations || {}),
+        fromEmail: (document.getElementById("adm-int-from")?.value || "").trim() || fromEmail,
+        emailjsServiceId: (document.getElementById("adm-int-ejs-svc")?.value || "").trim(),
+        emailjsTemplateId: (document.getElementById("adm-int-ejs-tpl")?.value || "").trim(),
+        emailjsPublicKey: (document.getElementById("adm-int-ejs-pub")?.value || "").trim()
+      };
+      recordAdminActivity("Correo SMTP / EmailJS actualizado", `${host}:${port} · ${user || "sin usuario SMTP"}`);
+
+      if (isPhpBackendHost() && state.session?.email) {
+        if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
+        try {
+          const payloadState = {
+            ...state,
+            adminData: {
+              ...adm,
+              smtpConfig: { ...cleanSmtp, passInput }
+            }
+          };
+          const res = await fetch("api/state.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: state.session.email, state: payloadState })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const passEl = document.getElementById("adm-smtp-pass");
+          if (passEl) passEl.value = "";
+          saveState();
+          showToast(cleanSmtp.hasPassword && user ? "Correo SMTP guardado y listo para enviar" : "Configuración de correo guardada");
+        } catch {
+          saveState();
+          showToast("No se pudo guardar en servidor; verifica conexión.");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Guardar correo SMTP / EmailJS"; }
+        }
+      } else {
+        saveState();
+        showToast("Configuración de correo guardada en vista local");
+      }
+      render();
+    });
+
+    document.getElementById("btn-adm-test-smtp")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost()) {
+        showToast("La prueba de correo funciona en planconect.com (PHP).");
+        return;
+      }
+      const targetEmail = (document.getElementById("adm-smtp-test-email")?.value || state.session?.email || "").trim();
+      if (!targetEmail || !targetEmail.includes("@")) {
+        showToast("Escribe un correo de destino válido para probar.");
+        return;
+      }
+      const btn = document.getElementById("btn-adm-test-smtp");
+      if (btn) { btn.disabled = true; btn.textContent = "Enviando..."; }
+      try {
+        const res = await fetch("api/send-verification.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "test",
+            adminEmail: state.session?.email || "",
+            email: targetEmail,
+            name: state.session?.userName || "Administradora PlanConect",
+            fromEmail: (document.getElementById("adm-smtp-from")?.value || adm.smtpConfig?.fromEmail || "").trim()
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data?.sent) {
+          showToast(data.provider === "smtp"
+            ? `Correo SMTP real enviado a ${targetEmail} (revisa Bandeja de entrada)`
+            : `Correo enviado por PHP mail() a ${targetEmail} (recomendado activar SMTP propio)`);
+        } else {
+          showToast(data?.error || data?.smtpError || "No se pudo enviar el correo de prueba");
+        }
+      } catch {
+        showToast("Error de red al conectar con api/send-verification.php");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Enviar correo de prueba"; }
+      }
+    });
 
     document.getElementById("btn-adm-save-wa")?.addEventListener("click", async () => {
       const btn = document.getElementById("btn-adm-save-wa");

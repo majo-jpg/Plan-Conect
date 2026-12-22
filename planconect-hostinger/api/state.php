@@ -141,6 +141,20 @@ function pc_fetch_settings(PDO $pdo): array {
       ];
       continue;
     }
+    if ($key === 'smtp_config' && is_array($val)) {
+      $smtpPass = trim((string)($val['pass'] ?? ''));
+      $out['smtp_config'] = [
+        'host'        => (string)($val['host'] ?? 'smtp.hostinger.com'),
+        'port'        => (int)($val['port'] ?? 465),
+        'secure'      => (string)($val['secure'] ?? 'ssl'),
+        'user'        => (string)($val['user'] ?? ''),
+        'fromEmail'   => (string)($val['fromEmail'] ?? ''),
+        'fromName'    => (string)($val['fromName'] ?? 'PlanConect'),
+        'enabled'     => isset($val['enabled']) ? (bool)$val['enabled'] : true,
+        'hasPassword' => $smtpPass !== ''
+      ];
+      continue;
+    }
     if ($key === 'admin_config' && is_array($val)) {
       $out[$key] = pc_strip_demo_from_admin_config($val);
       continue;
@@ -815,6 +829,33 @@ if ($method === 'POST') {
           'enabled'   => isset($igIn['enabled']) ? (bool)$igIn['enabled'] : true
         ];
         $setStmt->execute([':k' => 'instagram_config', ':v' => json_encode($igSave, JSON_UNESCAPED_UNICODE)]);
+      }
+      if (isset($adm['smtpConfig']) && is_array($adm['smtpConfig'])) {
+        $smtpIn = $adm['smtpConfig'];
+        $exPass = '';
+        try {
+          $exRaw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'smtp_config' LIMIT 1")->fetchColumn();
+          if ($exRaw) {
+            $exArr = json_decode((string)$exRaw, true);
+            if (is_array($exArr) && !empty($exArr['pass'])) $exPass = (string)$exArr['pass'];
+          }
+        } catch (Throwable $e) {}
+        $newPass = trim((string)($smtpIn['passInput'] ?? ''));
+        $port = (int)($smtpIn['port'] ?? 465);
+        if ($port <= 0 || $port > 65535) $port = 465;
+        $secure = strtolower(trim((string)($smtpIn['secure'] ?? ($port === 587 ? 'tls' : 'ssl'))));
+        if (!in_array($secure, ['ssl', 'tls', 'none'], true)) $secure = ($port === 587 ? 'tls' : 'ssl');
+        $smtpSave = [
+          'host'      => trim((string)($smtpIn['host'] ?? 'smtp.hostinger.com')),
+          'port'      => $port,
+          'secure'    => $secure,
+          'user'      => trim((string)($smtpIn['user'] ?? '')),
+          'pass'      => $newPass !== '' ? $newPass : $exPass,
+          'fromEmail' => trim((string)($smtpIn['fromEmail'] ?? '')),
+          'fromName'  => trim((string)($smtpIn['fromName'] ?? 'PlanConect')) ?: 'PlanConect',
+          'enabled'   => isset($smtpIn['enabled']) ? (bool)$smtpIn['enabled'] : true
+        ];
+        $setStmt->execute([':k' => 'smtp_config', ':v' => json_encode($smtpSave, JSON_UNESCAPED_UNICODE)]);
       }
       $admCfgKeys = ['plansConfig', 'categories', 'contentPillars', 'seedTrends', 'coupons', 'supportTickets', 'validationFeedback', 'activityLogs', 'aiErrorLogs', 'platformInfo', 'securityPolicy', 'adminEmails'];
       $admCfgPayload = [];

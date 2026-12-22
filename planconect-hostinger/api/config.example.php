@@ -30,6 +30,15 @@ return [
   'instagram_app_id' => '',
   'instagram_app_secret' => '',
   'instagram_config_id' => '',
+  // Opcional: SMTP autenticado (Hostinger correo corporativo / Gmail App Password / Brevo)
+  // para que los códigos de verificación lleguen a Bandeja de entrada con firma DKIM/SPF.
+  'smtp_host' => '',
+  'smtp_port' => 465,
+  'smtp_secure' => 'ssl',
+  'smtp_user' => '',
+  'smtp_pass' => '',
+  'smtp_from_email' => '',
+  'smtp_from_name' => 'PlanConect',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
     'admin@planconect.ec',
