@@ -207,11 +207,13 @@ function pc_wa_send_cloud_message(
   if (is_array($dec) && !empty($dec['error']['error_data']['details'])) {
     $errMsg .= ' (' . (string)$dec['error']['error_data']['details'] . ')';
   }
+  $errCode = is_array($dec) && isset($dec['error']['code']) ? (int)$dec['error']['code'] : null;
 
   return [
-    'ok'       => false,
-    'httpCode' => $code,
-    'error'    => $errMsg
+    'ok'        => false,
+    'httpCode'  => $code,
+    'errorCode' => $errCode,
+    'error'     => $errMsg
   ];
 }
 
@@ -401,9 +403,11 @@ if ($method === 'POST') {
       ]);
     }
     pc_json([
-      'ok'    => false,
-      'mode'  => 'live',
-      'error' => $sendRes['error'] ?: 'Meta API rechazó el envío de prueba'
+      'ok'        => false,
+      'mode'      => 'live',
+      'phoneE164' => '+' . $phone,
+      'errorCode' => $sendRes['errorCode'] ?? null,
+      'error'     => $sendRes['error'] ?: 'Meta API rechazó el envío de prueba'
     ], 502);
   }
 

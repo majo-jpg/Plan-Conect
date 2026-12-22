@@ -6242,6 +6242,7 @@
                 <button type="button" class="cta ghost sm" id="btn-adm-test-wa">Enviar prueba</button>
                 <button type="button" class="cta ghost sm" id="btn-adm-run-wa-cron">Ejecutar envíos pendientes ahora</button>
               </div>
+              <div id="adm-wa-test-result" class="notice-box" style="margin:0;font-size:12.5px;display:none"></div>
               <div class="notice-box" style="margin:0;font-size:12.5px">
                 <b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.
               </div>
@@ -10468,11 +10469,16 @@
           })
         });
         const data = await res.json();
+        const box = document.getElementById("adm-wa-test-result");
         if (res.ok && data?.ok) {
-          showToast(data.mode === "live"
-            ? `WhatsApp real enviado a ${data.phoneE164}`
-            : `Modo prueba OK (${data.phoneE164}): "${data.previewText}"`);
+          const msg = data.mode === "live"
+            ? `✅ Meta aceptó el envío hacia ${data.phoneE164} (ID: ${data.messageId || "ok"}). Nota: si ese es exactamente el mismo número configurado como emisor en Meta, prueba enviando al WhatsApp de otro celular.`
+            : `Modo prueba OK (${data.phoneE164}): "${data.previewText}"`;
+          if (box) { box.style.display = "block"; box.textContent = msg; }
+          showToast(data.mode === "live" ? `WhatsApp real enviado a ${data.phoneE164}` : msg);
         } else {
+          const errMsg = `❌ Meta rechazó el envío${data?.phoneE164 ? " a " + data.phoneE164 : ""}: ${data?.error || "Error desconocido"}`;
+          if (box) { box.style.display = "block"; box.textContent = errMsg; }
           showToast(data?.error || "No se pudo enviar prueba de WhatsApp");
         }
       } catch {
