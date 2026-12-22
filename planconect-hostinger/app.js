@@ -10470,15 +10470,28 @@
         });
         const data = await res.json();
         const box = document.getElementById("adm-wa-test-result");
+        const d = data?.diag || null;
+        const diagHtml = d ? `
+          <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:12px">
+            ${d.sameAsSender ? `<div style="color:#b42318;font-weight:700">⚠️ Atención: el número destino (${escapeHtml(data?.phoneE164 || "")}) es exactamente el MISMO número emisor de Meta (${escapeHtml(d.senderDisplay)}). Prueba enviando a otro celular distinto.</div>` : ""}
+            <div><b>Emisor en Meta:</b> ${escapeHtml(d.senderDisplay || d.phoneError || "Sin dato")} · <b>Estado:</b> ${escapeHtml(d.phoneStatus || "—")} · <b>Modo:</b> ${escapeHtml(d.accountMode || "—")} · <b>Nombre verificado:</b> ${escapeHtml(d.verifiedName || "—")} (${escapeHtml(d.nameStatus || "—")})</div>
+            ${Array.isArray(d.templates) && d.templates.length ? `<div><b>Plantillas en Meta:</b> ${d.templates.map((t) => `${escapeHtml(t.name)} [${escapeHtml(t.language)}: ${escapeHtml(t.status)}]`).join(" · ")}</div>` : ""}
+          </div>` : "";
         if (res.ok && data?.ok) {
           const msg = data.mode === "live"
-            ? `✅ Meta aceptó el envío hacia ${data.phoneE164} (ID: ${data.messageId || "ok"}). Nota: si ese es exactamente el mismo número configurado como emisor en Meta, prueba enviando al WhatsApp de otro celular.`
+            ? `✅ Meta aceptó el envío hacia ${data.phoneE164} (ID: ${data.messageId || "ok"}).`
             : `Modo prueba OK (${data.phoneE164}): "${data.previewText}"`;
-          if (box) { box.style.display = "block"; box.textContent = msg; }
+          if (box) {
+            box.style.display = "block";
+            box.innerHTML = `<div>${escapeHtml(msg)}</div>${diagHtml}`;
+          }
           showToast(data.mode === "live" ? `WhatsApp real enviado a ${data.phoneE164}` : msg);
         } else {
           const errMsg = `❌ Meta rechazó el envío${data?.phoneE164 ? " a " + data.phoneE164 : ""}: ${data?.error || "Error desconocido"}`;
-          if (box) { box.style.display = "block"; box.textContent = errMsg; }
+          if (box) {
+            box.style.display = "block";
+            box.innerHTML = `<div>${escapeHtml(errMsg)}</div>${diagHtml}`;
+          }
           showToast(data?.error || "No se pudo enviar prueba de WhatsApp");
         }
       } catch {

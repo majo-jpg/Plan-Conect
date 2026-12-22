@@ -129,6 +129,85 @@ function pc_wa_compute_remind_at(string $dateStr, string $timeStr, string $leadM
   return date('Y-m-d H:i:s', $remTs);
 }
 
+function pc_wa_graph_get(string $path, string $token): array {
+  if (!function_exists('curl_init') || $token === '') {
+    return ['ok' => false, 'error' => 'cURL o token faltante'];
+  }
+  $ch = curl_init('https://graph.facebook.com/v21.0/' . ltrim($path, '/'));
+  curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_TIMEOUT        => 12,
+    CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token]
+  ]);
+  $raw = curl_exec($ch);
+  $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  $err = curl_error($ch);
+  curl_close($ch);
+  $dec = $raw ? json_decode((string)$raw, true) : null;
+  if ($code >= 200 && $code < 300 && is_array($dec)) {
+    return ['ok' => true, 'data' => $dec];
+  }
+  $msg = is_array($dec) && !empty($dec['error']['message']) ? (string)$dec['error']['message'] : ($err ?: ('HTTP ' . $code));
+  return ['ok' => false, 'error' => $msg];
+}
+
+function pc_wa_collect_diagnostics(array $creds, string $targetPhone = ''): array {
+  $diag = [
+    'senderDisplay' => '',
+    'senderDigits'  => '',
+    'sameAsSender'  => false,
+    'verifiedName'  => '',
+    'phoneStatus'   => '',
+    'codeStatus'    => '',
+    'accountMode'   => '',
+    'nameStatus'    => '',
+    'qualityRating' => '',
+    'phoneError'    => '',
+    'templates'     => []
+  ];
+  if ($creds['phoneId'] !== '' && $creds['token'] !== '') {
+    $pRes = pc_wa_graph_get(
+      rawurlencode($creds['phoneId']) . '?fields=display_phone_number,verified_name,code_verification_status,quality_rating,status,account_mode,name_status',
+      $creds['token']
+    );
+    if ($pRes['ok']) {
+      $d = $pRes['data'];
+      $disp = (string)($d['display_phone_number'] ?? '');
+      $digits = preg_replace('/\D+/', '', $disp);
+      $diag['senderDisplay'] = $disp;
+      $diag['senderDigits']  = $digits;
+      $diag['sameAsSender']  = ($targetPhone !== '' && $digits !== '' && $digits === $targetPhone);
+      $diag['verifiedName']  = (string)($d['verified_name'] ?? '');
+      $diag['phoneStatus']   = (string)($d['status'] ?? '');
+      $diag['codeStatus']    = (string)($d['code_verification_status'] ?? '');
+      $diag['accountMode']   = (string)($d['account_mode'] ?? '');
+      $diag['nameStatus']    = (string)($d['name_status'] ?? '');
+      $diag['qualityRating'] = (string)($d['quality_rating'] ?? '');
+    } else {
+      $diag['phoneError'] = (string)$pRes['error'];
+    }
+  }
+  if ($creds['wabaId'] !== '' && $creds['token'] !== '') {
+    $tplRes = pc_wa_graph_get(
+      rawurlencode($creds['wabaId']) . '/message_templates?fields=name,status,language,category,rejected_reason&limit=10',
+      $creds['token']
+    );
+    if ($tplRes['ok'] && !empty($tplRes['data']['data']) && is_array($tplRes['data']['data'])) {
+      foreach ($tplRes['data']['data'] as $t) {
+        $diag['templates'][] = [
+          'name'     => (string)($t['name'] ?? ''),
+          'status'   => (string)($t['status'] ?? ''),
+          'language' => (string)($t['language'] ?? ''),
+          'category' => (string)($t['category'] ?? '')
+        ];
+      }
+    }
+  }
+  return $diag;
+}
+
 function pc_wa_send_cloud_message(
   array $creds,
   string $toPhone,
@@ -386,6 +465,7 @@ if ($method === 'POST') {
       ]);
     }
 
+    $diag = pc_wa_collect_diagnostics($creds, $phone);
     $sendRes = pc_wa_send_cloud_message(
       $creds,
       $phone,
@@ -399,7 +479,8 @@ if ($method === 'POST') {
         'ok'        => true,
         'mode'      => 'live',
         'phoneE164' => '+' . $phone,
-        'messageId' => $sendRes['messageId']
+        'messageId' => $sendRes['messageId'],
+        'diag'      => $diag
       ]);
     }
     pc_json([
@@ -407,7 +488,8 @@ if ($method === 'POST') {
       'mode'      => 'live',
       'phoneE164' => '+' . $phone,
       'errorCode' => $sendRes['errorCode'] ?? null,
-      'error'     => $sendRes['error'] ?: 'Meta API rechazó el envío de prueba'
+      'error'     => $sendRes['error'] ?: 'Meta API rechazó el envío de prueba',
+      'diag'      => $diag
     ], 502);
   }
 
