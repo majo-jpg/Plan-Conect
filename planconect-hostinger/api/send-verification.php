@@ -235,30 +235,27 @@ $fromName = pc_clean_header_str($smtp['fromName'] ?? 'PlanConect') ?: 'PlanConec
 $replyTo  = $requestedFrom ?: $fromEmail;
 
 $isTest  = ($action === 'test');
-$subject = $isTest
-  ? "Prueba de entregabilidad PlanConect · Código: $code"
-  : "Autoriza tu ingreso a PlanConect · Código: $code";
+$subject = "Tu código de verificación de PlanConect: $code";
 
-$textBody = "PlanConect\r\n\r\n"
+$textBody = "PlanConect · Correo de verificación\r\n\r\n"
   . "Hola $name,\r\n\r\n"
-  . ($isTest
-      ? "Este es un correo de prueba real desde PlanConect para verificar que tus códigos llegan a la Bandeja de entrada.\r\n\r\n"
-      : "Recibimos una solicitud para autorizar tu correo en PlanConect. Ingresa este código de 6 dígitos para confirmar tu acceso:\r\n\r\n")
+  . "Usa el siguiente código de verificación para confirmar tu correo electrónico y continuar en PlanConect:\r\n\r\n"
   . "Código de verificación: $code\r\n\r\n"
-  . "Este código vence en 15 minutos.\r\n"
-  . "Si no solicitaste este ingreso, ignora este mensaje.\r\n";
+  . "Este código es válido durante 15 minutos.\r\n"
+  . "Si no solicitaste esta verificación, puedes ignorar este correo de forma segura.\r\n";
 
 $htmlBody = "<!DOCTYPE html>
 <html lang='es'>
 <body style='font-family:Arial,sans-serif;background:#F5EDE7;padding:24px;color:#39323B;margin:0;'>
   <div style='max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #E6DDE8;'>
-    <h2 style='margin:0 0 12px;color:#7D6689;'>PlanConect</h2>
-    <p style='margin:0 0 12px;'>Hola <b>$name</b>,</p>
-    <p style='margin:0 0 16px;'>" . ($isTest
-      ? 'Este es un correo de prueba real enviado desde el servidor de <b>PlanConect</b> para confirmar tu entregabilidad en bandeja de entrada.'
-      : 'Recibimos una solicitud para ingresar y autorizar tu correo en <b>PlanConect</b>. Ingresa este código para confirmar tu acceso:') . "</p>
-    <div style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#7D6689;background:#EFE7F3;padding:14px 20px;border-radius:12px;text-align:center;margin:18px 0;'>$code</div>
-    <p style='font-size:13px;color:#5C5260;margin:0;'>Vigencia: 15 minutos. Si no intentaste ingresar a PlanConect, no compartas este código e ignora este mensaje.</p>
+    <div style='font-size:12px;font-weight:bold;letter-spacing:0.6px;text-transform:uppercase;color:#9B7EA8;margin-bottom:4px;'>Correo de verificación</div>
+    <h2 style='margin:0 0 14px;color:#7D6689;'>PlanConect</h2>
+    <p style='margin:0 0 12px;line-height:1.5;'>Hola <b>$name</b>,</p>
+    <p style='margin:0 0 16px;line-height:1.5;'>Usa el siguiente código de verificación para confirmar tu correo electrónico y continuar en <b>PlanConect</b>:</p>
+    <div style='font-size:30px;font-weight:bold;letter-spacing:8px;color:#7D6689;background:#EFE7F3;padding:16px 20px;border-radius:12px;text-align:center;margin:18px 0;'>$code</div>
+    <p style='font-size:13px;color:#5C5260;margin:0;line-height:1.5;'>Este código es válido durante <b>15 minutos</b>. Si no solicitaste esta verificación, puedes ignorar este correo de forma segura.</p>
+    <hr style='border:none;border-top:1px solid #EFE7F3;margin:18px 0 12px;'>
+    <div style='font-size:12px;color:#8A7E90;'>Equipo PlanConect · planconect.com</div>
   </div>
 </body>
 </html>";
