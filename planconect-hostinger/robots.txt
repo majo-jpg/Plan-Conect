@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /database/
+Disallow: /uploads/
+
+Sitemap: https://planconect.com/sitemap.xml
