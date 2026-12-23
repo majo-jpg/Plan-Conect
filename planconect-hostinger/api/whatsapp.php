@@ -204,8 +204,33 @@ function pc_wa_collect_diagnostics(array $creds, string $targetPhone = ''): arra
         ];
       }
     }
+    $wabaRes = pc_wa_graph_get(
+      rawurlencode($creds['wabaId']) . '?fields=account_review_status,business_verification_status,currency,ownership_type',
+      $creds['token']
+    );
+    if ($wabaRes['ok']) {
+      $wd = $wabaRes['data'];
+      $diag['wabaReview']  = (string)($wd['account_review_status'] ?? '');
+      $diag['bizVerified'] = (string)($wd['business_verification_status'] ?? '');
+      $diag['wabaCurrency']= (string)($wd['currency'] ?? '');
+      $diag['wabaOwner']   = (string)($wd['ownership_type'] ?? '');
+    } else {
+      $diag['wabaError'] = (string)$wabaRes['error'];
+    }
   }
   return $diag;
+}
+
+function pc_wa_get_webhook_logs(?PDO $pdo): array {
+  if (!$pdo) return [];
+  try {
+    $raw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'whatsapp_webhook_logs' LIMIT 1")->fetchColumn();
+    if ($raw) {
+      $arr = json_decode((string)$raw, true);
+      if (is_array($arr)) return $arr;
+    }
+  } catch (Throwable $e) {}
+  return [];
 }
 
 function pc_wa_send_cloud_message(
@@ -350,6 +375,28 @@ function pc_wa_run_due_batch(PDO $pdo, array $creds): array {
 $method = $_SERVER['REQUEST_METHOD'];
 $action = (string)($_GET['action'] ?? '');
 
+// Meta Webhook verification handshake (GET ?hub.mode=subscribe&hub.verify_token=...&hub.challenge=...)
+if ($method === 'GET' && isset($_GET['hub_challenge'])) {
+  $creds = pc_wa_load_creds($pdo, $cfg);
+  $expectedToken = $creds['cronSecret'] !== '' ? $creds['cronSecret'] : 'planconect_wa_webhook';
+  $givenToken = (string)($_GET['hub_verify_token'] ?? '');
+  if ($givenToken !== '' && hash_equals($expectedToken, $givenToken)) {
+    http_response_code(200);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo (string)$_GET['hub_challenge'];
+    exit;
+  }
+  pc_json(['ok' => false, 'error' => 'Verify token inválido'], 403);
+}
+
+if ($method === 'GET' && $action === 'webhook_logs') {
+  $email = strtolower(trim((string)($_GET['email'] ?? '')));
+  if (!pc_is_admin_email($email, $cfg)) {
+    pc_json(['ok' => false, 'error' => 'Solo administradoras'], 403);
+  }
+  pc_json(['ok' => true, 'logs' => pc_wa_get_webhook_logs($pdo)]);
+}
+
 if ($method === 'GET' && $action === 'status') {
   $creds = pc_wa_load_creds($pdo, $cfg);
   $pid = $creds['phoneId'];
@@ -442,6 +489,48 @@ if ($action === 'run_cron') {
 
 if ($method === 'POST') {
   $data = pc_read_body();
+  if (($data['object'] ?? '') === 'whatsapp_business_account' && !empty($data['entry']) && is_array($data['entry'])) {
+    $logs = pc_wa_get_webhook_logs($pdo);
+    foreach ($data['entry'] as $ent) {
+      foreach (($ent['changes'] ?? []) as $chg) {
+        $statuses = $chg['value']['statuses'] ?? [];
+        if (!is_array($statuses)) continue;
+        foreach ($statuses as $st) {
+          $wamid = (string)($st['id'] ?? '');
+          $statusVal = (string)($st['status'] ?? '');
+          $recId = (string)($st['recipient_id'] ?? '');
+          $firstErr = is_array($st['errors'][0] ?? null) ? $st['errors'][0] : null;
+          $errCode = $firstErr && isset($firstErr['code']) ? (int)$firstErr['code'] : null;
+          $errTitle = $firstErr ? (string)($firstErr['title'] ?? ($firstErr['message'] ?? '')) : '';
+          $errDetails = $firstErr && !empty($firstErr['error_data']['details']) ? (string)$firstErr['error_data']['details'] : '';
+          array_unshift($logs, [
+            'time'         => date('Y-m-d H:i:s'),
+            'wamid'        => $wamid,
+            'recipient'    => $recId,
+            'status'       => $statusVal,
+            'errorCode'    => $errCode,
+            'errorTitle'   => $errTitle,
+            'errorDetails' => $errDetails
+          ]);
+          if ($pdo && $wamid !== '' && $statusVal === 'failed') {
+            $errLine = trim(($errCode ? "#{$errCode} " : '') . $errTitle . ($errDetails ? " ({$errDetails})" : ''));
+            try {
+              $pdo->prepare("UPDATE whatsapp_reminders SET status = 'failed', error_msg = :err WHERE provider_msg_id = :wid")
+                  ->execute([':err' => mb_substr($errLine ?: 'Meta webhook failed', 0, 500), ':wid' => $wamid]);
+            } catch (Throwable $e) {}
+          }
+        }
+      }
+    }
+    $logs = array_slice($logs, 0, 12);
+    if ($pdo) {
+      try {
+        $pdo->prepare("INSERT INTO app_settings (setting_key, setting_value_json) VALUES ('whatsapp_webhook_logs', :v) ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)")
+            ->execute([':v' => json_encode($logs, JSON_UNESCAPED_UNICODE)]);
+      } catch (Throwable $e) {}
+    }
+    pc_json(['ok' => true, 'received' => true]);
+  }
   $postAction = (string)($data['action'] ?? '');
   $email = strtolower(trim((string)($data['email'] ?? '')));
   $creds = pc_wa_load_creds($pdo, $cfg);
@@ -466,6 +555,7 @@ if ($method === 'POST') {
     }
 
     $diag = pc_wa_collect_diagnostics($creds, $phone);
+    $diag['webhookLogs'] = pc_wa_get_webhook_logs($pdo);
     $sendRes = pc_wa_send_cloud_message(
       $creds,
       $phone,

@@ -6240,11 +6240,13 @@
                 <button type="button" class="cta sm" id="btn-adm-save-wa">Guardar WhatsApp API</button>
                 <input type="text" id="adm-wa-test-phone" placeholder="Número prueba (ej. 0991234567)" style="height:36px;max-width:220px">
                 <button type="button" class="cta ghost sm" id="btn-adm-test-wa">Enviar prueba</button>
+                <button type="button" class="cta ghost sm" id="btn-adm-wa-webhook-logs">Ver entrega real (Webhook)</button>
                 <button type="button" class="cta ghost sm" id="btn-adm-run-wa-cron">Ejecutar envíos pendientes ahora</button>
               </div>
               <div id="adm-wa-test-result" class="notice-box" style="margin:0;font-size:12.5px;display:none"></div>
               <div class="notice-box" style="margin:0;font-size:12.5px">
-                <b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.
+                <div><b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.</div>
+                <div style="margin-top:4px"><b>Webhook Meta (para ver fallos reales de entrega como #131042):</b> URL <code>https://planconect.com/api/whatsapp.php</code> · Token de verificación: tu <b>Clave Cron</b> (campo <code>messages</code>).</div>
               </div>
             </section>
           `;
@@ -10475,7 +10477,9 @@
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:12px">
             ${d.sameAsSender ? `<div style="color:#b42318;font-weight:700">⚠️ Atención: el número destino (${escapeHtml(data?.phoneE164 || "")}) es exactamente el MISMO número emisor de Meta (${escapeHtml(d.senderDisplay)}). Prueba enviando a otro celular distinto.</div>` : ""}
             <div><b>Emisor en Meta:</b> ${escapeHtml(d.senderDisplay || d.phoneError || "Sin dato")} · <b>Estado:</b> ${escapeHtml(d.phoneStatus || "—")} · <b>Modo:</b> ${escapeHtml(d.accountMode || "—")} · <b>Nombre verificado:</b> ${escapeHtml(d.verifiedName || "—")} (${escapeHtml(d.nameStatus || "—")})</div>
+            ${(d.wabaReview || d.bizVerified) ? `<div><b>Cuenta WABA:</b> Revisión ${escapeHtml(d.wabaReview || "—")} · Verificación negocio: ${escapeHtml(d.bizVerified || "—")} · Moneda: ${escapeHtml(d.wabaCurrency || "—")}</div>` : ""}
             ${Array.isArray(d.templates) && d.templates.length ? `<div><b>Plantillas en Meta:</b> ${d.templates.map((t) => `${escapeHtml(t.name)} [${escapeHtml(t.language)}: ${escapeHtml(t.status)}]`).join(" · ")}</div>` : ""}
+            ${Array.isArray(d.webhookLogs) && d.webhookLogs.length ? `<div style="margin-top:4px"><b>Últimos eventos Webhook Meta:</b> ${d.webhookLogs.slice(0, 3).map((l) => `${escapeHtml(l.time)} → +${escapeHtml(l.recipient)} [<b>${escapeHtml(l.status)}</b>${l.errorCode ? ` #${escapeHtml(String(l.errorCode))} ${escapeHtml(l.errorTitle || "")} ${escapeHtml(l.errorDetails || "")}` : ""}]`).join(" | ")}</div>` : ""}
           </div>` : "";
         if (res.ok && data?.ok) {
           const msg = data.mode === "live"
@@ -10498,6 +10502,33 @@
         showToast("Error de red al conectar con api/whatsapp.php");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "Enviar prueba"; }
+      }
+    });
+
+    document.getElementById("btn-adm-wa-webhook-logs")?.addEventListener("click", async () => {
+      if (!isPhpBackendHost() || !state.session?.email) {
+        showToast("Disponible en planconect.com (PHP).");
+        return;
+      }
+      const box = document.getElementById("adm-wa-test-result");
+      const btn = document.getElementById("btn-adm-wa-webhook-logs");
+      if (btn) { btn.disabled = true; btn.textContent = "Consultando..."; }
+      try {
+        const res = await fetch(`api/whatsapp.php?action=webhook_logs&email=${encodeURIComponent(state.session.email)}`);
+        const data = await res.json();
+        const logs = Array.isArray(data?.logs) ? data.logs : [];
+        if (box) {
+          box.style.display = "block";
+          box.innerHTML = logs.length
+            ? `<b>Últimas respuestas reales de entrega desde Meta (Webhook):</b>` + logs.slice(0, 6).map((l) =>
+                `<div style="margin-top:4px">• ${escapeHtml(l.time)} → <b>+${escapeHtml(l.recipient)}</b> · Estado: <b>${escapeHtml(l.status)}</b>${l.errorCode ? ` · <span style="color:#b42318">Error #${escapeHtml(String(l.errorCode))}: ${escapeHtml(l.errorTitle || "")} ${escapeHtml(l.errorDetails || "")}</span>` : ""}</div>`
+              ).join("")
+            : `Aún no han llegado eventos de Meta al Webhook. Configura en Meta Developers → WhatsApp → Configuración el Webhook <code>https://planconect.com/api/whatsapp.php</code> con tu Clave Cron y suscribe <b>messages</b>.`;
+        }
+      } catch {
+        showToast("No se pudo consultar webhook_logs");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Ver entrega real (Webhook)"; }
       }
     });
 
