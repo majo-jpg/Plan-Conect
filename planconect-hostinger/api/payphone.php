@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/db.php';
 
+date_default_timezone_set('America/Guayaquil');
+
 $cfg = pc_load_config() ?: [];
 $err = null;
 $pdo = pc_get_pdo($err);
@@ -83,21 +85,29 @@ function pc_payphone_base_url(): string {
   return $scheme . '://' . $host . ($root ? $root : '');
 }
 
-function pc_payphone_activate_plan(PDO $pdo, string $email, string $bizName, string $planId, string $txCode, float $amountUsd, string $methodLabel): void {
-  $todayEs = date('d') . ' ' . ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][(int)date('n') - 1] . ' ' . date('Y');
-  $renewalEs = date('d', strtotime('+30 days')) . ' ' . ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][(int)date('n', strtotime('+30 days')) - 1] . ' ' . date('Y', strtotime('+30 days'));
+function pc_payphone_activate_plan(PDO $pdo, string $email, string $bizName, string $planId, string $txCode, float $amountUsd, string $methodLabel): array {
+  date_default_timezone_set('America/Guayaquil');
+  $todayEs = pc_format_es_date(time());
+  $newExpTs = strtotime('+30 days');
 
   $userId = null;
   $prevPlan = 'Gratis';
   if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $uStmt = $pdo->prepare('SELECT id, subscription_plan FROM users WHERE email = :email LIMIT 1');
+    $uStmt = $pdo->prepare('SELECT id, subscription_plan, renewal_date FROM users WHERE email = :email LIMIT 1');
     $uStmt->execute([':email' => strtolower($email)]);
     $uRow = $uStmt->fetch();
     if ($uRow) {
       $userId = (int)$uRow['id'];
       $prevPlan = (string)($uRow['subscription_plan'] ?: 'Gratis');
+      $curExpTs = pc_parse_es_date((string)($uRow['renewal_date'] ?? ''));
+      if (strcasecmp($prevPlan, $planId) === 0 && $curExpTs !== null && $curExpTs >= strtotime('today')) {
+        $newExpTs = strtotime('+30 days', $curExpTs);
+      }
+      $renewalEs = pc_format_es_date($newExpTs);
       $updU = $pdo->prepare("UPDATE users SET subscription_plan = :plan, status = 'Activo', renewal_date = :ren WHERE id = :id");
       $updU->execute([':plan' => $planId, ':ren' => $renewalEs, ':id' => $userId]);
+    } else {
+      $renewalEs = pc_format_es_date($newExpTs);
     }
 
     $snapStmt = $pdo->prepare('SELECT state_json FROM user_snapshots WHERE email = :email LIMIT 1');
@@ -107,6 +117,7 @@ function pc_payphone_activate_plan(PDO $pdo, string $email, string $bizName, str
       $snap = json_decode((string)$snapRaw, true);
       if (is_array($snap)) {
         $snap['subscription'] = $planId;
+        unset($snap['pendingExpiredNotice']);
         $snapSave = $pdo->prepare('UPDATE user_snapshots SET state_json = :js WHERE email = :email');
         $snapSave->execute([
           ':js'    => json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -114,6 +125,8 @@ function pc_payphone_activate_plan(PDO $pdo, string $email, string $bizName, str
         ]);
       }
     }
+  } else {
+    $renewalEs = pc_format_es_date($newExpTs);
   }
 
   $payUpd = $pdo->prepare('
@@ -145,6 +158,11 @@ function pc_payphone_activate_plan(PDO $pdo, string $email, string $bizName, str
     ':actor'  => mb_substr($methodLabel, 0, 120),
     ':cdate'  => $todayEs . ' · ' . date('H:i')
   ]);
+
+  return [
+    'renewalDate' => $renewalEs,
+    'daysLeft'    => pc_subscription_days_left($newExpTs) ?? 30
+  ];
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -203,9 +221,10 @@ if ($method === 'GET' && $action === 'callback') {
   $txStatus = (string)($body['transactionStatus'] ?? '');
 
   if ($confirmRes['httpCode'] >= 200 && $confirmRes['httpCode'] < 300 && ($statusCode === 3 || strcasecmp($txStatus, 'Approved') === 0)) {
+    $actInfo = ['renewalDate' => pc_format_es_date(strtotime('+30 days')), 'daysLeft' => 30];
     if ($pdo) {
       try {
-        pc_payphone_activate_plan(
+        $actInfo = pc_payphone_activate_plan(
           $pdo,
           (string)$txMeta['email'],
           (string)$txMeta['businessName'],
@@ -220,7 +239,9 @@ if ($method === 'GET' && $action === 'callback') {
       'payphone' => 'approved',
       'plan'     => (string)$txMeta['planId'],
       'tx'       => $clientTxId,
-      'ppid'     => $ppId
+      'ppid'     => $ppId,
+      'renewal'  => $actInfo['renewalDate'],
+      'daysLeft' => $actInfo['daysLeft']
     ]);
     header('Location: ' . $baseUrl . '/?' . $q . '#planes');
     exit;
@@ -274,9 +295,10 @@ if ($method === 'POST') {
     $txStatus = (string)($body['transactionStatus'] ?? '');
 
     if ($confirmRes['httpCode'] >= 200 && $confirmRes['httpCode'] < 300 && ($statusCode === 3 || strcasecmp($txStatus, 'Approved') === 0)) {
+      $actInfo = ['renewalDate' => pc_format_es_date(strtotime('+30 days')), 'daysLeft' => 30];
       if ($pdo) {
         try {
-          pc_payphone_activate_plan(
+          $actInfo = pc_payphone_activate_plan(
             $pdo,
             (string)$txMeta['email'],
             (string)$txMeta['businessName'],
@@ -288,11 +310,13 @@ if ($method === 'POST') {
         } catch (Throwable $e) {}
       }
       pc_json([
-        'ok'       => true,
-        'approved' => true,
-        'planId'   => (string)$txMeta['planId'],
-        'tx'       => $clientTxId,
-        'ppId'     => $ppId
+        'ok'          => true,
+        'approved'    => true,
+        'planId'      => (string)$txMeta['planId'],
+        'tx'          => $clientTxId,
+        'ppId'        => $ppId,
+        'renewalDate' => $actInfo['renewalDate'],
+        'daysLeft'    => $actInfo['daysLeft']
       ]);
     }
 
@@ -356,17 +380,20 @@ if ($method === 'POST') {
   }
 
   if ($postAction === 'simulate_approve') {
+    $actInfo = ['renewalDate' => pc_format_es_date(strtotime('+30 days')), 'daysLeft' => 30];
     if ($pdo) {
       try {
-        pc_payphone_activate_plan($pdo, $email, $bizName, $planId, $clientTxId, $amountUsd, 'PayPhone (Prueba)');
+        $actInfo = pc_payphone_activate_plan($pdo, $email, $bizName, $planId, $clientTxId, $amountUsd, 'PayPhone (Prueba)');
       } catch (Throwable $e) {}
     }
     pc_json([
-      'ok'         => true,
-      'mode'       => 'sandbox',
-      'approved'   => true,
-      'clientTxId' => $clientTxId,
-      'planId'     => $planId
+      'ok'          => true,
+      'mode'        => 'sandbox',
+      'approved'    => true,
+      'clientTxId'  => $clientTxId,
+      'planId'      => $planId,
+      'renewalDate' => $actInfo['renewalDate'],
+      'daysLeft'    => $actInfo['daysLeft']
     ]);
   }
 

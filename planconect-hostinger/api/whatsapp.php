@@ -470,21 +470,29 @@ if ($action === 'run_cron') {
   if (!$authorized) {
     pc_json(['ok' => false, 'error' => 'No autorizado para ejecutar envíos'], 403);
   }
+  $expiredSubs = pc_expire_overdue_subscriptions($pdo);
+
   if (!$creds['configured']) {
     $pending = (int)$pdo->query("SELECT COUNT(*) FROM whatsapp_reminders WHERE status = 'pending'")->fetchColumn();
     pc_json([
-      'ok'        => true,
-      'mode'      => 'sandbox',
-      'configured'=> false,
-      'processed' => 0,
-      'sent'      => 0,
-      'remaining' => $pending,
-      'message'   => 'Faltan Phone Number ID y Token permanente de Meta Cloud API en Administración.'
+      'ok'                   => true,
+      'mode'                 => 'sandbox',
+      'configured'           => false,
+      'processed'            => 0,
+      'sent'                 => 0,
+      'remaining'            => $pending,
+      'expiredSubscriptions' => count($expiredSubs),
+      'message'              => 'Faltan Phone Number ID y Token permanente de Meta Cloud API en Administración.'
     ]);
   }
 
   $res = pc_wa_run_due_batch($pdo, $creds);
-  pc_json(array_merge(['ok' => true, 'mode' => 'live', 'configured' => true], $res));
+  pc_json(array_merge([
+    'ok'                   => true,
+    'mode'                 => 'live',
+    'configured'           => true,
+    'expiredSubscriptions' => count($expiredSubs)
+  ], $res));
 }
 
 if ($method === 'POST') {

@@ -106,6 +106,7 @@ if ($action === 'login') {
   }
 
   $cleanEmail = strtolower($email);
+  pc_expire_overdue_subscriptions($pdo, $cleanEmail);
   $stmt = $pdo->prepare('SELECT id, name, email, password_hash, role, status, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
   $stmt->execute([':email' => $cleanEmail]);
   $user = $stmt->fetch();
@@ -181,6 +182,7 @@ if ($action === 'google') {
   }
 
   $cleanEmail = strtolower(trim((string)$info['email']));
+  pc_expire_overdue_subscriptions($pdo, $cleanEmail);
   $name = mb_substr(trim((string)($info['name'] ?? $info['given_name'] ?? explode('@', $cleanEmail)[0])), 0, 150);
   $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : 'user';
 

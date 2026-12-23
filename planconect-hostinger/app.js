@@ -32,6 +32,92 @@
     return `${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
   }
 
+  function parseEsDate(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (!s || s === "—" || s === "-") return null;
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 0, 0, 0, 0);
+    const months = {
+      ene: 0, jan: 0, feb: 1, mar: 2, abr: 3, apr: 3, may: 4, jun: 5,
+      jul: 6, ago: 7, aug: 7, sep: 8, oct: 9, nov: 10, dic: 11, dec: 11
+    };
+    const m = s.match(/^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/);
+    if (!m || months[m[2]] === undefined) return null;
+    return new Date(Number(m[3]), months[m[2]], Number(m[1]), 0, 0, 0, 0);
+  }
+
+  function getSubscriptionStatus() {
+    const planId = String(state?.subscription || "Gratis").trim();
+    const isPaid = !!planId && !["Gratis", "Free", "Sin plan"].includes(planId);
+    const sm = state?.session?.subscriptionMeta || null;
+    const renewalDate = sm?.renewalDate && sm.renewalDate !== "—" ? String(sm.renewalDate) : "—";
+    if (!isPaid) {
+      return { isPaid: false, renewalDate: "—", daysLeft: null, expiringSoon: false, expired: false };
+    }
+    let daysLeft = sm && sm.daysLeft !== null && sm.daysLeft !== undefined ? Number(sm.daysLeft) : null;
+    const parsed = parseEsDate(renewalDate);
+    if (parsed) {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      daysLeft = Math.round((parsed.getTime() - todayStart.getTime()) / 86400000);
+    }
+    return {
+      isPaid: true,
+      renewalDate,
+      daysLeft,
+      expiringSoon: daysLeft !== null && daysLeft >= 0 && daysLeft <= 5,
+      expired: daysLeft !== null && daysLeft < 0
+    };
+  }
+
+  function enforceLocalSubscriptionExpiry() {
+    if (!state?.session?.loggedIn || state.session.role === "admin") return false;
+    const status = getSubscriptionStatus();
+    if (!status.isPaid || !status.expired) return false;
+    const prevPlan = state.subscription;
+    const msg = `Tu suscripción al plan ${displayPlanName(prevPlan)} venció el ${status.renewalDate} y pasó automáticamente al plan Free. PayPhone cobra por pago único (sin débito automático); puedes renovar cuando quieras.`;
+    state.subscription = "Gratis";
+    state.pendingExpiredNotice = msg;
+    state.session.subscriptionMeta = {
+      plan: "Gratis",
+      renewalDate: "—",
+      daysLeft: null,
+      expiringSoon: false,
+      expiredNotice: msg
+    };
+    state.ui = state.ui || {};
+    state.ui.payphoneNotice = { type: "error", text: msg };
+    const mainAcc = (state.adminData?.accounts || []).find(
+      (a) => a.isMainDemo || a.businessName === state.business?.name
+    );
+    if (mainAcc) {
+      mainAcc.plan = "Gratis";
+      mainAcc.renewalDate = "—";
+    }
+    saveState();
+    return true;
+  }
+
+  function getPayphoneNoticeDisplay(ppNotice) {
+    if (!ppNotice) return null;
+    if (ppNotice.text) {
+      return {
+        text: ppNotice.text,
+        isError: ppNotice.type === "error" || ppNotice.status === "rejected" || ppNotice.status === "cancelled"
+      };
+    }
+    if (ppNotice.status === "approved") {
+      return {
+        text: `Pago aprobado con PayPhone: tu plan ${displayPlanName(ppNotice.plan || state.subscription)} está activo${ppNotice.tx ? ` (Ref: ${ppNotice.tx})` : ""}.`,
+        isError: false
+      };
+    }
+    return {
+      text: ppNotice.reason || "No se completó el pago con PayPhone.",
+      isError: true
+    };
+  }
+
   function isAdminEmail(email) {
     const clean = (email || "").trim().toLowerCase();
     const extra = (typeof state !== "undefined" && state?.adminData?.adminEmails) || [];
@@ -2539,9 +2625,11 @@
         state.session.subscriptionMeta = data.subscriptionMeta;
         if (data.subscriptionMeta.plan) state.subscription = data.subscriptionMeta.plan;
         if (data.subscriptionMeta.expiredNotice) {
+          state.pendingExpiredNotice = data.subscriptionMeta.expiredNotice;
           state.ui.payphoneNotice = { type: "error", text: data.subscriptionMeta.expiredNotice };
         }
       }
+      enforceLocalSubscriptionExpiry();
       sanitizeLocationData(state);
       if (!state.adminData.integrations.googleClientId) {
         state.adminData.integrations.googleClientId = DEFAULT_GOOGLE_CLIENT_ID;
@@ -3874,6 +3962,21 @@
   }
 
   function renderPanel() {
+    enforceLocalSubscriptionExpiry();
+    const subStatus = getSubscriptionStatus();
+    const expiredWarn = state.ui?.payphoneNotice?.type === "error" ? getPayphoneNoticeDisplay(state.ui.payphoneNotice) : null;
+    const subAlertHtml = expiredWarn ? `
+      <div class="adm-alert-banner warn" style="margin-bottom:14px;gap:12px;flex-wrap:wrap">
+        <span>⚠️ ${escapeHtml(expiredWarn.text)}</span>
+        <button type="button" class="cta sm" data-nav="planes">Renovar en Mi Plan →</button>
+      </div>
+    ` : (subStatus.isPaid && subStatus.expiringSoon ? `
+      <div class="adm-alert-banner warn" style="margin-bottom:14px;gap:12px;flex-wrap:wrap">
+        <span>⏳ <b>${subStatus.daysLeft === 0 ? "Tu plan vence hoy" : `Tu plan vence en ${subStatus.daysLeft} día${subStatus.daysLeft === 1 ? "" : "s"}`}</b> (${escapeHtml(subStatus.renewalDate)}). PayPhone no cobra automático cada mes.</span>
+        <button type="button" class="cta sm" data-nav="planes">Renovar plan →</button>
+      </div>
+    ` : "");
+
     const b = state.business || {};
     const userFirst = escapeHtml(state.session.userName || "bienvenida");
     const isConfigured = !!b.profileCompleted && !!b.name && !!b.type;
@@ -3889,6 +3992,8 @@
             <button type="button" class="cta sm" data-nav="mi-negocio">Editar tu perfil →</button>
           </div>
         </header>
+
+        ${subAlertHtml}
 
         <section class="bt-onboard-hero">
           <div style="max-width:620px;display:flex;flex-direction:column;gap:8px">
@@ -3959,6 +4064,8 @@
           </button>
         </div>
       </header>
+
+      ${subAlertHtml}
 
       ${nextRem ? `
         <section class="bt-rem-bar">
@@ -5380,12 +5487,15 @@
   }
 
   function renderPlanes() {
+    enforceLocalSubscriptionExpiry();
     const cards = getPlansCatalog();
     const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
     const hasChosen = !!state.subscription && state.subscription !== "Sin plan";
     const activeCard = hasChosen ? cards.find((c) => c.id === state.subscription) : null;
-    const ppNotice = state.ui.payphoneNotice || null;
-    const ppReady = !!(state.adminData?.payphoneConfig?.hasToken && state.adminData?.payphoneConfig?.storeId);
+    const ppNoticeRaw = state.ui.payphoneNotice || null;
+    const ppNotice = getPayphoneNoticeDisplay(ppNoticeRaw);
+    const subStatus = getSubscriptionStatus();
+    const activePrice = getPlanPrice(state.subscription);
 
     return `
       <div class="top">
@@ -5396,9 +5506,16 @@
       </div>
 
       ${ppNotice ? `
-        <div class="adm-alert-banner ${ppNotice.type === "error" ? "warn" : ""}" style="margin-bottom:14px">
+        <div class="adm-alert-banner ${ppNotice.isError ? "warn" : ""}" style="margin-bottom:14px;gap:12px;flex-wrap:wrap">
           <span>${escapeHtml(ppNotice.text)}</span>
           <button type="button" class="cta ghost sm" id="btn-pp-dismiss-notice">Entendido</button>
+        </div>
+      ` : ""}
+
+      ${subStatus.isPaid && subStatus.expiringSoon ? `
+        <div class="adm-alert-banner warn" style="margin-bottom:14px;gap:12px;flex-wrap:wrap">
+          <span>⏳ <b>${subStatus.daysLeft === 0 ? "¡Tu suscripción vence hoy!" : `Tu suscripción vence en ${subStatus.daysLeft} día${subStatus.daysLeft === 1 ? "" : "s"}`}</b> (${escapeHtml(subStatus.renewalDate)}). PayPhone cobra por pago único (sin débito automático cada mes): si pasa esa fecha sin renovar, volverás al plan Free.</span>
+          <button type="button" class="cta sm" data-choose-plan="${escapeHtml(state.subscription)}">🔄 Renovar ${escapeHtml(displayPlanName(state.subscription))} ($${activePrice})</button>
         </div>
       ` : ""}
 
@@ -5408,10 +5525,11 @@
             <span class="chip ${hasChosen ? "reel" : "his"}">${hasChosen ? "Suscripción activa" : "Sin plan seleccionado"}</span>
             <h3 style="margin:8px 0 4px">${hasChosen ? `Tienes activo el plan ${escapeHtml(displayPlanName(state.subscription))} (${activeCard ? activeCard.price + " " + activeCard.period : ""})` : "Todavía no has elegido un plan"}</h3>
             <p class="hint" style="margin:0">${(() => {
-              const sm = state.session?.subscriptionMeta;
-              if (state.subscription && state.subscription !== "Gratis" && sm?.renewalDate && sm.renewalDate !== "—") {
-                const daysTxt = sm.daysLeft !== null && sm.daysLeft !== undefined ? ` (faltan ${sm.daysLeft} día${sm.daysLeft === 1 ? "" : "s"})` : "";
-                return `Próxima renovación: <b>${escapeHtml(sm.renewalDate)}</b>${daysTxt}. Puedes cambiar o renovar cuando quieras.`;
+              if (subStatus.isPaid && subStatus.renewalDate !== "—") {
+                const daysTxt = subStatus.daysLeft !== null && subStatus.daysLeft !== undefined
+                  ? (subStatus.daysLeft === 0 ? " (vence hoy)" : ` (faltan ${subStatus.daysLeft} día${subStatus.daysLeft === 1 ? "" : "s"})`)
+                  : "";
+                return `Vencimiento actual: <b>${escapeHtml(subStatus.renewalDate)}</b>${daysTxt}. PayPhone cobra por pago único (sin débito automático mensual); puedes renovar o cambiar cuando quieras.`;
               }
               return hasChosen ? "Puedes cambiar o mejorar tu plan en cualquier momento desde las opciones de abajo." : "Como usuario nuevo aún no tienes ningún plan asignado. Selecciona abajo el plan que mejor se adapte a tu negocio.";
             })()}</p>
@@ -5472,7 +5590,7 @@
                 ${c.features.map((f) => `<div class="plan-check">${checkSvg}<span>${escapeHtml(f)}</span></div>`).join("")}
               </div>
               <button class="cta sm ${c.rec || isCurrent ? "" : "ghost"}" style="margin-top:auto" type="button" data-choose-plan="${escapeHtml(c.id)}">
-                ${isCurrent ? "Plan activo" : escapeHtml(c.btnText)}
+                ${isCurrent ? (c.id === "Gratis" ? "Plan activo" : "🔄 Renovar (+30 días)") : escapeHtml(c.btnText)}
               </button>
             </div>
           `;
@@ -5822,14 +5940,26 @@
               <table class="tbl">
                 <thead><tr><th>Emprendimiento</th><th>Plan</th><th>Estado</th><th>Vencimiento</th></tr></thead>
                 <tbody>
-                  ${accounts.length ? accounts.map((a) => `
+                  ${accounts.length ? accounts.map((a) => {
+                    const isPaidAcc = a.plan && !["Gratis", "Free", "Sin plan"].includes(a.plan);
+                    const renParsed = isPaidAcc ? parseEsDate(a.renewalDate) : null;
+                    let renBadge = "";
+                    if (renParsed) {
+                      const nowD = new Date();
+                      const todayD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), 0, 0, 0, 0);
+                      const dLeft = Math.round((renParsed.getTime() - todayD.getTime()) / 86400000);
+                      if (dLeft === 0) renBadge = `<br><span class="chip his" style="font-size:10.5px;margin-top:4px">Vence hoy</span>`;
+                      else if (dLeft > 0 && dLeft <= 5) renBadge = `<br><span class="chip pend" style="font-size:10.5px;margin-top:4px">Faltan ${dLeft}d</span>`;
+                    }
+                    return `
                     <tr>
                       <td><b>${escapeHtml(a.businessName)}</b><br><span class="hint">${escapeHtml(a.owner)}</span></td>
                       <td><span class="chip ${a.plan === "Pro" || a.plan === "Premium" ? "reel" : "car"}">${escapeHtml(displayPlanName(a.plan))} ($${getPlanPrice(a.plan)})</span></td>
                       <td><span class="chip ${a.status === "Activo" ? "ok" : "pend"}">${escapeHtml(a.status)}</span></td>
-                      <td>${escapeHtml(a.renewalDate || "—")}</td>
+                      <td>${escapeHtml(a.renewalDate || "—")}${renBadge}</td>
                     </tr>
-                  `).join("") : `<tr><td colspan="4" class="hint" style="text-align:center;padding:18px">Sin usuarios registrados todavía.</td></tr>`}
+                  `;
+                  }).join("") : `<tr><td colspan="4" class="hint" style="text-align:center;padding:18px">Sin usuarios registrados todavía.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -9452,17 +9582,58 @@
   function bindPlanesEvents() {
     document.getElementById("btn-pp-dismiss-notice")?.addEventListener("click", () => {
       state.ui.payphoneNotice = null;
+      delete state.pendingExpiredNotice;
       saveState();
       render();
     });
 
-    const activatePlanLocally = (planName, payMethod, payRef, payStatus, noticeTx = "") => {
+    const activatePlanLocally = (planName, payMethod, payRef, payStatus, noticeTx = "", renewalInfo = null) => {
       const prevPlan = state.subscription || "Sin plan";
       state.subscription = planName;
+      delete state.pendingExpiredNotice;
+      const isFree = !planName || ["Gratis", "Free", "Sin plan"].includes(planName);
+
+      let renewalDate = "—";
+      let daysLeft = null;
+      if (!isFree) {
+        if (renewalInfo?.renewalDate) {
+          renewalDate = renewalInfo.renewalDate;
+          daysLeft = renewalInfo.daysLeft !== undefined && renewalInfo.daysLeft !== null ? Number(renewalInfo.daysLeft) : 30;
+        } else {
+          const curStatus = getSubscriptionStatus();
+          let baseMs = Date.now();
+          if (prevPlan === planName && curStatus.renewalDate !== "—") {
+            const curParsed = parseEsDate(curStatus.renewalDate);
+            const nowD = new Date();
+            const todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), 0, 0, 0, 0);
+            if (curParsed && curParsed.getTime() >= todayStart.getTime()) {
+              baseMs = curParsed.getTime();
+            }
+          }
+          const newExp = new Date(baseMs + 30 * 86400000);
+          renewalDate = formatDateEs(newExp);
+          const nowD = new Date();
+          const todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), 0, 0, 0, 0);
+          daysLeft = Math.round((newExp.getTime() - todayStart.getTime()) / 86400000);
+        }
+      }
+
+      state.session = state.session || {};
+      state.session.subscriptionMeta = {
+        plan: planName,
+        renewalDate,
+        daysLeft,
+        expiringSoon: daysLeft !== null && daysLeft >= 0 && daysLeft <= 5,
+        expiredNotice: ""
+      };
+
       const mainAcc = (state.adminData?.accounts || []).find(
         (a) => a.isMainDemo || a.businessName === state.business.name
       );
-      if (mainAcc) mainAcc.plan = planName;
+      if (mainAcc) {
+        mainAcc.plan = planName;
+        mainAcc.renewalDate = renewalDate;
+      }
 
       const now = new Date();
       const monthsEs = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -9498,28 +9669,42 @@
           plan: planName,
           tx: noticeTx
         };
+      } else {
+        state.ui.payphoneNotice = null;
       }
       saveState();
       closeModal();
-      showToast(`Plan ${displayPlanName(planName)} activado correctamente`);
+      showToast(prevPlan === planName && !isFree
+        ? `Plan ${displayPlanName(planName)} renovado hasta el ${renewalDate}`
+        : `Plan ${displayPlanName(planName)} activado correctamente`);
       render();
     };
 
     document.querySelectorAll("[data-choose-plan]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const planName = btn.getAttribute("data-choose-plan");
-        if (state.subscription === planName) {
+        const isFreePlan = !planName || ["Gratis", "Free", "Sin plan"].includes(planName);
+        const isRenewal = state.subscription === planName && !isFreePlan;
+        if (state.subscription === planName && isFreePlan) {
           showToast(`Ya tienes activo el plan ${displayPlanName(planName)}`);
           return;
         }
+        const subStatus = getSubscriptionStatus();
         const isDowngradeToFree = planName === "Gratis" && state.subscription && state.subscription !== "Gratis";
         const priceCheck = getPlanPrice(planName);
         const ppCfg = state.adminData?.payphoneConfig || {};
         const ppReady = ppCfg.enabled !== false && !!ppCfg.storeId && !!ppCfg.hasToken;
         const methods = ["PayPhone (Tarjeta / App)"];
 
-        openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Activar plan ${displayPlanName(planName)}`, `
-          <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?</p>
+        const modalTitle = isDowngradeToFree
+          ? "Pasar a plan Gratuito"
+          : (isRenewal ? `Renovar plan ${displayPlanName(planName)}` : `Activar plan ${displayPlanName(planName)}`);
+        const modalLead = isRenewal
+          ? `¿Deseas extender tu plan <b>${escapeHtml(displayPlanName(planName))}</b> por 30 días adicionales para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?${subStatus.renewalDate !== "—" ? ` <span class="hint">(Vigencia actual hasta ${escapeHtml(subStatus.renewalDate)})</span>` : ""}`
+          : `¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?`;
+
+        openModal(modalTitle, `
+          <p class="lead">${modalLead}</p>
           ${isDowngradeToFree ? `
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
               <label class="f">Cuéntanos brevemente por qué cancelas tu plan pago
@@ -9553,11 +9738,15 @@
           const feedbackEl = document.getElementById("pl-payphone-feedback");
           const confirmBtn = document.getElementById("pl-confirm");
 
-          const isPayphoneSelected = () => true;
+          const resetConfirmBtn = () => {
+            if (confirmBtn && priceCheck > 0 && !isDowngradeToFree) {
+              confirmBtn.textContent = ppReady
+                ? `${isRenewal ? "Renovar" : "Pagar"} $${priceCheck} con PayPhone`
+                : `Probar ${isRenewal ? "renovación" : "pago"} PayPhone ($${priceCheck})`;
+            }
+          };
 
-          if (confirmBtn && priceCheck > 0 && !isDowngradeToFree) {
-            confirmBtn.textContent = ppReady ? `Pagar $${priceCheck} con PayPhone` : `Probar pago PayPhone ($${priceCheck})`;
-          }
+          resetConfirmBtn();
 
           confirmBtn.onclick = async () => {
             if (isDowngradeToFree) {
@@ -9580,12 +9769,6 @@
             }
 
             const payMethod = methodEl?.value || "PayPhone (Tarjeta / App)";
-            const payRef = document.getElementById("pl-pay-ref")?.value.trim() || "";
-
-            if (!isPayphoneSelected()) {
-              activatePlanLocally(planName, payMethod, payRef, payRef ? "Pagado" : "Pendiente");
-              return;
-            }
 
             const showSandboxPrompt = (msg) => {
               if (!feedbackEl) return;
@@ -9599,6 +9782,7 @@
                 simBtn.disabled = true;
                 simBtn.textContent = "Activando plan...";
                 let txId = "DEMO-" + Math.floor(10000 + Math.random() * 89999);
+                let renInfo = null;
                 if (isPhpBackendHost()) {
                   try {
                     const simRes = await fetch("api/payphone.php", {
@@ -9615,9 +9799,10 @@
                     });
                     const simData = await simRes.json();
                     if (simData?.clientTxId) txId = simData.clientTxId;
+                    if (simData?.renewalDate) renInfo = { renewalDate: simData.renewalDate, daysLeft: simData.daysLeft };
                   } catch {}
                 }
-                activatePlanLocally(planName, "PayPhone (Prueba)", txId, "Pagado", txId);
+                activatePlanLocally(planName, "PayPhone (Prueba)", txId, "Pagado", txId, renInfo);
               };
             };
 
@@ -9682,7 +9867,8 @@
                         });
                         const cData = await cRes.json();
                         if (cRes.ok && cData?.approved) {
-                          activatePlanLocally(planName, "PayPhone Cajita", cTx, "Pagado", cTx);
+                          const rInfo = cData?.renewalDate ? { renewalDate: cData.renewalDate, daysLeft: cData.daysLeft } : null;
+                          activatePlanLocally(planName, "PayPhone Cajita", cTx, "Pagado", cTx, rInfo);
                         }
                       } catch {}
                     });
@@ -9692,7 +9878,7 @@
                   confirmBtn.style.display = "";
                   confirmBtn.disabled = false;
                   if (methodEl) methodEl.disabled = false;
-                  syncMethodUi();
+                  resetConfirmBtn();
                   feedbackEl.innerHTML = `<span class="pp-status-err">No se pudo renderizar la cajita PayPhone (${escapeHtml(boxErr?.message || "")}).</span>`;
                 }
                 return;
@@ -9705,7 +9891,7 @@
               }
 
               confirmBtn.disabled = false;
-              syncMethodUi();
+              resetConfirmBtn();
 
               if (res.ok && data?.ok && data.mode === "sandbox_ready") {
                 showSandboxPrompt(data.message || "PayPhone está listo en el servidor, pero faltan Token y StoreID en Administración para cobrar de verdad.");
@@ -9720,7 +9906,7 @@
               showToast(errMsg);
             } catch {
               confirmBtn.disabled = false;
-              syncMethodUi();
+              resetConfirmBtn();
               const netMsg = "No se pudo conectar con api/payphone.php. Verifica tu conexión e intenta nuevamente.";
               if (feedbackEl) {
                 feedbackEl.style.display = "block";
@@ -10089,7 +10275,11 @@ Exportar PDF y Excel</textarea></label>
               status
             });
             const acc = adm.accounts.find((a) => a.businessName === businessName);
-            if (acc && status === "Pagado") acc.status = "Activo";
+            if (acc && status === "Pagado") {
+              acc.status = "Activo";
+              acc.plan = plan;
+              acc.renewalDate = ["Gratis", "Free", "Sin plan"].includes(plan) ? "—" : formatDateEs(new Date(Date.now() + 30 * 86400000));
+            }
             recordAdminActivity("Comprobante registrado", `${businessName} · ${displayPlanName(plan)} (${status})`);
             saveState();
             closeModal();
@@ -11014,6 +11204,8 @@ Exportar PDF y Excel</textarea></label>
     const planParam = params.get("plan") || "";
     const txParam = params.get("tx") || "";
     const reasonParam = params.get("reason") || "";
+    const renewalParam = params.get("renewal") || "";
+    const daysLeftParam = params.get("daysLeft");
 
     if (ppStatus === "approved") {
       if (planParam) {
@@ -11021,8 +11213,22 @@ Exportar PDF y Excel</textarea></label>
         const mainAcc = (state.adminData?.accounts || []).find(
           (a) => a.isMainDemo || a.businessName === state.business?.name
         );
-        if (mainAcc) mainAcc.plan = planParam;
+        if (mainAcc) {
+          mainAcc.plan = planParam;
+          if (renewalParam) mainAcc.renewalDate = renewalParam;
+        }
       }
+      delete state.pendingExpiredNotice;
+      const renDate = renewalParam || formatDateEs(new Date(Date.now() + 30 * 86400000));
+      const dLeft = daysLeftParam !== null && daysLeftParam !== "" ? Number(daysLeftParam) : 30;
+      state.session = state.session || {};
+      state.session.subscriptionMeta = {
+        plan: planParam || state.subscription || "Pro",
+        renewalDate: renDate,
+        daysLeft: dLeft,
+        expiringSoon: dLeft >= 0 && dLeft <= 5,
+        expiredNotice: ""
+      };
       state.ui.payphoneNotice = {
         status: "approved",
         plan: planParam || state.subscription || "Pro",

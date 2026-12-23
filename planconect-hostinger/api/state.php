@@ -175,26 +175,9 @@ function pc_fetch_settings(PDO $pdo): array {
   return $out;
 }
 
-function pc_parse_es_date(string $raw): ?int {
-  $s = strtolower(trim($raw));
-  if ($s === '' || $s === '—' || $s === '-') return null;
-  if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m)) {
-    $ts = mktime(23, 59, 59, (int)$m[2], (int)$m[3], (int)$m[1]);
-    return $ts ?: null;
-  }
-  $map = ['ene'=>1,'feb'=>2,'mar'=>3,'abr'=>4,'may'=>5,'jun'=>6,'jul'=>7,'ago'=>8,'sep'=>9,'oct'=>10,'nov'=>11,'dic'=>12];
-  if (preg_match('/^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/', $s, $m)) {
-    $mo = $map[$m[2]] ?? 0;
-    if ($mo >= 1 && $mo <= 12) {
-      $ts = mktime(23, 59, 59, $mo, (int)$m[1], (int)$m[3]);
-      return $ts ?: null;
-    }
-  }
-  return null;
-}
-
 function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   pc_purge_legacy_demo_rows($pdo);
+  pc_expire_overdue_subscriptions($pdo);
   try {
     $pdo->exec("UPDATE users SET subscription_plan = 'Gratis' WHERE subscription_plan IS NULL OR TRIM(subscription_plan) = '' OR subscription_plan = 'Sin plan'");
   } catch (Throwable $e) {}
@@ -420,6 +403,12 @@ if ($method === 'GET') {
 
     $subscriptionMeta = null;
     if ($email !== '') {
+      $expiredInfo = [];
+      if (!$isAdmin) {
+        $expiredMap = pc_expire_overdue_subscriptions($pdo, $email);
+        $expiredInfo = $expiredMap[$email] ?? [];
+      }
+
       $snapStmt = $pdo->prepare('SELECT state_json FROM user_snapshots WHERE email = :email LIMIT 1');
       $snapStmt->execute([':email' => $email]);
       $snapJson = $snapStmt->fetchColumn();
@@ -438,23 +427,11 @@ if ($method === 'GET') {
           $dbPlan = trim((string)($uSub['subscription_plan'] ?? '')) ?: 'Gratis';
           $renStr = trim((string)($uSub['renewal_date'] ?? '—'));
           $expTs = pc_parse_es_date($renStr);
-          $expiredNotice = '';
+          $expiredNotice = (string)($expiredInfo['notice'] ?? (is_array($state) ? ($state['pendingExpiredNotice'] ?? '') : ''));
           $daysLeft = null;
-          if (!in_array($dbPlan, ['Gratis', 'Sin plan', ''], true) && $expTs !== null) {
-            if ($expTs < strtotime('today')) {
-              $expiredNotice = "Tu suscripción al plan {$dbPlan} venció el {$renStr} y volvió al plan Free. Renueva con PayPhone cuando gustes.";
-              $dbPlan = 'Gratis';
-              $renStr = '—';
-              $pdo->prepare("UPDATE users SET subscription_plan = 'Gratis', renewal_date = '—' WHERE id = :id")
-                  ->execute([':id' => (int)$uSub['id']]);
-              if (is_array($state)) {
-                $state['subscription'] = 'Gratis';
-                $pdo->prepare('UPDATE user_snapshots SET state_json = :js WHERE email = :email')
-                    ->execute([':js' => json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ':email' => $email]);
-              }
-            } else {
-              $daysLeft = max(0, (int)ceil(($expTs - time()) / 86400));
-            }
+          if (!in_array($dbPlan, ['Gratis', 'Free', 'Sin plan', ''], true) && $expTs !== null) {
+            $daysLeft = pc_subscription_days_left($expTs);
+            if ($daysLeft !== null && $daysLeft < 0) $daysLeft = 0;
           }
           if (is_array($state) && (!isset($state['subscription']) || $state['subscription'] !== $dbPlan)) {
             $state['subscription'] = $dbPlan;
@@ -463,6 +440,7 @@ if ($method === 'GET') {
             'plan'          => $dbPlan,
             'renewalDate'   => $renStr,
             'daysLeft'      => $daysLeft,
+            'expiringSoon'  => ($daysLeft !== null && $daysLeft >= 0 && $daysLeft <= 5),
             'expiredNotice' => $expiredNotice
           ];
         }
@@ -599,7 +577,8 @@ if ($method === 'POST') {
         name = VALUES(name),
         role = VALUES(role),
         email_verified = GREATEST(email_verified, VALUES(email_verified)),
-        subscription_plan = IF(VALUES(subscription_plan) = "", subscription_plan, VALUES(subscription_plan))
+        subscription_plan = IF(VALUES(subscription_plan) = "", subscription_plan, VALUES(subscription_plan)),
+        renewal_date = IF(VALUES(subscription_plan) = "Gratis", "—", renewal_date)
     ');
     $cleanPlan = trim((string)($state['subscription'] ?? ''));
     if ($cleanPlan === '' || $cleanPlan === 'Sin plan') $cleanPlan = $role === 'admin' ? 'Premium' : 'Gratis';
@@ -972,13 +951,21 @@ if ($method === 'POST') {
       }
 
       if (is_array($adm['accounts'] ?? null)) {
-        $accUpd = $pdo->prepare('UPDATE users SET subscription_plan = :plan, status = :status WHERE email = :email');
+        $accUpd = $pdo->prepare('UPDATE users SET subscription_plan = :plan, status = :status, renewal_date = :ren WHERE email = :email');
         foreach ($adm['accounts'] as $acc) {
           $accEmail = strtolower(trim((string)($acc['email'] ?? '')));
           if ($accEmail === '' || in_array($accEmail, pc_demo_emails(), true)) continue;
+          $accPlan = trim((string)($acc['plan'] ?? 'Gratis')) ?: 'Gratis';
+          $accRen = trim((string)($acc['renewalDate'] ?? '—')) ?: '—';
+          if (in_array($accPlan, ['Gratis', 'Free', 'Sin plan'], true)) {
+            $accRen = '—';
+          } elseif ($accRen === '—' || $accRen === '-') {
+            $accRen = pc_format_es_date(strtotime('+30 days'));
+          }
           $accUpd->execute([
-            ':plan'   => (string)($acc['plan'] ?? 'Gratis'),
+            ':plan'   => $accPlan,
             ':status' => (string)($acc['status'] ?? 'Activo'),
+            ':ren'    => $accRen,
             ':email'  => $accEmail
           ]);
         }

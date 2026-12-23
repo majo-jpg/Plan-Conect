@@ -80,3 +80,148 @@ function pc_get_pdo(?string &$errorOut = null): ?PDO {
     return null;
   }
 }
+
+function pc_es_months(): array {
+  return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+}
+
+function pc_format_es_date(int $ts): string {
+  $months = pc_es_months();
+  $mIdx = max(0, min(11, (int)date('n', $ts) - 1));
+  return date('d', $ts) . ' ' . $months[$mIdx] . ' ' . date('Y', $ts);
+}
+
+function pc_parse_es_date(string $raw): ?int {
+  date_default_timezone_set('America/Guayaquil');
+  $s = strtolower(trim($raw));
+  if ($s === '' || $s === '—' || $s === '-') return null;
+  if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m)) {
+    $ts = mktime(23, 59, 59, (int)$m[2], (int)$m[3], (int)$m[1]);
+    return $ts ?: null;
+  }
+  $map = [
+    'ene' => 1, 'jan' => 1,
+    'feb' => 2,
+    'mar' => 3,
+    'abr' => 4, 'apr' => 4,
+    'may' => 5,
+    'jun' => 6,
+    'jul' => 7,
+    'ago' => 8, 'aug' => 8,
+    'sep' => 9,
+    'oct' => 10,
+    'nov' => 11,
+    'dic' => 12, 'dec' => 12
+  ];
+  if (preg_match('/^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/', $s, $m)) {
+    $mo = $map[$m[2]] ?? 0;
+    if ($mo >= 1 && $mo <= 12) {
+      $ts = mktime(23, 59, 59, $mo, (int)$m[1], (int)$m[3]);
+      return $ts ?: null;
+    }
+  }
+  return null;
+}
+
+function pc_subscription_days_left(?int $expTs): ?int {
+  date_default_timezone_set('America/Guayaquil');
+  if ($expTs === null) return null;
+  $todayStart = strtotime(date('Y-m-d') . ' 00:00:00');
+  $expDayStart = strtotime(date('Y-m-d', $expTs) . ' 00:00:00');
+  if (!$todayStart || !$expDayStart) return null;
+  return (int)round(($expDayStart - $todayStart) / 86400);
+}
+
+/**
+ * Revisa suscripciones pagadas vencidas y las baja automáticamente al plan Gratis (Free).
+ * PayPhone Cajita es pago único (sin débito automático mensual).
+ */
+function pc_expire_overdue_subscriptions(PDO $pdo, ?string $onlyEmail = null): array {
+  date_default_timezone_set('America/Guayaquil');
+  $expired = [];
+  $todayStart = strtotime('today');
+
+  try {
+    $sql = "
+      SELECT u.id, u.email, u.name, u.subscription_plan, u.renewal_date,
+             COALESCE(b.name, CONCAT('Negocio de ', u.name)) AS business_name
+      FROM users u
+      LEFT JOIN businesses b ON b.user_id = u.id
+      WHERE u.role <> 'admin'
+        AND u.subscription_plan IS NOT NULL
+        AND TRIM(u.subscription_plan) NOT IN ('', 'Gratis', 'Free', 'Sin plan')
+        AND u.renewal_date IS NOT NULL
+        AND TRIM(u.renewal_date) NOT IN ('', '—', '-')
+    ";
+    $params = [];
+    if ($onlyEmail !== null && trim($onlyEmail) !== '') {
+      $sql .= ' AND LOWER(u.email) = :email';
+      $params[':email'] = strtolower(trim($onlyEmail));
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+
+    $updUser = $pdo->prepare("UPDATE users SET subscription_plan = 'Gratis', renewal_date = '—' WHERE id = :id");
+    $selSnap = $pdo->prepare('SELECT state_json FROM user_snapshots WHERE email = :email LIMIT 1');
+    $updSnap = $pdo->prepare('UPDATE user_snapshots SET state_json = :js WHERE email = :email');
+    $insChg  = $pdo->prepare('
+      INSERT IGNORE INTO plan_changes (change_code, user_id, business_name, from_plan, to_plan, actor, changed_at)
+      VALUES (:code, :uid, :biz, :from_p, :to_p, :actor, :cdate)
+    ');
+
+    $nowLabel = pc_format_es_date(time()) . ' · ' . date('H:i');
+
+    foreach ($rows as $row) {
+      $renStr = trim((string)($row['renewal_date'] ?? ''));
+      $expTs = pc_parse_es_date($renStr);
+      if ($expTs === null || $expTs >= $todayStart) {
+        continue;
+      }
+
+      $emLower = strtolower(trim((string)($row['email'] ?? '')));
+      $oldPlan = trim((string)($row['subscription_plan'] ?? 'Pro'));
+      $planLabel = strcasecmp($oldPlan, 'Pro') === 0 ? 'Emprendedor' : $oldPlan;
+      $notice = "Tu suscripción al plan {$planLabel} venció el {$renStr} y pasó automáticamente al plan Free. PayPhone cobra por pago único (sin débito automático); puedes renovar cuando quieras.";
+
+      $updUser->execute([':id' => (int)$row['id']]);
+
+      try {
+        $selSnap->execute([':email' => $emLower]);
+        $rawSnap = $selSnap->fetchColumn();
+        if ($rawSnap) {
+          $dec = json_decode((string)$rawSnap, true);
+          if (is_array($dec)) {
+            $dec['subscription'] = 'Gratis';
+            $dec['pendingExpiredNotice'] = $notice;
+            $updSnap->execute([
+              ':js'    => json_encode($dec, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+              ':email' => $emLower
+            ]);
+          }
+        }
+      } catch (Throwable $e) {}
+
+      try {
+        $chgCode = 'EXP-' . (int)$row['id'] . '-' . date('ymd', $expTs);
+        $insChg->execute([
+          ':code'   => mb_substr($chgCode, 0, 40),
+          ':uid'    => (int)$row['id'],
+          ':biz'    => mb_substr((string)($row['business_name'] ?? 'Emprendimiento'), 0, 180),
+          ':from_p' => mb_substr($oldPlan, 0, 40),
+          ':to_p'   => 'Gratis',
+          ':actor'  => 'Vencimiento automático (30 días)',
+          ':cdate'  => mb_substr($nowLabel, 0, 60)
+        ]);
+      } catch (Throwable $e) {}
+
+      $expired[$emLower] = [
+        'expiredPlan' => $oldPlan,
+        'expiredOn'   => $renStr,
+        'notice'      => $notice
+      ];
+    }
+  } catch (Throwable $e) {}
+
+  return $expired;
+}
