@@ -2158,7 +2158,7 @@
           fromEmail: "no-reply@planconect.com"
         },
         planPrices: { Gratis: 0, "Básico": 5, Pro: 10, Premium: 20 },
-        paymentMethods: ["PayPhone (Tarjeta / App)", "Transferencia bancaria"],
+        paymentMethods: ["PayPhone (Tarjeta / App)"],
         payphoneConfig: { storeId: "", hasToken: false, taxPct: 0, enabled: true },
         whatsappConfig: { phoneId: "", wabaId: "", templateName: "recordatorio_publicacion", templateLang: "es", enabled: true, hasToken: false, hasCronSecret: false },
         instagramConfig: { appId: "", configId: "", hasSecret: false, enabled: true },
@@ -2456,7 +2456,9 @@
       }
       if (data.settings) {
         if (data.settings.plan_prices) state.adminData.planPrices = data.settings.plan_prices;
-        if (data.settings.payment_methods) state.adminData.paymentMethods = data.settings.payment_methods;
+        if (data.settings.payment_methods) {
+          state.adminData.paymentMethods = ["PayPhone (Tarjeta / App)"];
+        }
         if (data.settings.payphone_config && typeof data.settings.payphone_config === "object") {
           state.adminData.payphoneConfig = { ...state.adminData.payphoneConfig, ...data.settings.payphone_config };
         }
@@ -5364,10 +5366,9 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Mi Plan · Pagos con PayPhone</p>
+          <p class="eyebrow">Mi Plan</p>
           <h1>${hasChosen ? `Plan actual: ${escapeHtml(displayPlanName(state.subscription))}` : "Elige tu plan en PlanConect"}</h1>
         </div>
-        <span class="chip ${ppReady ? "ok" : "car"}">${ppReady ? "💳 PayPhone activo" : "💳 PayPhone (modo prueba / manual)"}</span>
       </div>
 
       ${ppNotice ? `
@@ -9484,10 +9485,7 @@
         const priceCheck = getPlanPrice(planName);
         const ppCfg = state.adminData?.payphoneConfig || {};
         const ppReady = ppCfg.enabled !== false && !!ppCfg.storeId && !!ppCfg.hasToken;
-        const rawMethods = state.adminData?.paymentMethods || ["PayPhone (Tarjeta / App)", "Transferencia bancaria"];
-        const methods = ppReady
-          ? [...rawMethods].sort((a, b) => (/payphone|tarjeta|deuna/i.test(a) ? -1 : 1) - (/payphone|tarjeta|deuna/i.test(b) ? -1 : 1))
-          : rawMethods;
+        const methods = ["PayPhone (Tarjeta / App)"];
 
         openModal(isDowngradeToFree ? "Pasar a plan Gratuito" : `Activar plan ${displayPlanName(planName)}`, `
           <p class="lead">¿Deseas activar el plan <b>${escapeHtml(displayPlanName(planName))}</b> para <b>${escapeHtml(state.business.name || "tu negocio")}</b>?</p>
@@ -9507,49 +9505,27 @@
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
               <div class="${ppReady ? "pp-notice-live" : "pp-notice-test"}">
                 ${ppReady
-                  ? `<b>PayPhone Ecuador activo:</b> Puedes pagar al instante con tarjeta o app PayPhone${ppCfg.taxPct > 0 ? ` (incluye IVA ${ppCfg.taxPct}%)` : " (sin IVA / RIMPE)"}.`
-                  : `<b>Pasarela PayPhone en modo prueba:</b> Aún no ingresas Token y StoreID en Administración, así que podrás simular el pago sin cargo real o registrar una transferencia.`}
+                  ? `<b>Pago seguro en línea con PayPhone:</b> Paga al instante con tarjeta o saldo PayPhone${ppCfg.taxPct > 0 ? ` (incluye IVA ${ppCfg.taxPct}%)` : ""}.`
+                  : `<b>Pasarela PayPhone en modo prueba:</b> Aún no ingresas Token y StoreID en Administración, así que podrás simular el pago sin cargo real.`}
               </div>
-              <label class="f">Método de pago ($${priceCheck}/mes)
-                <select id="pl-pay-method">
-                  ${methods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
-                </select>
-              </label>
-              <label class="f" id="pl-ref-wrap" style="display:none">Número de comprobante o referencia (opcional)
-                <input type="text" id="pl-pay-ref" placeholder="Ej. Transferencia Pichincha #84920">
-              </label>
+              <input type="hidden" id="pl-pay-method" value="PayPhone (Tarjeta / App)">
               <div id="pl-payphone-feedback" class="pp-feedback-box" style="display:none"></div>
             </div>
           ` : `<p class="hint" style="margin-top:8px">El plan Free se activa al instante sin costo.</p>`}
           <div class="foot" style="margin-top:16px">
             <button type="button" class="cta ghost sm" id="pl-cancel">Cancelar</button>
-            <button type="button" class="cta sm" id="pl-confirm">${priceCheck > 0 && !isDowngradeToFree ? `Continuar con el pago ($${priceCheck})` : `Confirmar plan ${escapeHtml(displayPlanName(planName))}`}</button>
+            <button type="button" class="cta sm" id="pl-confirm">${priceCheck > 0 && !isDowngradeToFree ? `Pagar $${priceCheck} con PayPhone` : `Confirmar plan ${escapeHtml(displayPlanName(planName))}`}</button>
           </div>
         `, () => {
           document.getElementById("pl-cancel").onclick = closeModal;
           const methodEl = document.getElementById("pl-pay-method");
-          const refWrap = document.getElementById("pl-ref-wrap");
           const feedbackEl = document.getElementById("pl-payphone-feedback");
           const confirmBtn = document.getElementById("pl-confirm");
 
-          const isPayphoneSelected = () => /payphone|tarjeta|deuna/i.test(methodEl?.value || "");
+          const isPayphoneSelected = () => true;
 
-          const syncMethodUi = () => {
-            if (!methodEl || !refWrap) return;
-            const usePp = isPayphoneSelected();
-            refWrap.style.display = usePp ? "none" : "flex";
-            if (feedbackEl) feedbackEl.style.display = "none";
-            if (confirmBtn) {
-              confirmBtn.disabled = false;
-              confirmBtn.textContent = usePp
-                ? (ppReady ? `Pagar $${priceCheck} con PayPhone` : `Probar pago PayPhone ($${priceCheck})`)
-                : `Confirmar plan ${displayPlanName(planName)}`;
-            }
-          };
-
-          if (methodEl) {
-            methodEl.addEventListener("change", syncMethodUi);
-            syncMethodUi();
+          if (confirmBtn && priceCheck > 0 && !isDowngradeToFree) {
+            confirmBtn.textContent = ppReady ? `Pagar $${priceCheck} con PayPhone` : `Probar pago PayPhone ($${priceCheck})`;
           }
 
           confirmBtn.onclick = async () => {
@@ -10055,7 +10031,7 @@ Exportar PDF y Excel</textarea></label>
                 ${Object.keys(adm.plansConfig || { Gratis: 1, "Básico": 1, Pro: 1, Premium: 1 }).map((pl) => `<option value="${escapeHtml(pl)}">${escapeHtml(displayPlanName(pl))} ($${getPlanPrice(pl)})</option>`).join("")}
               </select>
             </label>
-            <label class="f">Método<select id="np-method">${(adm.paymentMethods || ["Transferencia bancaria", "Deuna / PayPhone"]).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}</select></label>
+            <label class="f">Método<select id="np-method"><option value="PayPhone (Tarjeta / App)">PayPhone (Tarjeta / App)</option></select></label>
             <label class="f">Estado<select id="np-status"><option value="Pagado">Pagado</option><option value="Pendiente">Pendiente</option></select></label>
             <div class="foot" style="margin-top:8px">
               <button type="button" class="cta ghost sm" id="npay-cancel">Cancelar</button>
