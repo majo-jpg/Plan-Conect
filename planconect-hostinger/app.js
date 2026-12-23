@@ -10,7 +10,7 @@
     recuperar: { title: "Recuperar contraseña", auth: false },
     onboarding: { title: "Configuración inicial", auth: false },
     panel: { title: "Inicio", auth: true },
-    "mi-negocio": { title: "Mi negocio", auth: true },
+    "mi-negocio": { title: "Mi perfil", auth: true },
     diagnostico: { title: "Diagnóstico del negocio", auth: true },
     estrategia: { title: "Estrategia", auth: true },
     lineas: { title: "Líneas temáticas", auth: true },
@@ -19,8 +19,8 @@
     seguimiento: { title: "Seguimiento de resultados", auth: true },
     historial: { title: "Historial de planes", auth: true },
     planes: { title: "Mi Plan", auth: true },
-    herramientas: { title: "Seguimiento de resultados", auth: true },
-    activos: { title: "Seguimiento de resultados", auth: true },
+    herramientas: { title: "Herramientas de Negocio", auth: true },
+    activos: { title: "Herramientas de Negocio", auth: true },
     admin: { title: "PLANConect | ADMIN", auth: true, adminOnly: true }
   };
 
@@ -217,11 +217,11 @@
 
   const NAV_ITEMS = [
     { id: "panel", label: "Inicio" },
-    { id: "mi-negocio", label: "Editar perfil" },
+    { id: "mi-negocio", label: "Mi perfil" },
     { id: "estrategia", label: "Mi Estrategia" },
     { id: "calendario", label: "Calendario Editorial" },
     { id: "generador", label: "Crear publicación" },
-    { id: "herramientas", label: "Seguimiento de resultados" },
+    { id: "herramientas", label: "Herramientas de Negocio" },
     { id: "planes", label: "Mi Plan" }
   ];
 
@@ -3085,7 +3085,7 @@
           ${popOpen ? `
             <div class="account-popover" role="menu" aria-label="Menú de cuenta">
               ${inAdminMode ? `<button type="button" class="account-pop-item" data-nav="panel">🌸 Ver app como salón</button>` : ""}
-              <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Editar perfil</button>
+              <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Mi perfil</button>
               <button type="button" class="account-pop-item" data-nav="planes">✨ Mi Plan (${escapeHtml(displayPlanName(state.subscription))})</button>
               <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
               ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
@@ -3186,10 +3186,10 @@
                       <div class="w3-scr-brand">${lotusSvg}<span>PlanConect</span></div>
                       <div class="w3-scr-nav">
                         <span class="on">Inicio</span>
-                        <span>Editar perfil</span>
+                        <span>Mi perfil</span>
                         <span>Calendario</span>
                         <span>Crear publicación</span>
-                        <span>Seguimiento</span>
+                        <span>Herramientas</span>
                         <span>Mi Plan</span>
                       </div>
                       <div class="w3-scr-foot">Tu negocio crece con PlanConect ♡</div>
@@ -3760,8 +3760,8 @@
             `).join("")}
           </div>
         </div>
-        <label class="f">Tu número de WhatsApp (obligatorio para recordatorios automáticos)
-          <input type="tel" id="ob-wa" value="${escapeHtml(b.socialLinks?.whatsapp || "")}" placeholder="Ej. 0991234567 o +593991234567" required>
+        <label class="f">Tu número de WhatsApp
+          <input type="tel" id="ob-wa" value="${escapeHtml(b.socialLinks?.whatsapp || "")}" placeholder="Ej. 0991234567">
         </label>
         <label class="f">Horarios de mayor movimiento
           <input type="text" id="ob-peak" value="${escapeHtml(b.peakTime)}" placeholder="Ej. Tardes y fines de semana">
@@ -3881,9 +3881,9 @@
           <div class="w2-steps-band">
             <article class="w2-step-card">
               <div class="w2-step-num">1</div>
-              <h3 style="margin:0;font-size:17px">Editar perfil</h3>
+              <h3 style="margin:0;font-size:17px">Mi perfil</h3>
               <p class="hint" style="margin:0">Define si eres salón, barbería, estudio de uñas, spa, pestañas o maquillaje y agrega tu WhatsApp.</p>
-              <button type="button" class="small-link" data-nav="mi-negocio" style="align-self:flex-start;margin-top:auto">Ir a Editar perfil →</button>
+              <button type="button" class="small-link" data-nav="mi-negocio" style="align-self:flex-start;margin-top:auto">Ir a Mi perfil →</button>
             </article>
             <article class="w2-step-card">
               <div class="w2-step-num">2</div>
@@ -4044,7 +4044,7 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Editar perfil</p>
+          <p class="eyebrow">Mi perfil</p>
           <h1>${isCompleted ? `Perfil de ${escapeHtml(b.name)}` : "Cuéntanos sobre tu negocio"}</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
@@ -4138,15 +4138,12 @@
             </div>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Número de WhatsApp (obligatorio)</h3>
-            <p class="hint" style="margin:0">Solo necesitamos tu número de WhatsApp (+593...) porque tus recordatorios de publicación llegan automáticamente a ese número.</p>
+            <h3>Número de WhatsApp</h3>
+            <p class="hint" style="margin:0">Agrega tu número (+593...) para enviarte tus recordatorios automáticos de publicación.</p>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Tu WhatsApp para recordatorios automáticos *</span>
-              <input type="tel" id="mn-wa" required placeholder="Ej. 0991234567 o +593991234567" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Tu WhatsApp</span>
+              <input type="tel" id="mn-wa" placeholder="Ej. 0991234567" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
             </label>
-            <div class="acts">
-              <button type="button" class="cta ghost sm" id="btn-test-wa">Verificar mi WhatsApp ↗</button>
-            </div>
           </div>
         </div>
       </section>
@@ -4242,7 +4239,7 @@
           <div style="max-width:600px">
             <h2>Aún no conocemos tu negocio</h2>
             <p class="lead">Completa tu perfil con el nombre y rubro de tu emprendimiento para generar tu mezcla recomendada y tus líneas temáticas.</p>
-            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Editar perfil →</button></div>
+            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Mi perfil →</button></div>
           </div>
         </section>
       `;
@@ -4255,7 +4252,7 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">El cerebro estratégico · Bento Visual</p>
+          <p class="eyebrow">Plan de contenido estratégico</p>
           <h1>Mi estrategia inteligente</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -4274,22 +4271,22 @@
             <span class="chip reel">${escapeHtml(b.monthlyGoal)}</span>
           </div>
           <div class="bt-donut-wrap" style="margin:16px 0 6px">
-            <div class="bt-donut" style="background:conic-gradient(#6F4CE0 0 ${mix.education}%, #E5A6C5 ${mix.education}% ${mix.education + mix.socialProof}%, #F2D8CA ${mix.education + mix.socialProof}% 100%)">
+            <div class="bt-donut bt-donut-anim" style="--edu:${mix.education}%;--soc:${mix.education + mix.socialProof}%;background:conic-gradient(#6F4CE0 0 ${mix.education}%, #E5A6C5 ${mix.education}% ${mix.education + mix.socialProof}%, #F2D8CA ${mix.education + mix.socialProof}% 100%)">
               <div class="bt-donut-hole">
                 <b style="font-size:13px;letter-spacing:-0.02em">${mix.education}/${mix.socialProof}/${mix.sales}</b>
                 <span>Mezcla</span>
               </div>
             </div>
             <div class="bt-why-grid" style="flex:1;margin-top:0">
-              <div class="bt-why-box">
+              <div class="bt-why-box bt-why-box-anim">
                 <span class="chip car" style="align-self:flex-start">${mix.education}% Educación</span>
                 <span class="hint">${escapeHtml(mix.eduDesc || "Tips breves antes de vender.")}</span>
               </div>
-              <div class="bt-why-box">
+              <div class="bt-why-box bt-why-box-anim">
                 <span class="chip his" style="align-self:flex-start">${mix.socialProof}% Prueba social</span>
                 <span class="hint">${escapeHtml(mix.proofDesc || "Antes/después que dan confianza.")}</span>
               </div>
-              <div class="bt-why-box">
+              <div class="bt-why-box bt-why-box-anim">
                 <span class="chip reel" style="align-self:flex-start">${mix.sales}% Conversión</span>
                 <span class="hint">${escapeHtml(mix.salesDesc || "Cupos con llamado a WhatsApp.")}</span>
               </div>
@@ -4464,8 +4461,8 @@
         <section class="bt-onboard-hero">
           <div style="max-width:600px">
             <h2>Completa tu perfil para generar tus publicaciones</h2>
-            <p class="lead">Aún no tienes publicaciones programadas. Cuéntanos sobre tu negocio en Editar perfil para armar tu calendario mensual personalizado.</p>
-            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Editar perfil →</button></div>
+            <p class="lead">Aún no tienes publicaciones programadas. Cuéntanos sobre tu negocio en Mi perfil para armar tu calendario mensual personalizado.</p>
+            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Mi perfil →</button></div>
           </div>
         </section>
       `;
@@ -4983,8 +4980,8 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Seguimiento de resultados · Banco de fotos</p>
-          <h1>Seguimiento de resultados</h1>
+          <p class="eyebrow">Herramientas visuales · Fotos de tu negocio</p>
+          <h1>Almacén visual</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <select id="act-new-service" style="width:auto;height:42px;max-width:230px">
@@ -5169,7 +5166,7 @@
           <div class="card" style="display:flex;flex-direction:column;gap:10px">
             <h3 style="margin:0">Resumen de conexión</h3>
             <div class="kv"><span>Nombre público</span><span><b>${escapeHtml(b.name || "Aún sin configurar")}</b></span></div>
-            <div class="kv"><span>WhatsApp</span><span>${escapeHtml(rawWa ? `+${rawWa}` : "Pendiente en Editar perfil")}</span></div>
+            <div class="kv"><span>WhatsApp</span><span>${escapeHtml(rawWa ? `+${rawWa}` : "Pendiente en Mi perfil")}</span></div>
             <div class="kv"><span>Clics acumulados</span><span><b>${Number(state.funnel?.linkClicks || 0)}</b> · <span>${Number(state.funnel?.whatsappBookings || 0)} citas</span></span></div>
             ${!isCompleted ? `<button type="button" class="cta ghost sm" data-nav="mi-negocio">Completar perfil →</button>` : ""}
           </div>
@@ -5199,7 +5196,7 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Seguimiento de resultados · Métricas reales</p>
+          <p class="eyebrow">Resultados reales de tu contenido</p>
           <h1>Seguimiento de resultados</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
@@ -5448,30 +5445,6 @@
             </div>
           `;
         }).join("")}
-      </section>
-      <section class="card">
-        <h3>Comparación rápida</h3>
-        <div style="overflow-x:auto">
-          ${(() => {
-            const pCfg = state.adminData?.plansConfig || {};
-            const gP = (k, f, d) => Number(pCfg[k]?.[f] ?? PLAN_LIMITS[k]?.[f] ?? d);
-            return `
-              <table class="tbl">
-                <thead><tr><th>Incluye</th><th>${escapeHtml(displayPlanName("Gratis"))} ($${getPlanPrice("Gratis")})</th><th>${escapeHtml(displayPlanName("Básico"))} ($${getPlanPrice("Básico")})</th><th>${escapeHtml(displayPlanName("Pro"))} ($${getPlanPrice("Pro")})</th><th>${escapeHtml(displayPlanName("Premium"))} ($${getPlanPrice("Premium")})</th></tr></thead>
-                <tbody>
-                  <tr><td><b>Tokens IA / mes</b></td><td>${gP("Gratis","tokens",12000).toLocaleString("es-EC")}</td><td>${gP("Básico","tokens",45000).toLocaleString("es-EC")}</td><td>${gP("Pro","tokens",120000).toLocaleString("es-EC")}</td><td>${gP("Premium","tokens",300000).toLocaleString("es-EC")}</td></tr>
-                  <tr><td><b>Ideas al mes</b></td><td>${gP("Gratis","ideas",8)}</td><td>${gP("Básico","ideas",20)}</td><td>${gP("Pro","ideas",40)}</td><td>${gP("Premium","ideas",80)}</td></tr>
-                  <tr><td><b>Copys con IA</b></td><td>${gP("Gratis","copys",4)}</td><td>${gP("Básico","copys",12)}</td><td>${gP("Pro","copys",20)}</td><td>${gP("Premium","copys",40)}</td></tr>
-                  <tr><td><b>Guiones Reels</b></td><td>${gP("Gratis","scripts",2)}</td><td>${gP("Básico","scripts",4)}</td><td>${gP("Pro","scripts",8)}</td><td>${gP("Premium","scripts",16)}</td></tr>
-                  <tr><td><b>Redes sociales</b></td><td>${gP("Gratis","networks",1)}</td><td>${gP("Básico","networks",2)}</td><td>${gP("Pro","networks",3)}</td><td>${gP("Premium","networks",5)}</td></tr>
-                  <tr><td><b>Publicar directo Instagram</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-                  <tr><td><b>Recordatorios WhatsApp</b></td><td>—</td><td>—</td><td>—</td><td>Automático</td></tr>
-                  <tr><td><b>Exportar</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
-                </tbody>
-              </table>
-            `;
-          })()}
-        </div>
       </section>
     `;
   }
@@ -6520,8 +6493,8 @@
   function renderHerramientas() {
     const sub = state.ui.toolsSubTab === "seguimiento" ? "seguimiento" : "activos";
     const tabs = [
-      { id: "activos", label: "Galería de fotos" },
-      { id: "seguimiento", label: "Resultados y citas" }
+      { id: "activos", label: "Almacén visual" },
+      { id: "seguimiento", label: "Seguimiento de resultados" }
     ];
     const subBody = sub === "seguimiento" ? renderSeguimiento() : renderActivos();
     return `
@@ -6983,7 +6956,7 @@
         state.session.password = pv.pass || state.session.password;
         state.session.onboardingDone = true;
         saveState();
-        showToast(`¡Cuenta verificada! Cuéntanos sobre tu negocio en Editar perfil`);
+        showToast(`¡Cuenta verificada! Cuéntanos sobre tu negocio en Mi perfil`);
         navigate("panel");
       }
     });
@@ -7336,7 +7309,7 @@
       document.getElementById("ob-next").addEventListener("click", () => {
         const waRaw = (document.getElementById("ob-wa")?.value || state.business.socialLinks?.whatsapp || "").trim();
         if (waRaw.replace(/\D/g, "").length < 9) {
-          showToast("Ingresa tu número de WhatsApp (obligatorio para tus recordatorios automáticos)");
+          showToast("Ingresa un número de WhatsApp válido para tus recordatorios");
           document.getElementById("ob-wa")?.focus();
           return;
         }
@@ -7563,7 +7536,7 @@
       }
       const waRaw = (document.getElementById("mn-wa")?.value || "").trim();
       if (waRaw.replace(/\D/g, "").length < 9) {
-        showToast("Ingresa tu número de WhatsApp (obligatorio para recibir tus recordatorios automáticos)");
+        showToast("Ingresa tu número de WhatsApp para recibir tus recordatorios automáticos");
         document.getElementById("mn-wa")?.focus();
         return;
       }
@@ -8929,7 +8902,7 @@
               </button>
             `).join("")}
           </div>
-        ` : `<p class="lead">Todavía no has subido fotos a tu galería. Súbelas primero en Seguimiento de resultados → Galería de fotos.</p>`}
+        ` : `<p class="lead">Todavía no has subido fotos a tu Almacén visual. Súbelas primero en Herramientas de Negocio → Almacén visual.</p>`}
         <div class="foot" style="margin-top:14px">
           ${post.customImage ? `<button type="button" class="cta ghost sm" id="pick-photo-reset">Usar foto automática</button>` : ""}
           <button type="button" class="cta ghost sm" id="pick-photo-close">Cerrar</button>
@@ -9238,7 +9211,7 @@
       };
       state.business.bookingCount = bookingsVal;
       saveState();
-      showToast("Resultados y citas actualizados");
+      showToast("Seguimiento de resultados actualizado");
       render();
     }
 

@@ -2872,6 +2872,19 @@ body.dark .coupon-pill {
   gap: 18px;
   flex-wrap: wrap;
 }
+@property --mix-p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@keyframes mixRingSweep {
+  0% { --mix-p: 0; transform: scale(0.92); opacity: 0.35; }
+  100% { --mix-p: 1; transform: scale(1); opacity: 1; }
+}
+@keyframes mixCardSlide {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 .bt-donut {
   width: 124px;
   height: 124px;
@@ -2881,6 +2894,20 @@ body.dark .coupon-pill {
   justify-content: center;
   flex: none;
 }
+.bt-donut.bt-donut-anim {
+  background: conic-gradient(
+    #6F4CE0 0 calc(var(--edu, 35%) * var(--mix-p, 1)),
+    #E5A6C5 calc(var(--edu, 35%) * var(--mix-p, 1)) calc(var(--soc, 70%) * var(--mix-p, 1)),
+    #F2D8CA calc(var(--soc, 70%) * var(--mix-p, 1)) calc(100% * var(--mix-p, 1)),
+    rgba(220, 210, 240, 0.28) calc(100% * var(--mix-p, 1)) 100%
+  ) !important;
+  animation: mixRingSweep 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bt-why-box-anim {
+  animation: mixCardSlide 0.55s ease both;
+}
+.bt-why-box-anim:nth-child(2) { animation-delay: 0.12s; }
+.bt-why-box-anim:nth-child(3) { animation-delay: 0.24s; }
 .bt-donut-hole {
   width: 78px;
   height: 78px;
