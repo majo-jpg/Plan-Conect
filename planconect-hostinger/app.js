@@ -1084,10 +1084,39 @@
     return biz.type || "";
   }
 
+  function getCurrentYearMonthKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function createMonthlyPlanSkeleton(biz, dateObj = new Date()) {
+    const yr = dateObj.getFullYear();
+    const mo = dateObj.getMonth();
+    const fullNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    const shortNames = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const firstDayJs = new Date(yr, mo, 1).getDay();
+    const startOffset = (firstDayJs + 6) % 7; // Lunes = 0
+    const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+    return {
+      id: `plan-${shortNames[mo]}-${yr}`,
+      name: `Plan de ${fullNames[mo].toLowerCase()} ${yr}`,
+      monthLabel: `${fullNames[mo]} ${yr}`,
+      shortMonth: shortNames[mo],
+      year: yr,
+      startOffset,
+      daysInMonth,
+      todayDay: dateObj.getDate(),
+      networks: ((biz && biz.networks) || []).filter((n) => n !== "WhatsApp Business"),
+      status: "Activo",
+      posts: []
+    };
+  }
+
   function ensureUsageState() {
-    if (!state.usage || typeof state.usage !== "object") {
-      state.usage = { month: "2026-12", ideas: 0, copys: 0, scripts: 0, tokens: 0 };
+    const curYm = getCurrentYearMonthKey();
+    if (!state.usage || typeof state.usage !== "object" || (state.usage.month && state.usage.month !== curYm)) {
+      state.usage = { month: curYm, ideas: 0, copys: 0, scripts: 0, tokens: 0 };
     }
+    if (!state.usage.month) state.usage.month = curYm;
     if (state.usage.tokens === undefined) state.usage.tokens = 0;
     return state.usage;
   }
@@ -1280,7 +1309,7 @@
     }
 
     if (state.adminData?.aiControl) {
-      state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.01).toFixed(2));
+      state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 0) + 0.01).toFixed(2));
     }
     saveState();
     showToast(usedLiveAi ? `✨ Generado con IA (${provider})` : (field === "all" ? "Contenido regenerado por completo" : "Nueva versión generada"));
@@ -1377,7 +1406,7 @@
         mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + Number(data.tokensUsed || 950);
       }
       if (state.adminData?.aiControl) {
-        state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 6.45) + 0.02).toFixed(2));
+        state.adminData.aiControl.apiSpendMonthUsd = Number(((state.adminData.aiControl.apiSpendMonthUsd || 0) + 0.02).toFixed(2));
       }
       saveState();
       return true;
@@ -2206,7 +2235,7 @@
         platformInfo: {
           name: "PlanConect",
           tagline: "Plataforma web de contenido estratégico para emprendimientos de belleza",
-          cityScope: "Vía a la Costa · Guayaquil",
+          cityScope: "Ecuador",
           contactEmail: "soporte@planconect.com"
         },
         adminEmails: ["mariabarzola977@gmail.com", "planconectec@gmail.com", "soporte@planconect.com"],
@@ -2228,7 +2257,7 @@
       },
       activePlanId: "",
       plans: [],
-      usage: { month: "2026-12", ideas: 0, copys: 0, scripts: 0, tokens: 0 }
+      usage: { month: getCurrentYearMonthKey(), ideas: 0, copys: 0, scripts: 0, tokens: 0 }
     };
   }
 
@@ -2505,6 +2534,13 @@
       }
       if (data.adminData) {
         state.adminData = deepMergeDefaults(state.adminData, data.adminData);
+      }
+      if (data.subscriptionMeta) {
+        state.session.subscriptionMeta = data.subscriptionMeta;
+        if (data.subscriptionMeta.plan) state.subscription = data.subscriptionMeta.plan;
+        if (data.subscriptionMeta.expiredNotice) {
+          state.ui.payphoneNotice = { type: "error", text: data.subscriptionMeta.expiredNotice };
+        }
       }
       sanitizeLocationData(state);
       if (!state.adminData.integrations.googleClientId) {
@@ -2852,19 +2888,7 @@
     }] : [];
     state.assetsBank = [...baseAssets, ...svcAssets, ...seasonalAsset];
     if (!state.plans || !state.plans.length) {
-      const firstPlan = {
-        id: "plan-dic-2026",
-        name: "Plan de diciembre 2026",
-        monthLabel: "Diciembre 2026",
-        shortMonth: "dic",
-        year: 2026,
-        startOffset: 1,
-        daysInMonth: 31,
-        todayDay: 3,
-        networks: (b.networks || []).filter((n) => n !== "WhatsApp Business"),
-        status: "Activo",
-        posts: []
-      };
+      const firstPlan = createMonthlyPlanSkeleton(b);
       state.plans = [firstPlan];
       state.activePlanId = firstPlan.id;
     }
@@ -5383,7 +5407,14 @@
           <div>
             <span class="chip ${hasChosen ? "reel" : "his"}">${hasChosen ? "Suscripción activa" : "Sin plan seleccionado"}</span>
             <h3 style="margin:8px 0 4px">${hasChosen ? `Tienes activo el plan ${escapeHtml(displayPlanName(state.subscription))} (${activeCard ? activeCard.price + " " + activeCard.period : ""})` : "Todavía no has elegido un plan"}</h3>
-            <p class="hint" style="margin:0">${hasChosen ? "Puedes cambiar o mejorar tu plan en cualquier momento desde las opciones de abajo." : "Como usuario nuevo aún no tienes ningún plan asignado. Selecciona abajo el plan que mejor se adapte a tu negocio."}</p>
+            <p class="hint" style="margin:0">${(() => {
+              const sm = state.session?.subscriptionMeta;
+              if (state.subscription && state.subscription !== "Gratis" && sm?.renewalDate && sm.renewalDate !== "—") {
+                const daysTxt = sm.daysLeft !== null && sm.daysLeft !== undefined ? ` (faltan ${sm.daysLeft} día${sm.daysLeft === 1 ? "" : "s"})` : "";
+                return `Próxima renovación: <b>${escapeHtml(sm.renewalDate)}</b>${daysTxt}. Puedes cambiar o renovar cuando quieras.`;
+              }
+              return hasChosen ? "Puedes cambiar o mejorar tu plan en cualquier momento desde las opciones de abajo." : "Como usuario nuevo aún no tienes ningún plan asignado. Selecciona abajo el plan que mejor se adapte a tu negocio.";
+            })()}</p>
           </div>
           ${hasChosen && activeCard ? `<span class="chip car">${escapeHtml(activeCard.badge)}</span>` : ""}
         </div>
@@ -5544,7 +5575,7 @@
       tabHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
           <span class="adm-privacy-pill">🔒 Privacidad activa: sin acceso a contraseñas ni cuentas privadas</span>
-          <span class="hint">Alcance: ${escapeHtml(adm.platformInfo?.cityScope || "Vía a la Costa · Guayaquil")}</span>
+          <span class="hint">Alcance: ${escapeHtml(adm.platformInfo?.cityScope || "Ecuador")}</span>
         </div>
 
         <section class="kpi-grid">
@@ -6227,7 +6258,7 @@
               </div>
               <label style="font-size:13px">Nombre de la plataforma<input type="text" id="adm-pf-name" value="${escapeHtml(pInfo.name || "PlanConect")}" style="height:38px"></label>
               <label style="font-size:13px">Lema / propósito<input type="text" id="adm-pf-tagline" value="${escapeHtml(pInfo.tagline || "")}" style="height:38px"></label>
-              <label style="font-size:13px">Alcance geográfico<input type="text" id="adm-pf-city" value="${escapeHtml(pInfo.cityScope || "Vía a la Costa · Guayaquil")}" style="height:38px"></label>
+              <label style="font-size:13px">Alcance geográfico<input type="text" id="adm-pf-city" value="${escapeHtml(pInfo.cityScope || "Ecuador")}" style="height:38px"></label>
               <label style="font-size:13px">Correo oficial de contacto<input type="email" id="adm-int-from" value="${escapeHtml(adm.integrations?.fromEmail || pInfo.contactEmail || "soporte@planconect.com")}" style="height:38px"></label>
               <label style="font-size:13px">Google OAuth Client ID<input type="text" id="adm-int-gclient" value="${escapeHtml(adm.integrations?.googleClientId || "")}" style="height:38px"></label>
               <div><button type="button" class="cta sm" id="btn-adm-save-platform">Guardar datos generales</button></div>
@@ -10278,7 +10309,7 @@ Exportar PDF y Excel</textarea></label>
     const killBtn = document.getElementById("btn-adm-kill-switch");
     if (killBtn) {
       killBtn.addEventListener("click", () => {
-        adm.aiControl = adm.aiControl || { killSwitch: false, monthlyBudgetUsd: 18, apiSpendMonthUsd: 6.45, systemInstructions: "", weeklyComparison: [] };
+        adm.aiControl = adm.aiControl || { killSwitch: false, monthlyBudgetUsd: 18, apiSpendMonthUsd: 0, systemInstructions: "", weeklyComparison: [] };
         adm.aiControl.killSwitch = !adm.aiControl.killSwitch;
         recordAdminActivity("Estado de IA modificado", adm.aiControl.killSwitch ? "IA pausada globalmente" : "IA activada globalmente");
         saveState();
@@ -10457,7 +10488,7 @@ Exportar PDF y Excel</textarea></label>
         adm.platformInfo = {
           name: document.getElementById("adm-pf-name")?.value.trim() || "PlanConect",
           tagline: document.getElementById("adm-pf-tagline")?.value.trim() || "",
-          cityScope: document.getElementById("adm-pf-city")?.value.trim() || "Vía a la Costa · Guayaquil",
+          cityScope: document.getElementById("adm-pf-city")?.value.trim() || "Ecuador",
           contactEmail: document.getElementById("adm-int-from")?.value.trim() || "soporte@planconect.com"
         };
         adm.integrations = {

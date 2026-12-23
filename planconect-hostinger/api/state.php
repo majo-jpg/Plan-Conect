@@ -175,6 +175,24 @@ function pc_fetch_settings(PDO $pdo): array {
   return $out;
 }
 
+function pc_parse_es_date(string $raw): ?int {
+  $s = strtolower(trim($raw));
+  if ($s === '' || $s === '—' || $s === '-') return null;
+  if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m)) {
+    $ts = mktime(23, 59, 59, (int)$m[2], (int)$m[3], (int)$m[1]);
+    return $ts ?: null;
+  }
+  $map = ['ene'=>1,'feb'=>2,'mar'=>3,'abr'=>4,'may'=>5,'jun'=>6,'jul'=>7,'ago'=>8,'sep'=>9,'oct'=>10,'nov'=>11,'dic'=>12];
+  if (preg_match('/^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/', $s, $m)) {
+    $mo = $map[$m[2]] ?? 0;
+    if ($mo >= 1 && $mo <= 12) {
+      $ts = mktime(23, 59, 59, $mo, (int)$m[1], (int)$m[3]);
+      return $ts ?: null;
+    }
+  }
+  return null;
+}
+
 function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   pc_purge_legacy_demo_rows($pdo);
   try {
@@ -208,6 +226,24 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
 
   $seenEmails = [];
   $cfgAll = pc_load_config();
+  $curYm = date('Y-m');
+  $usageByEmail = [];
+  try {
+    $snapAll = $pdo->query('SELECT email, state_json FROM user_snapshots');
+    foreach ($snapAll->fetchAll() as $sr) {
+      $sem = strtolower(trim((string)($sr['email'] ?? '')));
+      $sdec = json_decode((string)($sr['state_json'] ?? ''), true);
+      if ($sem !== '' && is_array($sdec) && is_array($sdec['usage'] ?? null)) {
+        $u = $sdec['usage'];
+        $sameMonth = empty($u['month']) || (string)$u['month'] === $curYm;
+        $usageByEmail[$sem] = [
+          'tokens'  => $sameMonth ? (int)($u['tokens'] ?? 0) : 0,
+          'scripts' => $sameMonth ? (int)($u['scripts'] ?? 0) : 0
+        ];
+      }
+    }
+  } catch (Throwable $e) {}
+
   foreach ($rows as $row) {
     $emLower = strtolower(trim((string)($row['email'] ?? '')));
     if ($emLower === '' || isset($seenEmails[$emLower]) || pc_is_admin_email($emLower, $cfgAll)) {
@@ -229,8 +265,8 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
       'status'       => $row['status'],
       'renewalDate'  => $row['renewalDate'],
       'registeredAt' => $row['registeredAt'] ?: '—',
-      'tokensUsed'   => 0,
-      'scriptsCount' => 0
+      'tokensUsed'   => (int)($usageByEmail[$emLower]['tokens'] ?? 0),
+      'scriptsCount' => (int)($usageByEmail[$emLower]['scripts'] ?? 0)
     ];
     if (!empty($row['created_at'])) {
       $ts = strtotime((string)$row['created_at']);
@@ -382,6 +418,7 @@ if ($method === 'GET') {
     $isAdmin = pc_is_admin_email($email, $cfg);
     $state = null;
 
+    $subscriptionMeta = null;
     if ($email !== '') {
       $snapStmt = $pdo->prepare('SELECT state_json FROM user_snapshots WHERE email = :email LIMIT 1');
       $snapStmt->execute([':email' => $email]);
@@ -392,16 +429,55 @@ if ($method === 'GET') {
           $state = $decoded;
         }
       }
+
+      if (!$isAdmin) {
+        $uSubStmt = $pdo->prepare('SELECT id, subscription_plan, renewal_date, status FROM users WHERE email = :email LIMIT 1');
+        $uSubStmt->execute([':email' => $email]);
+        $uSub = $uSubStmt->fetch();
+        if ($uSub) {
+          $dbPlan = trim((string)($uSub['subscription_plan'] ?? '')) ?: 'Gratis';
+          $renStr = trim((string)($uSub['renewal_date'] ?? '—'));
+          $expTs = pc_parse_es_date($renStr);
+          $expiredNotice = '';
+          $daysLeft = null;
+          if (!in_array($dbPlan, ['Gratis', 'Sin plan', ''], true) && $expTs !== null) {
+            if ($expTs < strtotime('today')) {
+              $expiredNotice = "Tu suscripción al plan {$dbPlan} venció el {$renStr} y volvió al plan Free. Renueva con PayPhone cuando gustes.";
+              $dbPlan = 'Gratis';
+              $renStr = '—';
+              $pdo->prepare("UPDATE users SET subscription_plan = 'Gratis', renewal_date = '—' WHERE id = :id")
+                  ->execute([':id' => (int)$uSub['id']]);
+              if (is_array($state)) {
+                $state['subscription'] = 'Gratis';
+                $pdo->prepare('UPDATE user_snapshots SET state_json = :js WHERE email = :email')
+                    ->execute([':js' => json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ':email' => $email]);
+              }
+            } else {
+              $daysLeft = max(0, (int)ceil(($expTs - time()) / 86400));
+            }
+          }
+          if (is_array($state) && (!isset($state['subscription']) || $state['subscription'] !== $dbPlan)) {
+            $state['subscription'] = $dbPlan;
+          }
+          $subscriptionMeta = [
+            'plan'          => $dbPlan,
+            'renewalDate'   => $renStr,
+            'daysLeft'      => $daysLeft,
+            'expiredNotice' => $expiredNotice
+          ];
+        }
+      }
     }
 
     $adminData = $isAdmin ? pc_fetch_admin_bundle($pdo, $settings) : null;
 
     pc_json([
-      'connected' => true,
-      'found'     => is_array($state),
-      'state'     => $state,
-      'settings'  => $settings,
-      'adminData' => $adminData
+      'connected'        => true,
+      'found'            => is_array($state),
+      'state'            => $state,
+      'settings'         => $settings,
+      'subscriptionMeta' => $subscriptionMeta,
+      'adminData'        => $adminData
     ]);
   } catch (Throwable $e) {
     pc_json(['connected' => true, 'error' => $e->getMessage()], 500);
