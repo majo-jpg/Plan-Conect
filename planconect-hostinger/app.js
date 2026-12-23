@@ -2042,6 +2042,7 @@
         expandedLineId: null,
         strategySubTab: "estrategia",
         toolsSubTab: "activos",
+        adminSecSubTab: "plataforma",
         heatmapNet: "Instagram",
         selectedPeakSlot: "Jue|19:00"
       },
@@ -2913,7 +2914,7 @@
       { id: "contenido", icon: "🗂️", label: "Contenido y categorías" },
       { id: "ia", icon: "🤖", label: "Inteligencia artificial" },
       { id: "soporte", icon: "💬", label: "Soporte" },
-      { id: "seguridad", icon: "🔐", label: "Seguridad y configuración" }
+      { id: "seguridad", icon: "🔐", label: "Seguridad y privacidad" }
     ];
 
     const lotusSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20c4.5 0 7.5-3 7.5-7-2.5 0-4.8 1-7.5 3.5C9.3 14 7 13 4.5 13c0 4 3 7 7.5 7z"/><path d="M12 16.5c2.2-2.8 3-6.5 0-11-3 4.5-2.2 8.2 0 11z"/></svg>`;
@@ -5401,7 +5402,7 @@
       contenido: { eyebrow: "PLANConect | ADMIN · Especialidades y recursos", title: "Gestión de contenido y categorías" },
       ia: { eyebrow: "PLANConect | ADMIN · Supervisión de asistente", title: "Control de inteligencia artificial" },
       soporte: { eyebrow: "PLANConect | ADMIN · Atención y feedback", title: "Soporte y solicitudes" },
-      seguridad: { eyebrow: "PLANConect | ADMIN · Sistema y privacidad", title: "Seguridad y configuración" }
+      seguridad: { eyebrow: "PLANConect | ADMIN · Sistema y privacidad", title: "Seguridad y privacidad" }
     };
     const admHead = adminHeaderMap[tab] || adminHeaderMap.general;
 
@@ -6084,227 +6085,261 @@
       const sec = adm.securityPolicy || {};
       const adminsList = adm.adminEmails || ADMIN_EMAILS;
       const logs = adm.activityLogs || [];
+      const sm = adm.smtpConfig || {};
+      const ejs = adm.integrations || {};
+      const wa = adm.whatsappConfig || {};
+      const ig = adm.instagramConfig || {};
+      const smtpReady = !!(sm.host && sm.user && sm.hasPassword && sm.enabled !== false);
+      const ejsReady = !!(ejs.emailjsServiceId && ejs.emailjsTemplateId && ejs.emailjsPublicKey);
+      const waReady = !!(wa.phoneId && wa.hasToken && wa.enabled !== false);
+      const igReady = !!(ig.appId && ig.hasSecret && ig.enabled !== false);
+      const dbOk = !!runtimeDbStatus.connected;
+
+      const secTab = ["plataforma", "correos", "mensajeria", "actividad"].includes(state.ui.adminSecSubTab)
+        ? state.ui.adminSecSubTab
+        : "plataforma";
+      const secTabs = [
+        { id: "plataforma", label: "Plataforma y privacidad" },
+        { id: "correos", label: "Correos de verificación" },
+        { id: "mensajeria", label: "WhatsApp e Instagram" },
+        { id: "actividad", label: `Historial (${logs.length})` }
+      ];
+
+      let secBody = "";
+      if (secTab === "plataforma") {
+        secBody = `
+          <section class="cols">
+            <div class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div>
+                <h3 style="margin:0">Identidad de PlanConect</h3>
+                <p class="hint" style="margin:4px 0 0">Nombre público, lema, correo oficial e inicio con Google.</p>
+              </div>
+              <label style="font-size:13px">Nombre de la plataforma<input type="text" id="adm-pf-name" value="${escapeHtml(pInfo.name || "PlanConect")}" style="height:38px"></label>
+              <label style="font-size:13px">Lema / propósito<input type="text" id="adm-pf-tagline" value="${escapeHtml(pInfo.tagline || "")}" style="height:38px"></label>
+              <label style="font-size:13px">Alcance geográfico<input type="text" id="adm-pf-city" value="${escapeHtml(pInfo.cityScope || "Vía a la Costa · Guayaquil")}" style="height:38px"></label>
+              <label style="font-size:13px">Correo oficial de contacto<input type="email" id="adm-int-from" value="${escapeHtml(adm.integrations?.fromEmail || pInfo.contactEmail || "soporte@planconect.com")}" style="height:38px"></label>
+              <label style="font-size:13px">Google OAuth Client ID<input type="text" id="adm-int-gclient" value="${escapeHtml(adm.integrations?.googleClientId || "")}" style="height:38px"></label>
+              <div><button type="button" class="cta sm" id="btn-adm-save-platform">Guardar datos generales</button></div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;gap:12px">
+              <div>
+                <h3 style="margin:0">Privacidad, accesos y base de datos</h3>
+                <p class="hint" style="margin:4px 0 0">Cuentas administradoras, reglas de registro y respaldo del sistema.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                ${adminsList.map((em) => `
+                  <div class="adm-log-row">
+                    <span>🛡️ <b>${escapeHtml(em)}</b></span>
+                    ${ADMIN_EMAILS.includes(em.toLowerCase())
+                      ? `<span class="chip ok">Principal</span>`
+                      : `<button type="button" class="cta ghost sm" data-adm-del-admin="${escapeHtml(em)}">Quitar</button>`}
+                  </div>
+                `).join("")}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input type="email" id="adm-new-admin-email" placeholder="nuevo.admin@planconect.ec" style="height:38px;flex:1;min-width:180px">
+                <button type="button" class="cta sm" id="btn-adm-add-admin">+ Autorizar</button>
+              </div>
+              <label class="opt ${sec.requireEmailCode !== false ? "on" : ""}">
+                <input type="checkbox" id="sec-req-code" ${sec.requireEmailCode !== false ? "checked" : ""}>Exigir verificación por código de correo al registrarse
+              </label>
+              <label class="opt ${sec.privacyHidePasswords !== false ? "on" : ""}">
+                <input type="checkbox" id="sec-hide-pass" ${sec.privacyHidePasswords !== false ? "checked" : ""}>Ocultar contraseñas y proteger contenido privado de cada cuenta
+              </label>
+              <div class="notice-box" style="margin:0;font-size:13px">
+                <b>Base de datos MySQL Hostinger:</b> ${escapeHtml(runtimeDbStatus.detail || "Sin verificar")}
+              </div>
+              <div class="acts" style="flex-wrap:wrap">
+                <button type="button" class="cta ghost sm" id="btn-adm-check-db">Probar BD</button>
+                <button type="button" class="cta ghost sm" id="btn-adm-sync-db">Sincronizar</button>
+                <button type="button" class="cta sm" id="btn-adm-backup-json">Descargar respaldo (.json)</button>
+              </div>
+            </div>
+          </section>
+        `;
+      } else if (secTab === "correos") {
+        secBody = `
+          <section class="card" style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Correos de verificación (SMTP Hostinger)</h3>
+                <p class="hint" style="margin:4px 0 0">Envía los códigos de 6 dígitos desde tu buzón oficial con firma DKIM/SPF para llegar directo a <b>Bandeja de entrada</b>.</p>
+              </div>
+              <span class="chip ${smtpReady || ejsReady ? "ok" : "car"}">${smtpReady ? "SMTP autenticado activo" : (ejsReady ? "EmailJS activo" : "Solo PHP mail() básico")}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+              <label style="font-size:13px">Servidor SMTP (Hostinger)
+                <input type="text" id="adm-smtp-host" placeholder="smtp.hostinger.com" value="${escapeHtml(sm.host || "smtp.hostinger.com")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Puerto SMTP
+                <input type="number" id="adm-smtp-port" min="1" max="65535" value="${Number(sm.port || 465)}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Cifrado
+                <select id="adm-smtp-secure" style="height:38px">
+                  <option value="ssl" ${(sm.secure || "ssl") === "ssl" ? "selected" : ""}>SSL (puerto 465 · recomendado)</option>
+                  <option value="tls" ${sm.secure === "tls" ? "selected" : ""}>STARTTLS (puerto 587)</option>
+                  <option value="none" ${sm.secure === "none" ? "selected" : ""}>Sin cifrado</option>
+                </select>
+              </label>
+              <label style="font-size:13px">Usuario / Correo SMTP
+                <input type="email" id="adm-smtp-user" placeholder="no_reply@planconect.com" value="${escapeHtml(sm.user || "")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Contraseña del correo SMTP
+                <input type="password" id="adm-smtp-pass" placeholder="${sm.hasPassword ? "•••••••••••• (guardada en servidor)" : "Contraseña de tu buzón Hostinger"}" value="" style="height:38px">
+              </label>
+              <label style="font-size:13px">Correo remitente visible (From)
+                <input type="email" id="adm-smtp-from" placeholder="no_reply@planconect.com" value="${escapeHtml(sm.fromEmail || sm.user || adm.integrations?.fromEmail || "no-reply@planconect.com")}" style="height:38px">
+              </label>
+            </div>
+            <label class="opt ${sm.enabled !== false ? "on" : ""}" style="margin:0">
+              <input type="checkbox" id="adm-smtp-enabled" ${sm.enabled !== false ? "checked" : ""}>Usar SMTP autenticado al enviar códigos de verificación
+            </label>
+            <details style="border:1px solid var(--border);border-radius:12px;padding:10px 12px">
+              <summary style="cursor:pointer;font-size:13px;font-weight:600">Respaldo opcional con EmailJS (solo si no usas buzón SMTP)</summary>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px">
+                <label style="font-size:13px">EmailJS Service ID
+                  <input type="text" id="adm-int-ejs-svc" placeholder="service_xxxxxxx" value="${escapeHtml(ejs.emailjsServiceId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">EmailJS Template ID
+                  <input type="text" id="adm-int-ejs-tpl" placeholder="template_xxxxxxx" value="${escapeHtml(ejs.emailjsTemplateId || "")}" style="height:38px">
+                </label>
+                <label style="font-size:13px">EmailJS Public Key
+                  <input type="text" id="adm-int-ejs-pub" placeholder="public_xxxxxxxxxxxx" value="${escapeHtml(ejs.emailjsPublicKey || "")}" style="height:38px">
+                </label>
+              </div>
+            </details>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="cta sm" id="btn-adm-save-smtp">Guardar correo SMTP / EmailJS</button>
+              <input type="email" id="adm-smtp-test-email" placeholder="Correo destino de prueba" value="${escapeHtml(state.session?.email || "")}" style="height:36px;max-width:240px">
+              <button type="button" class="cta ghost sm" id="btn-adm-test-smtp">Enviar correo de prueba</button>
+            </div>
+          </section>
+        `;
+      } else if (secTab === "mensajeria") {
+        secBody = `
+          <section class="card" style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">WhatsApp automático (Meta Cloud API)</h3>
+                <p class="hint" style="margin:4px 0 0">Envía recordatorios programados como <i>"Hola, no te olvides de que hoy a las 19:00 debes publicar..."</i>.</p>
+              </div>
+              <span class="chip ${waReady ? "ok" : "car"}">${waReady ? "Producción activa" : "Faltan credenciales Meta"}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+              <label style="font-size:13px">Phone Number ID (Meta Developers)
+                <input type="text" id="adm-wa-phone-id" placeholder="Ej. 1587261197795014" value="${escapeHtml(wa.phoneId || "")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Access Token permanente
+                <input type="password" id="adm-wa-token" placeholder="${wa.hasToken ? "•••••••••••••••• (guardado en servidor)" : "Pega tu Token de Meta aquí"}" value="" style="height:38px">
+              </label>
+              <label style="font-size:13px">Plantilla aprobada en Meta
+                <input type="text" id="adm-wa-tpl" placeholder="recordatorio_publicacion" value="${escapeHtml(wa.templateName || "recordatorio_publicacion")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Idioma de la plantilla
+                <select id="adm-wa-lang" style="height:38px">
+                  <option value="es" ${(wa.templateLang || "es") === "es" ? "selected" : ""}>Español (es)</option>
+                  <option value="es_EC" ${wa.templateLang === "es_EC" ? "selected" : ""}>Español Ecuador (es_EC)</option>
+                  <option value="en_US" ${wa.templateLang === "en_US" ? "selected" : ""}>Inglés (en_US · para hello_world)</option>
+                </select>
+              </label>
+              <label style="font-size:13px">WhatsApp Business ID (WABA)
+                <input type="text" id="adm-wa-waba-id" placeholder="Opcional" value="${escapeHtml(wa.wabaId || "")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Clave Cron / Webhook automática
+                <input type="password" id="adm-wa-cron-secret" placeholder="${wa.hasCronSecret ? "•••••••• (guardada en servidor)" : "Déjalo vacío para autogenerar"}" value="" style="height:38px">
+              </label>
+            </div>
+            <label class="opt ${wa.enabled !== false ? "on" : ""}" style="margin:0">
+              <input type="checkbox" id="adm-wa-enabled" ${wa.enabled !== false ? "checked" : ""}>Habilitar envío automático de recordatorios por WhatsApp
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="cta sm" id="btn-adm-save-wa">Guardar WhatsApp API</button>
+              <input type="text" id="adm-wa-test-phone" placeholder="Número prueba (ej. 0991234567)" style="height:36px;max-width:220px">
+              <button type="button" class="cta ghost sm" id="btn-adm-test-wa">Enviar prueba</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-wa-webhook-logs">Ver entrega real</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-run-wa-cron">Ejecutar envíos pendientes</button>
+            </div>
+            <div id="adm-wa-test-result" class="notice-box" style="margin:0;font-size:12.5px;display:none"></div>
+            <details style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px">
+              <summary style="cursor:pointer;font-weight:600">Ver enlaces técnicos (Cron Hostinger y Webhook Meta)</summary>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+                <div><b>Cron automático (cada 5 min):</b> <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code></div>
+                <div><b>Webhook Meta (campo <code>messages</code>):</b> <code>https://planconect.com/api/whatsapp.php</code> · Token: tu <b>Clave Cron</b></div>
+              </div>
+            </details>
+          </section>
+
+          <section class="card" style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Publicación automática en Instagram (Meta OAuth)</h3>
+                <p class="hint" style="margin:4px 0 0">Permite a las cuentas <b>Plan Premium</b> vincular Instagram Profesional y programar publicaciones.</p>
+              </div>
+              <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "OAuth listo" : "Faltan credenciales Instagram"}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+              <label style="font-size:13px">Meta App ID (Configuración básica)
+                <input type="text" id="adm-ig-app-id" placeholder="Ej. 1217025587896258" value="${escapeHtml(ig.appId || "")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">ID de configuración (config_id)
+                <input type="text" id="adm-ig-config-id" placeholder="Ej. 1957861738924786" value="${escapeHtml(ig.configId || "")}" style="height:38px">
+              </label>
+              <label style="font-size:13px">Meta App Secret
+                <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret aquí"}" value="" style="height:38px">
+              </label>
+            </div>
+            <label class="opt ${ig.enabled !== false ? "on" : ""}" style="margin:0">
+              <input type="checkbox" id="adm-ig-enabled" ${ig.enabled !== false ? "checked" : ""}>Habilitar conexión y programación automática con Instagram
+            </label>
+            <div class="acts" style="flex-wrap:wrap">
+              <button type="button" class="cta sm" id="btn-adm-save-ig">Guardar Instagram API</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-test-ig">Verificar configuración</button>
+              <button type="button" class="cta ghost sm" id="btn-adm-run-ig-cron">Publicar pendientes ahora</button>
+            </div>
+            <details style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px">
+              <summary style="cursor:pointer;font-weight:600">Ver enlaces técnicos (OAuth Meta y Cron)</summary>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+                <div><b>URL de redirección OAuth:</b> <code>https://planconect.com/api/instagram.php?action=callback</code></div>
+                <div><b>Cron automático (cada 5 min):</b> <code>https://planconect.com/api/instagram.php?action=run_cron&amp;key=TU_CLAVE_CRON</code></div>
+              </div>
+            </details>
+          </section>
+        `;
+      } else {
+        secBody = `
+          <section class="card">
+            <h3 style="margin:0 0 10px">Historial de actividad administrativa</h3>
+            <div class="adm-log-list">
+              ${logs.length ? logs.map((lg) => `
+                <div class="adm-log-row">
+                  <div>
+                    <b>${escapeHtml(lg.action)}</b> · <span class="hint">${escapeHtml(lg.actor || "Admin")}</span>
+                    <div class="hint">${escapeHtml(lg.detail || "")}</div>
+                  </div>
+                  <span class="hint" style="white-space:nowrap">${escapeHtml(lg.date)}</span>
+                </div>
+              `).join("") : `<div class="hint" style="padding:12px 0">Aún no hay movimientos administrativos registrados.</div>`}
+            </div>
+          </section>
+        `;
+      }
 
       tabHtml = `
-        <section class="cols">
-          <div class="card" style="display:flex;flex-direction:column;gap:12px">
-            <h3 style="margin:0">Datos generales de PlanConect</h3>
-            <label style="font-size:13px">Nombre de la plataforma<input type="text" id="adm-pf-name" value="${escapeHtml(pInfo.name || "PlanConect")}" style="height:38px"></label>
-            <label style="font-size:13px">Lema / propósito<input type="text" id="adm-pf-tagline" value="${escapeHtml(pInfo.tagline || "")}" style="height:38px"></label>
-            <label style="font-size:13px">Alcance geográfico<input type="text" id="adm-pf-city" value="${escapeHtml(pInfo.cityScope || "Vía a la Costa · Guayaquil")}" style="height:38px"></label>
-            <label style="font-size:13px">Correo oficial de contacto<input type="email" id="adm-int-from" value="${escapeHtml(adm.integrations?.fromEmail || pInfo.contactEmail || "soporte@planconect.com")}" style="height:38px"></label>
-            <label style="font-size:13px">Google OAuth Client ID<input type="text" id="adm-int-gclient" value="${escapeHtml(adm.integrations?.googleClientId || "")}" style="height:38px"></label>
-            <div><button type="button" class="cta sm" id="btn-adm-save-platform">Guardar datos generales</button></div>
+        <section class="card" style="padding:14px 16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span class="chip ${dbOk ? "ok" : "pend"}">${dbOk ? "BD MySQL conectada" : "BD pendiente"}</span>
+              <span class="chip ${smtpReady || ejsReady ? "ok" : "car"}">${smtpReady ? "Correo SMTP listo" : (ejsReady ? "EmailJS listo" : "Correo básico")}</span>
+              <span class="chip ${waReady ? "ok" : "car"}">${waReady ? "WhatsApp activo" : "WhatsApp pendiente"}</span>
+              <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "Instagram OAuth listo" : "Instagram pendiente"}</span>
+            </div>
           </div>
-
-          <div class="card" style="display:flex;flex-direction:column;gap:12px">
-            <h3 style="margin:0">Permisos de administración y políticas de acceso</h3>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              ${adminsList.map((em) => `
-                <div class="adm-log-row">
-                  <span>🛡️ <b>${escapeHtml(em)}</b></span>
-                  ${ADMIN_EMAILS.includes(em.toLowerCase())
-                    ? `<span class="chip ok">Principal</span>`
-                    : `<button type="button" class="cta ghost sm" data-adm-del-admin="${escapeHtml(em)}">Quitar</button>`}
-                </div>
-              `).join("")}
-            </div>
-            <div style="display:flex;gap:8px">
-              <input type="email" id="adm-new-admin-email" placeholder="nuevo.admin@planconect.ec" style="height:38px">
-              <button type="button" class="cta sm" id="btn-adm-add-admin">+ Autorizar</button>
-            </div>
-            <label class="opt ${sec.requireEmailCode !== false ? "on" : ""}">
-              <input type="checkbox" id="sec-req-code" ${sec.requireEmailCode !== false ? "checked" : ""}>Exigir verificación por código de correo al registrarse
-            </label>
-            <label class="opt ${sec.privacyHidePasswords !== false ? "on" : ""}">
-              <input type="checkbox" id="sec-hide-pass" ${sec.privacyHidePasswords !== false ? "checked" : ""}>Ocultar contraseñas y bloquear acceso a publicaciones privadas
-            </label>
-            <div class="notice-box" style="margin:0;font-size:13px">
-              <b>Base de datos MySQL Hostinger:</b> ${escapeHtml(runtimeDbStatus.detail || "Sin verificar")}
-            </div>
-            <div class="acts">
-              <button type="button" class="cta ghost sm" id="btn-adm-check-db">Probar BD</button>
-              <button type="button" class="cta ghost sm" id="btn-adm-sync-db">Sincronizar</button>
-              <button type="button" class="cta sm" id="btn-adm-backup-json">Descargar respaldo (.json)</button>
-            </div>
+          <div class="subtabs">
+            ${secTabs.map((t) => `<button type="button" class="f ${secTab === t.id ? "on" : ""}" data-sec-subtab="${t.id}">${t.label}</button>`).join("")}
           </div>
         </section>
-
-        ${(() => {
-          const sm = adm.smtpConfig || {};
-          const ejs = adm.integrations || {};
-          const smtpReady = !!(sm.host && sm.user && sm.hasPassword && sm.enabled !== false);
-          const ejsReady = !!(ejs.emailjsServiceId && ejs.emailjsTemplateId && ejs.emailjsPublicKey);
-          return `
-            <section class="card" style="display:flex;flex-direction:column;gap:12px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <div>
-                  <h3 style="margin:0">Entregabilidad de correos de verificación (SMTP Hostinger / EmailJS)</h3>
-                  <p class="hint" style="margin:4px 0 0">Configura tu correo corporativo con autenticación SMTP (recomendado) o EmailJS para que los códigos de 6 dígitos lleguen a la <b>Bandeja de entrada</b> y no a Spam.</p>
-                </div>
-                <span class="chip ${smtpReady || ejsReady ? "ok" : "car"}">${smtpReady ? "SMTP autenticado activo" : (ejsReady ? "EmailJS activo" : "Solo PHP mail() básico")}</span>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-                <label style="font-size:13px">Servidor SMTP (Hostinger)
-                  <input type="text" id="adm-smtp-host" placeholder="smtp.hostinger.com" value="${escapeHtml(sm.host || "smtp.hostinger.com")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Puerto SMTP
-                  <input type="number" id="adm-smtp-port" min="1" max="65535" value="${Number(sm.port || 465)}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Cifrado
-                  <select id="adm-smtp-secure" style="height:38px">
-                    <option value="ssl" ${(sm.secure || "ssl") === "ssl" ? "selected" : ""}>SSL (puerto 465 · recomendado)</option>
-                    <option value="tls" ${sm.secure === "tls" ? "selected" : ""}>STARTTLS (puerto 587)</option>
-                    <option value="none" ${sm.secure === "none" ? "selected" : ""}>Sin cifrado</option>
-                  </select>
-                </label>
-                <label style="font-size:13px">Usuario / Correo SMTP
-                  <input type="email" id="adm-smtp-user" placeholder="no-reply@planconect.com" value="${escapeHtml(sm.user || "")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Contraseña del correo SMTP
-                  <input type="password" id="adm-smtp-pass" placeholder="${sm.hasPassword ? "•••••••••••• (guardada en servidor)" : "Contraseña de tu buzón Hostinger"}" value="" style="height:38px">
-                </label>
-                <label style="font-size:13px">Correo remitente visible (From)
-                  <input type="email" id="adm-smtp-from" placeholder="no-reply@planconect.com" value="${escapeHtml(sm.fromEmail || sm.user || adm.integrations?.fromEmail || "no-reply@planconect.com")}" style="height:38px">
-                </label>
-              </div>
-              <label class="opt ${sm.enabled !== false ? "on" : ""}" style="margin:0">
-                <input type="checkbox" id="adm-smtp-enabled" ${sm.enabled !== false ? "checked" : ""}>Usar SMTP autenticado al enviar códigos de verificación
-              </label>
-              <div style="border-top:1px solid var(--border);padding-top:10px">
-                <div style="font-size:13px;font-weight:600;margin-bottom:8px">Respaldo opcional con EmailJS (si prefieres enviar sin buzón propio)</div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-                  <label style="font-size:13px">EmailJS Service ID
-                    <input type="text" id="adm-int-ejs-svc" placeholder="service_xxxxxxx" value="${escapeHtml(ejs.emailjsServiceId || "")}" style="height:38px">
-                  </label>
-                  <label style="font-size:13px">EmailJS Template ID
-                    <input type="text" id="adm-int-ejs-tpl" placeholder="template_xxxxxxx" value="${escapeHtml(ejs.emailjsTemplateId || "")}" style="height:38px">
-                  </label>
-                  <label style="font-size:13px">EmailJS Public Key
-                    <input type="text" id="adm-int-ejs-pub" placeholder="public_xxxxxxxxxxxx" value="${escapeHtml(ejs.emailjsPublicKey || "")}" style="height:38px">
-                  </label>
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <button type="button" class="cta sm" id="btn-adm-save-smtp">Guardar correo SMTP / EmailJS</button>
-                <input type="email" id="adm-smtp-test-email" placeholder="Correo destino de prueba" value="${escapeHtml(state.session?.email || "")}" style="height:36px;max-width:240px">
-                <button type="button" class="cta ghost sm" id="btn-adm-test-smtp">Enviar correo de prueba</button>
-              </div>
-              <div class="notice-box" style="margin:0;font-size:12.5px">
-                <b>Recomendado en Hostinger:</b> en hPanel → <b>Correos</b>, crea <code>no-reply@planconect.com</code>, pon aquí <code>smtp.hostinger.com</code> (puerto <code>465 SSL</code>) y haz clic en <b>Enviar correo de prueba</b>. Hostinger firma tus correos con DKIM y SPF para evitar Spam.
-              </div>
-            </section>
-          `;
-        })()}
-
-        ${(() => {
-          const wa = adm.whatsappConfig || {};
-          const waReady = !!(wa.phoneId && wa.hasToken && wa.enabled !== false);
-          return `
-            <section class="card" style="display:flex;flex-direction:column;gap:12px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <div>
-                  <h3 style="margin:0">Recordatorios automáticos por WhatsApp (Meta Cloud API)</h3>
-                  <p class="hint" style="margin:4px 0 0">Envía automáticamente avisos como <i>"Hola, no te olvides de que hoy a las 19:00 debes publicar..."</i> a cada emprendedora.</p>
-                </div>
-                <span class="chip ${waReady ? "ok" : "car"}">${waReady ? "Producción activa" : "En modo prueba (faltan credenciales Meta)"}</span>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-                <label style="font-size:13px">Phone Number ID (Meta Developers)
-                  <input type="text" id="adm-wa-phone-id" placeholder="Ej. 104928374619283" value="${escapeHtml(wa.phoneId || "")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Access Token permanente (WhatsApp Cloud API)
-                  <input type="password" id="adm-wa-token" placeholder="${wa.hasToken ? "•••••••••••••••• (guardado en servidor)" : "Pega tu Token de Meta aquí"}" value="" style="height:38px">
-                </label>
-                <label style="font-size:13px">Nombre de plantilla aprobada en Meta
-                  <input type="text" id="adm-wa-tpl" placeholder="recordatorio_publicacion o hello_world" value="${escapeHtml(wa.templateName || "recordatorio_publicacion")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Idioma de la plantilla
-                  <select id="adm-wa-lang" style="height:38px">
-                    <option value="es" ${(wa.templateLang || "es") === "es" ? "selected" : ""}>Español (es)</option>
-                    <option value="es_EC" ${wa.templateLang === "es_EC" ? "selected" : ""}>Español Ecuador (es_EC)</option>
-                    <option value="en_US" ${wa.templateLang === "en_US" ? "selected" : ""}>Inglés (en_US · para hello_world)</option>
-                  </select>
-                </label>
-                <label style="font-size:13px">WhatsApp Business ID (opcional)
-                  <input type="text" id="adm-wa-waba-id" placeholder="Opcional" value="${escapeHtml(wa.wabaId || "")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Clave Cron automática (Hostinger Cron Job)
-                  <input type="password" id="adm-wa-cron-secret" placeholder="${wa.hasCronSecret ? "•••••••• (generada en servidor)" : "Déjalo vacío para autogenerar"}" value="" style="height:38px">
-                </label>
-              </div>
-              <label class="opt ${wa.enabled !== false ? "on" : ""}" style="margin:0">
-                <input type="checkbox" id="adm-wa-enabled" ${wa.enabled !== false ? "checked" : ""}>Habilitar envío automático de recordatorios por WhatsApp
-              </label>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <button type="button" class="cta sm" id="btn-adm-save-wa">Guardar WhatsApp API</button>
-                <input type="text" id="adm-wa-test-phone" placeholder="Número prueba (ej. 0991234567)" style="height:36px;max-width:220px">
-                <button type="button" class="cta ghost sm" id="btn-adm-test-wa">Enviar prueba</button>
-                <button type="button" class="cta ghost sm" id="btn-adm-wa-webhook-logs">Ver entrega real (Webhook)</button>
-                <button type="button" class="cta ghost sm" id="btn-adm-run-wa-cron">Ejecutar envíos pendientes ahora</button>
-              </div>
-              <div id="adm-wa-test-result" class="notice-box" style="margin:0;font-size:12.5px;display:none"></div>
-              <div class="notice-box" style="margin:0;font-size:12.5px">
-                <div><b>Cómo funciona en automático:</b> en Hostinger (Avanzado → Trabajos Cron), programa cada 5 o 10 minutos llamar a <code>https://planconect.com/api/whatsapp.php?action=run_cron&amp;key=TU_CLAVE_CRON</code>.</div>
-                <div style="margin-top:4px"><b>Webhook Meta (para ver fallos reales de entrega como #131042):</b> URL <code>https://planconect.com/api/whatsapp.php</code> · Token de verificación: tu <b>Clave Cron</b> (campo <code>messages</code>).</div>
-              </div>
-            </section>
-          `;
-        })()}
-
-        ${(() => {
-          const ig = adm.instagramConfig || {};
-          const igReady = !!(ig.appId && ig.hasSecret && ig.enabled !== false);
-          return `
-            <section class="card" style="display:flex;flex-direction:column;gap:12px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <div>
-                  <h3 style="margin:0">Publicación automática en Instagram (Meta / Instagram Login)</h3>
-                  <p class="hint" style="margin:4px 0 0">Permite a las cuentas <b>Plan Premium</b> conectar su Instagram Profesional, subir imágenes y programar publicaciones automáticas.</p>
-                </div>
-                <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "OAuth listo" : "Faltan credenciales Meta Instagram"}</span>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-                <label style="font-size:13px">Meta App ID (Configuración básica)
-                  <input type="text" id="adm-ig-app-id" placeholder="Ej. 1217025587896258" value="${escapeHtml(ig.appId || "")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">ID de configuración (Unified Login · config_id)
-                  <input type="text" id="adm-ig-config-id" placeholder="Ej. 987654321012345" value="${escapeHtml(ig.configId || "")}" style="height:38px">
-                </label>
-                <label style="font-size:13px">Meta App Secret (Configuración básica)
-                  <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret aquí"}" value="" style="height:38px">
-                </label>
-              </div>
-              <label class="opt ${ig.enabled !== false ? "on" : ""}" style="margin:0">
-                <input type="checkbox" id="adm-ig-enabled" ${ig.enabled !== false ? "checked" : ""}>Habilitar conexión y programación automática con Instagram
-              </label>
-              <div class="acts" style="flex-wrap:wrap">
-                <button type="button" class="cta sm" id="btn-adm-save-ig">Guardar Instagram API</button>
-                <button type="button" class="cta ghost sm" id="btn-adm-test-ig">Verificar configuración</button>
-                <button type="button" class="cta ghost sm" id="btn-adm-run-ig-cron">Publicar pendientes ahora</button>
-              </div>
-              <div class="notice-box" style="margin:0;font-size:12.5px">
-                <div><b>URL de redirección OAuth (para Meta Developers):</b> <code>https://planconect.com/api/instagram.php?action=callback</code></div>
-                <div style="margin-top:4px"><b>Cron automático (cada 5 min en Hostinger):</b> <code>https://planconect.com/api/instagram.php?action=run_cron&amp;key=TU_CLAVE_CRON</code></div>
-              </div>
-            </section>
-          `;
-        })()}
-
-        <section class="card">
-          <h3 style="margin:0 0 10px">Registros de actividad administrativa</h3>
-          <div class="adm-log-list">
-            ${logs.map((lg) => `
-              <div class="adm-log-row">
-                <div>
-                  <b>${escapeHtml(lg.action)}</b> · <span class="hint">${escapeHtml(lg.actor || "Admin")}</span>
-                  <div class="hint">${escapeHtml(lg.detail || "")}</div>
-                </div>
-                <span class="hint" style="white-space:nowrap">${escapeHtml(lg.date)}</span>
-              </div>
-            `).join("")}
-          </div>
-        </section>
+        ${secBody}
       `;
     }
 
@@ -10251,7 +10286,15 @@
       });
     }
 
-    // Seguridad y configuración
+    // Seguridad y privacidad
+    document.querySelectorAll("[data-sec-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ui.adminSecSubTab = btn.getAttribute("data-sec-subtab") || "plataforma";
+        saveState();
+        render();
+      });
+    });
+
     const savePlatBtn = document.getElementById("btn-adm-save-platform");
     if (savePlatBtn) {
       savePlatBtn.addEventListener("click", async () => {
@@ -10262,11 +10305,9 @@
           contactEmail: document.getElementById("adm-int-from")?.value.trim() || "soporte@planconect.com"
         };
         adm.integrations = {
+          ...(adm.integrations || {}),
           googleClientId: document.getElementById("adm-int-gclient")?.value.trim() || "",
-          fromEmail: document.getElementById("adm-int-from")?.value.trim() || "soporte@planconect.com",
-          emailjsServiceId: document.getElementById("adm-int-ejs-svc")?.value.trim() || "",
-          emailjsTemplateId: document.getElementById("adm-int-ejs-tpl")?.value.trim() || "",
-          emailjsPublicKey: document.getElementById("adm-int-ejs-pub")?.value.trim() || ""
+          fromEmail: document.getElementById("adm-int-from")?.value.trim() || "soporte@planconect.com"
         };
         recordAdminActivity("Configuración general guardada", `${adm.platformInfo.name} · ${adm.platformInfo.cityScope}`);
         saveState();
