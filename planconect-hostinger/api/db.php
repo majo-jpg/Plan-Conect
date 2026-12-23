@@ -37,7 +37,7 @@ function pc_load_config(): ?array {
       'db_user' => $envUser,
       'db_pass' => $envPass ?: '',
       'db_charset' => 'utf8mb4',
-      'admin_emails' => ['mariabarzola977@gmail.com', 'admin@planconect.ec', 'maria@planconect.ec']
+      'admin_emails' => ['mariabarzola977@gmail.com', 'planconectec@gmail.com', 'soporte@planconect.com']
     ];
   }
   return null;
@@ -45,9 +45,10 @@ function pc_load_config(): ?array {
 
 function pc_is_admin_email(?string $email, ?array $cfg = null): bool {
   $clean = strtolower(trim((string)$email));
-  $coreAdmins = ['mariabarzola977@gmail.com', 'admin@planconect.ec', 'maria@planconect.ec'];
+  $coreAdmins = ['mariabarzola977@gmail.com', 'planconectec@gmail.com', 'soporte@planconect.com'];
   $cfgAdmins = ($cfg && !empty($cfg['admin_emails']) && is_array($cfg['admin_emails'])) ? $cfg['admin_emails'] : [];
-  $admins = array_merge($coreAdmins, $cfgAdmins);
+  $retired = ['admin@planconect.ec', 'maria@planconect.ec'];
+  $admins = array_filter(array_merge($coreAdmins, $cfgAdmins), fn($e) => !in_array(strtolower(trim((string)$e)), $retired, true));
   $adminsLower = array_map(fn($e) => strtolower(trim((string)$e)), $admins);
   return in_array($clean, $adminsLower, true);
 }

@@ -16,15 +16,15 @@
     lineas: { title: "Líneas temáticas", auth: true },
     calendario: { title: "Calendario editorial", auth: true },
     generador: { title: "Crear publicación", auth: true },
-    seguimiento: { title: "Seguimiento", auth: true },
+    seguimiento: { title: "Seguimiento de resultados", auth: true },
     historial: { title: "Historial de planes", auth: true },
     planes: { title: "Mi Plan", auth: true },
-    herramientas: { title: "Herramientas de Negocio", auth: true },
-    activos: { title: "Herramientas de Negocio", auth: true },
+    herramientas: { title: "Seguimiento de resultados", auth: true },
+    activos: { title: "Seguimiento de resultados", auth: true },
     admin: { title: "PLANConect | ADMIN", auth: true, adminOnly: true }
   };
 
-  const ADMIN_EMAILS = ["mariabarzola977@gmail.com", "admin@planconect.ec", "maria@planconect.ec"];
+  const ADMIN_EMAILS = ["mariabarzola977@gmail.com", "planconectec@gmail.com", "soporte@planconect.com"];
   const DEFAULT_GOOGLE_CLIENT_ID = "735688124807-gs8eh2hhp3ajg41j12fp0jknnh9jgif3.apps.googleusercontent.com";
 
   function formatDateEs(d = new Date()) {
@@ -221,7 +221,7 @@
     { id: "estrategia", label: "Mi Estrategia" },
     { id: "calendario", label: "Calendario Editorial" },
     { id: "generador", label: "Crear publicación" },
-    { id: "herramientas", label: "Herramientas de Negocio" },
+    { id: "herramientas", label: "Seguimiento de resultados" },
     { id: "planes", label: "Mi Plan" }
   ];
 
@@ -581,23 +581,73 @@
   }
 
   function computeStrategyMix(biz) {
+    const typeLow = (biz?.type || "").toLowerCase();
     const goal = (biz?.monthlyGoal || "").toLowerCase();
     const tier = (biz?.priceTier || "Medio").toLowerCase();
-    let edu = 30;
-    let soc = 40;
+
+    let edu = 35;
+    let soc = 35;
     let ven = 30;
-    if (goal.includes("stock") || goal.includes("producto") || goal.includes("promocion")) {
-      edu = 35; soc = 25; ven = 40;
-    } else if (goal.includes("confianza") || goal.includes("marca") || tier === "premium") {
-      edu = 35; soc = 45; ven = 20;
-    } else if (tier === "low-cost") {
-      edu = 25; soc = 35; ven = 40;
+    let eduDesc = "Consejos breves y educativos antes de vender.";
+    let proofDesc = "Resultados reales que generan confianza.";
+    let salesDesc = "Cupos y promociones con llamado a WhatsApp.";
+
+    if (typeLow.includes("uña") || typeLow.includes("nail")) {
+      edu = 20; soc = 50; ven = 30;
+      eduDesc = "Cuidado de cutícula, duración del soft gel y tips.";
+      proofDesc = "Diseños terminados en mano y transformaciones.";
+      salesDesc = "Cupos disponibles de la semana por WhatsApp.";
+    } else if (typeLow.includes("barber")) {
+      edu = 25; soc = 40; ven = 35;
+      eduDesc = "Mantenimiento de barba, fade y productos de peinado.";
+      proofDesc = "Cortes antes y después con luz real del local.";
+      salesDesc = "Horarios libres de viernes y fin de semana.";
+    } else if (typeLow.includes("pestaña") || typeLow.includes("ceja")) {
+      edu = 30; soc = 45; ven = 25;
+      eduDesc = "Cuidados post-lifting, laminado y mitos comunes.";
+      proofDesc = "Primeros planos de mirada natural antes/después.";
+      salesDesc = "Reservas de retoque y combos de cejas + pestañas.";
+    } else if (typeLow.includes("skincare") || typeLow.includes("facial")) {
+      edu = 45; soc = 35; ven = 20;
+      eduDesc = "Rutinas diarias, protector solar y activos según piel.";
+      proofDesc = "Cambios progresivos tras limpiezas e hidratación.";
+      salesDesc = "Diagnóstico facial y paquetes de sesiones.";
+    } else if (typeLow.includes("maquillaje")) {
+      edu = 30; soc = 40; ven = 30;
+      eduDesc = "Preparación de piel y tips de larga duración.";
+      proofDesc = "Looks sociales, novias y clientas felices.";
+      salesDesc = "Agenda abierta para eventos y graduaciones.";
+    } else if (typeLow.includes("spa")) {
+      edu = 40; soc = 25; ven = 35;
+      eduDesc = "Beneficios del drenaje, relajación y autocuidado.";
+      proofDesc = "Experiencia en cabina, ambiente y testimonios.";
+      salesDesc = "Paquetes relajantes, dúos y gift cards.";
+    } else if (typeLow.includes("salón") || typeLow.includes("salon")) {
+      edu = 35; soc = 40; ven = 25;
+      eduDesc = "Cuidado del color, hidratación y protección térmica.";
+      proofDesc = "Balayage, keratina y brillo real en video.";
+      salesDesc = "Promos de temporada y valoraciones por WhatsApp.";
     }
+
+    if (goal.includes("stock") || goal.includes("producto") || goal.includes("promocion")) {
+      ven = Math.min(50, ven + 5);
+      soc = Math.max(20, soc - 5);
+    } else if (goal.includes("confianza") || goal.includes("marca") || tier === "premium") {
+      soc = Math.min(55, soc + 5);
+      ven = Math.max(15, ven - 5);
+    } else if (tier === "low-cost") {
+      ven = Math.min(50, ven + 5);
+      edu = Math.max(15, edu - 5);
+    }
+
     return {
       education: edu,
       socialProof: soc,
-      sales: ven,
-      label: `${edu}% Educación · ${soc}% Prueba social · ${ven}% Venta`
+      sales: 100 - edu - soc,
+      eduDesc,
+      proofDesc,
+      salesDesc,
+      label: `${edu}% Educación · ${soc}% Prueba social · ${100 - edu - soc}% Venta`
     };
   }
 
@@ -1090,30 +1140,56 @@
     if (state.adminData.aiErrorLogs.length > 25) state.adminData.aiErrorLogs.length = 25;
   }
 
-  function consumePlanQuota(field) {
+  function promptPlanUpgrade(reasonText) {
+    showToast(reasonText);
+    openModal("Tu plan llegó al límite mensual", `
+      <p class="lead">${escapeHtml(reasonText)}</p>
+      <p class="hint" style="margin-top:8px">Para seguir generando ideas, copys, guiones o exportando este mes, actualiza al siguiente plan en <b>Mi Plan</b>.</p>
+      <div class="foot" style="margin-top:16px">
+        <button type="button" class="cta ghost sm" id="upg-close">Ahora no</button>
+        <button type="button" class="cta sm" id="upg-go-plans">Mejorar mi plan ahora →</button>
+      </div>
+    `, () => {
+      document.getElementById("upg-close").onclick = closeModal;
+      document.getElementById("upg-go-plans").onclick = () => {
+        closeModal();
+        navigate("planes");
+      };
+    });
+  }
+
+  function consumePlanQuota(field, tokenWeight = 0) {
+    if (state.session?.role === "admin") return true;
     const u = ensureUsageState();
     const lim = getActivePlanLimits();
     if ((u.tokens || 0) >= (lim.tokens || 12000)) {
-      showToast(`Alcanzaste los ${(lim.tokens || 12000).toLocaleString("es-EC")} tokens IA mensuales de tu plan. Mejora tu plan en Mi Plan.`);
+      promptPlanUpgrade(`Alcanzaste los ${(lim.tokens || 12000).toLocaleString("es-EC")} tokens IA mensuales de tu plan (${displayPlanName(state.subscription)}).`);
       return false;
+    }
+    if (field === "calendar") {
+      if ((u.tokens || 0) + tokenWeight > (lim.tokens || 12000) && (u.tokens || 0) > 0) {
+        promptPlanUpgrade(`Te quedan pocos tokens en tu plan (${displayPlanName(state.subscription)}) para regenerar todo el mes.`);
+        return false;
+      }
+      return true;
     }
     if (field === "idea" || field === "titulo" || field === "all") {
       if (u.ideas >= lim.ideas) {
-        showToast(`Alcanzaste el límite de ${lim.ideas} ideas de tu plan. Mejora tu plan en Mi Plan.`);
+        promptPlanUpgrade(`Alcanzaste el límite de ${lim.ideas} ideas de tu plan (${displayPlanName(state.subscription)}).`);
         return false;
       }
       u.ideas += 1;
     }
     if (field === "copy" || field === "cta" || field === "hashtags" || field === "all") {
       if (u.copys >= lim.copys) {
-        showToast(`Alcanzaste el límite de ${lim.copys} copys de tu plan. Mejora tu plan en Mi Plan.`);
+        promptPlanUpgrade(`Alcanzaste el límite de ${lim.copys} copys de tu plan (${displayPlanName(state.subscription)}).`);
         return false;
       }
       u.copys += 1;
     }
     if (field === "guion" || field === "all") {
       if (u.scripts >= lim.scripts) {
-        showToast(`Alcanzaste el límite de ${lim.scripts} guiones de tu plan. Mejora tu plan en Mi Plan.`);
+        promptPlanUpgrade(`Alcanzaste el límite de ${lim.scripts} guiones de tu plan (${displayPlanName(state.subscription)}).`);
         return false;
       }
       u.scripts += 1;
@@ -1376,42 +1452,69 @@
     reader.readAsDataURL(file);
   }
 
-  function downloadCalendarIcs(plan, post) {
-    if (!post) return;
-    const yr = Number(plan?.year || 2026);
-    const moNum = (plan?.shortMonth || "").toLowerCase().includes("nov") ? "11" : "12";
-    const dd = String(post.day || 1).padStart(2, "0");
-    const ymd = `${yr}${moNum}${dd}`;
-    const timePart = (post.scheduledTime || "19:00").replace(":", "");
-    const cleanText = (v) => String(v || "").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,");
-    const desc = cleanText(
-      `Red: ${post.network} (${post.format}) · Hora sugerida: ${post.scheduledTime || "19:00"}\nGancho: ${post.content?.titulo || post.title}\nCopy: ${post.content?.copy || ""}\nCTA: ${post.content?.cta || ""}`
-    );
+  function downloadCalendarIcs(plan, singlePost = null) {
+    const list = singlePost
+      ? [singlePost]
+      : ((plan && Array.isArray(plan.posts) ? plan.posts : []).slice().sort((a, b) => a.day - b.day));
+    if (!list.length) {
+      showToast("No hay publicaciones programadas este mes todavía");
+      return;
+    }
+    const yr = Number(plan?.year || new Date().getFullYear());
+    const moNum = String(getMonthNumberFromLabel(plan?.monthLabel || plan?.shortMonth || "")).padStart(2, "0");
+    const cleanText = (v) => String(v || "").replace(/\r?\n/g, "\\n").replace(/[,;]/g, " ");
+
+    const events = list.map((p) => {
+      const dd = String(p.day || 1).padStart(2, "0");
+      const ymd = `${yr}${moNum}${dd}`;
+      const rawTime = String(p.scheduledTime || "19:00").replace(/[^0-9:]/g, "");
+      const [hhRaw, mmRaw] = rawTime.split(":");
+      const hh = String(Math.min(23, Math.max(0, Number(hhRaw) || 19))).padStart(2, "0");
+      const mm = String(Math.min(59, Math.max(0, Number(mmRaw) || 0))).padStart(2, "0");
+      const endMins = Number(hh) * 60 + Number(mm) + 30;
+      const endH = String(Math.min(23, Math.floor(endMins / 60))).padStart(2, "0");
+      const endM = String(endMins % 60).padStart(2, "0");
+      const desc = cleanText(
+        `Red: ${p.network} (${p.format}) · Hora: ${hh}:${mm}\nGancho: ${p.content?.titulo || p.title}\nCopy: ${p.content?.copy || ""}\nCTA: ${p.content?.cta || ""}`
+      );
+      return [
+        "BEGIN:VEVENT",
+        `UID:pc-${p.id || ymd}-${dd}@planconect.com`,
+        `DTSTAMP:${yr}${moNum}01T120000Z`,
+        `DTSTART:${ymd}T${hh}${mm}00`,
+        `DTEND:${ymd}T${endH}${endM}00`,
+        `SUMMARY:PlanConect (${p.network} · ${p.format}): ${cleanText(p.title)}`,
+        `DESCRIPTION:${desc}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT60M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Recordatorio PlanConect: hoy toca publicar",
+        "END:VALARM",
+        "END:VEVENT"
+      ].join("\r\n");
+    }).join("\r\n");
+
     const ics = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//PlanConect//Calendario Editorial//ES",
-      "BEGIN:VEVENT",
-      `UID:pc-${post.id || ymd}@planconect.com`,
-      `DTSTAMP:${ymd}T120000Z`,
-      `DTSTART:${ymd}T190000`,
-      `DTEND:${ymd}T193000`,
-      `SUMMARY:Publicar en ${post.network}: ${cleanText(post.title)}`,
-      `DESCRIPTION:${desc}`,
-      "BEGIN:VALARM",
-      "TRIGGER:-PT60M",
-      "ACTION:DISPLAY",
-      "DESCRIPTION:Recordatorio PlanConect: hoy toca publicar",
-      "END:VALARM",
-      "END:VEVENT",
+      events,
       "END:VCALENDAR"
     ].join("\r\n");
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `planconect-dia-${dd}-${slugifyBusiness(post.title)}.ics`;
+    a.href = url;
+    a.download = singlePost
+      ? `planconect-dia-${String(singlePost.day).padStart(2, "0")}-${slugifyBusiness(singlePost.title)}.ics`
+      : `planconect-${slugifyBusiness(plan?.monthLabel || "mes-completo")}.ics`;
+    document.body.appendChild(a);
     a.click();
-    showToast("Recordatorio .ics descargado (Google / Apple Calendar)");
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(singlePost
+      ? "Publicación descargada (.ics) para tu calendario"
+      : `Calendario mensual completo (${list.length} publicaciones) listo para importar en Google / Apple Calendar`);
   }
 
   function openWhatsAppReminder(post, biz) {
@@ -1969,7 +2072,7 @@
         onboardingStep: 2,
         onboardingDone: true
       },
-      subscription: "",
+      subscription: "Gratis",
       business: {
         customType: "",
         name: "",
@@ -2106,7 +2209,7 @@
           cityScope: "Vía a la Costa · Guayaquil",
           contactEmail: "soporte@planconect.com"
         },
-        adminEmails: ["mariabarzola977@gmail.com", "admin@planconect.ec", "maria@planconect.ec"],
+        adminEmails: ["mariabarzola977@gmail.com", "planconectec@gmail.com", "soporte@planconect.com"],
         securityPolicy: {
           requireEmailCode: true,
           privacyHidePasswords: true,
@@ -2170,7 +2273,23 @@
     if (st.adminData && typeof st.adminData === "object") {
       const adm = st.adminData;
       if (Array.isArray(adm.accounts)) {
-        adm.accounts = adm.accounts.filter((a) => !DEMO_EMAILS.has(String(a?.email || "").trim().toLowerCase()));
+        const seenAccEmails = new Set();
+        adm.accounts = adm.accounts.filter((a) => {
+          const em = String(a?.email || "").trim().toLowerCase();
+          if (!em || DEMO_EMAILS.has(em) || isAdminEmail(em) || seenAccEmails.has(em)) return false;
+          seenAccEmails.add(em);
+          if (!a.plan || a.plan === "Sin plan") a.plan = "Gratis";
+          return true;
+        });
+      }
+      if (Array.isArray(adm.adminEmails)) {
+        const retired = new Set(["admin@planconect.ec", "maria@planconect.ec"]);
+        adm.adminEmails = Array.from(new Set([
+          ...ADMIN_EMAILS,
+          ...adm.adminEmails.map((e) => String(e || "").trim().toLowerCase()).filter((e) => e && !retired.has(e))
+        ]));
+      } else {
+        adm.adminEmails = [...ADMIN_EMAILS];
       }
       if (Array.isArray(adm.payments)) {
         adm.payments = adm.payments.filter((p) => !DEMO_PAYMENT_IDS.has(String(p?.id || "")));
@@ -2571,6 +2690,10 @@
   }
 
   function downloadPlanCSV(plan) {
+    if (state.session?.role !== "admin" && !["Pro", "Premium"].includes(state.subscription)) {
+      promptPlanUpgrade("La exportación a Excel (.csv) está disponible desde el plan Emprendedor o Premium.");
+      return;
+    }
     const header = ["Día", "Fecha", "Publicación", "Formato", "Red social", "Línea temática", "Objetivo", "Estado", "Título", "Copy", "CTA", "Hashtags", "Alcance", "Interacciones", "Visualizaciones", "Nuevos seguidores"];
     const rows = plan.posts
       .slice()
@@ -2609,6 +2732,10 @@
   }
 
   function exportPlanPDF(plan) {
+    if (state.session?.role !== "admin" && (!state.subscription || state.subscription === "Gratis")) {
+      promptPlanUpgrade("La exportación en PDF está disponible desde el plan Básico ($5/mes).");
+      return;
+    }
     const win = window.open("", "_blank", "width=960,height=720");
     if (!win) {
       window.print();
@@ -3062,7 +3189,7 @@
                         <span>Editar perfil</span>
                         <span>Calendario</span>
                         <span>Crear publicación</span>
-                        <span>Almacén visual</span>
+                        <span>Seguimiento</span>
                         <span>Mi Plan</span>
                       </div>
                       <div class="w3-scr-foot">Tu negocio crece con PlanConect ♡</div>
@@ -3633,6 +3760,9 @@
             `).join("")}
           </div>
         </div>
+        <label class="f">Tu número de WhatsApp (obligatorio para recordatorios automáticos)
+          <input type="tel" id="ob-wa" value="${escapeHtml(b.socialLinks?.whatsapp || "")}" placeholder="Ej. 0991234567 o +593991234567" required>
+        </label>
         <label class="f">Horarios de mayor movimiento
           <input type="text" id="ob-peak" value="${escapeHtml(b.peakTime)}" placeholder="Ej. Tardes y fines de semana">
         </label>
@@ -3812,8 +3942,7 @@
             <span class="hint" style="margin-left:6px">(${escapeHtml(nextRem.network)} · ${escapeHtml(nextRem.format)})</span>
           </div>
           <div class="acts">
-            <span class="chip ok">📲 Recordatorio WhatsApp automático</span>
-            <button type="button" class="cta ghost sm" id="btn-rem-ics-top" data-rem-post="${escapeHtml(nextRem.id)}">📆 Agregar a Calendar</button>
+            <button type="button" class="cta ghost sm" id="btn-rem-ics-top">📆 Agregar mes a Calendar</button>
           </div>
         </section>
       ` : ""}
@@ -3835,7 +3964,7 @@
         <div class="bt-goal-head">
           <div>
             <b style="font-size:15px">Tu meta de ${escapeHtml(plan.monthLabel.toLowerCase())}: ${bookingsCount} reservas de 15 estimadas</b>
-            <span class="hint" style="display:block;margin-top:2px">${bookingsCount === 0 ? "Tu contador inicia en 0. Registra tus primeras publicaciones y citas en Vistas y citas." : "¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda."}</span>
+            <span class="hint" style="display:block;margin-top:2px">${bookingsCount === 0 ? "Tu contador inicia en 0. Registra tus primeras publicaciones y citas en Seguimiento de resultados." : "¡Vas por excelente camino! Publicar hoy te acerca a llenar tu agenda."}</span>
           </div>
           <span class="chip reel">${Math.min(100, Math.round((bookingsCount / 15) * 100))}%</span>
         </div>
@@ -4009,23 +4138,11 @@
             </div>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
-            <h3>Tus perfiles y número de WhatsApp</h3>
-            <p class="hint" style="margin:0">Opcional: escribe tu @usuario para mostrarlo en la vista previa de tus diseños y tu WhatsApp (+593...) para recibir los recordatorios automáticos de publicación.</p>
+            <h3>Número de WhatsApp (obligatorio)</h3>
+            <p class="hint" style="margin:0">Solo necesitamos tu número de WhatsApp (+593...) porque tus recordatorios de publicación llegan automáticamente a ese número.</p>
             <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Instagram", 18)} Instagram de tu negocio (opcional)</span>
-              <input type="text" id="mn-ig" placeholder="Ej. @tunegocio (solo para vista previa)" value="${escapeHtml(b.socialLinks?.instagram || "")}">
-            </label>
-            <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("TikTok", 18)} TikTok de tu negocio (opcional)</span>
-              <input type="text" id="mn-tt" placeholder="Ej. @tunegocio" value="${escapeHtml(b.socialLinks?.tiktok || "")}">
-            </label>
-            <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("Facebook", 18)} Página de Facebook (opcional)</span>
-              <input type="text" id="mn-fb" placeholder="Nombre de tu página" value="${escapeHtml(b.socialLinks?.facebook || "")}">
-            </label>
-            <label>
-              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Tu WhatsApp para recordatorios y citas</span>
-              <input type="text" id="mn-wa" placeholder="Ej. +593991234567" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${renderSocialIcon("WhatsApp Business", 18)} Tu WhatsApp para recordatorios automáticos *</span>
+              <input type="tel" id="mn-wa" required placeholder="Ej. 0991234567 o +593991234567" value="${escapeHtml(b.socialLinks?.whatsapp || "")}">
             </label>
             <div class="acts">
               <button type="button" class="cta ghost sm" id="btn-test-wa">Verificar mi WhatsApp ↗</button>
@@ -4166,15 +4283,15 @@
             <div class="bt-why-grid" style="flex:1;margin-top:0">
               <div class="bt-why-box">
                 <span class="chip car" style="align-self:flex-start">${mix.education}% Educación</span>
-                <span class="hint">Tips breves antes de vender.</span>
+                <span class="hint">${escapeHtml(mix.eduDesc || "Tips breves antes de vender.")}</span>
               </div>
               <div class="bt-why-box">
                 <span class="chip his" style="align-self:flex-start">${mix.socialProof}% Prueba social</span>
-                <span class="hint">Antes/después que dan confianza.</span>
+                <span class="hint">${escapeHtml(mix.proofDesc || "Antes/después que dan confianza.")}</span>
               </div>
               <div class="bt-why-box">
                 <span class="chip reel" style="align-self:flex-start">${mix.sales}% Conversión</span>
-                <span class="hint">Cupos con llamado a WhatsApp.</span>
+                <span class="hint">${escapeHtml(mix.salesDesc || "Cupos con llamado a WhatsApp.")}</span>
               </div>
             </div>
           </div>
@@ -4208,7 +4325,7 @@
           <div class="row" style="margin-bottom:12px">
             <div>
               <p class="eyebrow" style="margin-bottom:4px">Líneas temáticas</p>
-              <h3 style="margin:0">Temas activos (toca para ver ideas)</h3>
+              <h3 style="margin:0">Temas activos</h3>
             </div>
             <button type="button" class="small-link" id="btn-add-line-bento">+ Agregar línea</button>
           </div>
@@ -4420,6 +4537,7 @@
           <h1>${escapeHtml(plan.monthLabel)}</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="cta ghost sm" id="btn-cal-ics-month">📆 Agregar mes a Calendar</button>
           <button type="button" class="cta ghost sm" id="btn-cal-toggle-month">${showFullMonth ? "← Vista con portadas" : "📅 Ver mes completo"}</button>
           <button type="button" class="cta ${showHeatmap ? "" : "ghost"} sm" id="btn-cal-toggle-heatmap">${showHeatmap ? "← Volver al calendario" : "⏰ Mejores horarios"}</button>
           <button class="cta ghost sm" type="button" id="btn-cal-regen">Regenerar</button>
@@ -4689,8 +4807,7 @@
           <select id="gen-post-select" style="width:auto;max-width:100%;height:44px">
             ${posts.map((p) => `<option value="${p.id}" ${p.id === post.id ? "selected" : ""}>${p.day} ${escapeHtml(plan.shortMonth)} · ${escapeHtml(p.title)}</option>`).join("")}
           </select>
-          <button class="cta ghost sm" type="button" id="btn-gen-ics">📆 Calendar</button>
-          <button class="cta ghost sm" type="button" id="btn-gen-wa">📲 Recordar</button>
+          <button class="cta ghost sm" type="button" id="btn-gen-ics">📆 Mes en Calendar</button>
           <button class="cta ghost sm" type="button" id="btn-cop-toggle-adv">${advOpen ? "Ocultar ajustes" : "⚙️ Ajustes avanzados"}</button>
           <button class="cta ghost sm" type="button" id="btn-gen-regen-all">↻ Regenerar</button>
           <button class="cta sm" type="button" id="btn-gen-save-cal">Guardar en calendario</button>
@@ -4731,6 +4848,21 @@
         <button type="button" id="btn-gen-cycle-format">${escapeHtml(post.format)}</button>
         <button type="button" id="btn-gen-cycle-net">${escapeHtml(post.network)}</button>
       </div>
+
+      ${(() => {
+        const uGen = ensureUsageState();
+        const limGen = getActivePlanLimits();
+        if (state.session?.role === "admin") return "";
+        if ((uGen.tokens || 0) >= (limGen.tokens || 12000)) {
+          return `
+            <div class="adm-alert-banner warn" style="justify-content:space-between;flex-wrap:wrap">
+              <span><b>⚡ Alcanzaste el límite de tokens IA de tu plan (${escapeHtml(displayPlanName(state.subscription))}):</b> actualiza tu plan para seguir generando ideas, copys y guiones.</span>
+              <button type="button" class="cta sm" data-nav="planes">Mejorar plan ahora →</button>
+            </div>
+          `;
+        }
+        return "";
+      })()}
 
       ${state.adminData?.aiControl?.killSwitch ? `
         <div class="adm-alert-banner warn">
@@ -4808,6 +4940,11 @@
                 <span class="chip ${post.publicImageUrl || (post.customImage && !String(post.customImage).startsWith("data:")) ? "ok" : "car"}" style="font-size:11px">${post.publicImageUrl ? "Imagen en servidor ✓" : "Imagen lista para subir"}</span>
               </div>
               <div id="gen-ig-status-line" class="hint" style="font-size:12.5px">Verificando conexión con Instagram...</div>
+              ${state.ui?.igNotice?.status === "error" ? `
+                <div style="font-size:12px;color:#b42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:10px;padding:8px 10px">
+                  <b>No se pudo vincular Instagram:</b> ${escapeHtml(state.ui.igNotice.reason || "Meta rechazó el acceso en modo revisión. Asegúrate de tener cuenta Profesional vinculada a Facebook o estar autorizado como evaluador.")}
+                </div>
+              ` : ""}
               ${(state.subscription === "Premium" || state.session?.role === "admin") ? `
                 <div class="acts" style="flex-wrap:wrap">
                   <button type="button" class="cta sm" id="btn-gen-ig-schedule">🚀 Programar en Instagram (${post.day} ${escapeHtml(plan.shortMonth)})</button>
@@ -4846,8 +4983,8 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Herramientas visuales · Fotos de tu negocio</p>
-          <h1>Almacén visual</h1>
+          <p class="eyebrow">Seguimiento de resultados · Banco de fotos</p>
+          <h1>Seguimiento de resultados</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <select id="act-new-service" style="width:auto;height:42px;max-width:230px">
@@ -5062,8 +5199,8 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Resultados reales de tu contenido</p>
-          <h1>Vistas y citas conseguidas</h1>
+          <p class="eyebrow">Seguimiento de resultados · Métricas reales</p>
+          <h1>Seguimiento de resultados</h1>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <button class="cta ghost" type="button" data-nav="calendario">Ir al calendario</button>
@@ -5315,19 +5452,25 @@
       <section class="card">
         <h3>Comparación rápida</h3>
         <div style="overflow-x:auto">
-          <table class="tbl">
-            <thead><tr><th>Incluye</th><th>Free ($${getPlanPrice("Gratis")})</th><th>Básico ($${getPlanPrice("Básico")})</th><th>Emprendedor ($${getPlanPrice("Pro")})</th><th>Premium ($${getPlanPrice("Premium")})</th></tr></thead>
-            <tbody>
-              <tr><td><b>Tokens IA / mes</b></td><td>12,000</td><td>45,000</td><td>120,000</td><td>300,000</td></tr>
-              <tr><td><b>Ideas al mes</b></td><td>8</td><td>20</td><td>40</td><td>80</td></tr>
-              <tr><td><b>Copys con IA</b></td><td>4</td><td>12</td><td>20</td><td>40</td></tr>
-              <tr><td><b>Guiones Reels</b></td><td>2</td><td>4</td><td>8</td><td>16</td></tr>
-              <tr><td><b>Redes sociales</b></td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
-              <tr><td><b>Publicar directo Instagram</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-              <tr><td><b>Recordatorios WhatsApp</b></td><td>—</td><td>—</td><td>—</td><td>Automático</td></tr>
-              <tr><td><b>Exportar</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
-            </tbody>
-          </table>
+          ${(() => {
+            const pCfg = state.adminData?.plansConfig || {};
+            const gP = (k, f, d) => Number(pCfg[k]?.[f] ?? PLAN_LIMITS[k]?.[f] ?? d);
+            return `
+              <table class="tbl">
+                <thead><tr><th>Incluye</th><th>${escapeHtml(displayPlanName("Gratis"))} ($${getPlanPrice("Gratis")})</th><th>${escapeHtml(displayPlanName("Básico"))} ($${getPlanPrice("Básico")})</th><th>${escapeHtml(displayPlanName("Pro"))} ($${getPlanPrice("Pro")})</th><th>${escapeHtml(displayPlanName("Premium"))} ($${getPlanPrice("Premium")})</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Tokens IA / mes</b></td><td>${gP("Gratis","tokens",12000).toLocaleString("es-EC")}</td><td>${gP("Básico","tokens",45000).toLocaleString("es-EC")}</td><td>${gP("Pro","tokens",120000).toLocaleString("es-EC")}</td><td>${gP("Premium","tokens",300000).toLocaleString("es-EC")}</td></tr>
+                  <tr><td><b>Ideas al mes</b></td><td>${gP("Gratis","ideas",8)}</td><td>${gP("Básico","ideas",20)}</td><td>${gP("Pro","ideas",40)}</td><td>${gP("Premium","ideas",80)}</td></tr>
+                  <tr><td><b>Copys con IA</b></td><td>${gP("Gratis","copys",4)}</td><td>${gP("Básico","copys",12)}</td><td>${gP("Pro","copys",20)}</td><td>${gP("Premium","copys",40)}</td></tr>
+                  <tr><td><b>Guiones Reels</b></td><td>${gP("Gratis","scripts",2)}</td><td>${gP("Básico","scripts",4)}</td><td>${gP("Pro","scripts",8)}</td><td>${gP("Premium","scripts",16)}</td></tr>
+                  <tr><td><b>Redes sociales</b></td><td>${gP("Gratis","networks",1)}</td><td>${gP("Básico","networks",2)}</td><td>${gP("Pro","networks",3)}</td><td>${gP("Premium","networks",5)}</td></tr>
+                  <tr><td><b>Publicar directo Instagram</b></td><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+                  <tr><td><b>Recordatorios WhatsApp</b></td><td>—</td><td>—</td><td>—</td><td>Automático</td></tr>
+                  <tr><td><b>Exportar</b></td><td>—</td><td>PDF</td><td>PDF y Excel</td><td>PDF y Excel</td></tr>
+                </tbody>
+              </table>
+            `;
+          })()}
         </div>
       </section>
     `;
@@ -5442,9 +5585,9 @@
             <span class="hint">${nicheEntries.length} especialidades de belleza y servicios</span>
           </div>
           <div class="kpi-card">
-            <span class="lbl">Planes gratuitos vs de pago</span>
-            <span class="kpi-val">${freeAccounts.length} / ${paidAccounts.length}</span>
-            <span class="hint">${freeAccounts.length} gratuitos · ${paidAccounts.length} suscripciones de pago</span>
+            <span class="lbl">Suscripciones activas</span>
+            <span class="kpi-val">${paidAccounts.length} de pago</span>
+            <span class="hint">${freeAccounts.length} en plan Free · ${paidAccounts.length} suscripciones pagadas</span>
           </div>
           <div class="kpi-card">
             <span class="lbl">Actividad de la plataforma</span>
@@ -5611,21 +5754,26 @@
       `;
     } else if (tab === "planes") {
       const plansMap = adm.plansConfig || {};
-      const planKeys = Object.keys(plansMap);
+      const coreOrder = ["Gratis", "Básico", "Pro", "Premium"];
+      const planKeys = [
+        ...coreOrder.filter((k) => plansMap[k]),
+        ...Object.keys(plansMap).filter((k) => !coreOrder.includes(k))
+      ];
       const changes = adm.planChanges || [];
       tabHtml = `
         <section class="card">
           <div class="admin-toolbar">
             <div>
-              <h3 style="margin:0">Editor de planes, funcionalidades y límites de uso</h3>
-              <p class="hint" style="margin:4px 0 0">Los cambios de precio, funcionalidades y límites se aplican directamente en <b>Mi Plan</b> y <b>Crear publicación</b>.</p>
+              <h3 style="margin:0">Editor de planes, tokens y límites</h3>
+              <p class="hint" style="margin:4px 0 0">Cada plan define exactamente los tokens, ideas, copys, guiones y redes permitidas en <b>Mi Plan</b> y <b>Crear publicación</b>.</p>
             </div>
             <button type="button" class="cta sm" id="btn-adm-new-plan">+ Crear nuevo plan</button>
           </div>
           <div class="adm-sub-grid">
             ${planKeys.map((pId) => {
               const p = plansMap[pId] || {};
-              const subCount = accounts.filter((a) => a.plan === pId).length;
+              const defP = PLAN_LIMITS[pId] || PLAN_LIMITS.Gratis;
+              const subCount = accounts.filter((a) => (a.plan || "Gratis") === pId).length;
               return `
                 <div class="adm-mini-box">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -5634,14 +5782,17 @@
                   </div>
                   <span class="hint">${subCount} cuenta(s) en este plan</span>
                   <label style="font-size:12px">Nombre visible<input type="text" data-plan-field="${escapeHtml(pId)}:title" value="${escapeHtml(p.title || pId)}" style="height:36px"></label>
+                  <label style="font-size:12px">Descripción corta<input type="text" data-plan-field="${escapeHtml(pId)}:sub" value="${escapeHtml(p.sub || "")}" style="height:36px"></label>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
                     <label style="font-size:12px">Precio ($/mes)<input type="number" min="0" data-plan-field="${escapeHtml(pId)}:price" value="${Number(p.price ?? getPlanPrice(pId))}" style="height:36px"></label>
-                    <label style="font-size:12px">Límite guiones<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:scripts" value="${Number(p.scripts ?? 2)}" style="height:36px"></label>
-                    <label style="font-size:12px">Límite ideas<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:ideas" value="${Number(p.ideas ?? 8)}" style="height:36px"></label>
-                    <label style="font-size:12px">Límite copys<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:copys" value="${Number(p.copys ?? 4)}" style="height:36px"></label>
+                    <label style="font-size:12px">Tokens IA / mes<input type="number" min="1000" step="1000" data-plan-field="${escapeHtml(pId)}:tokens" value="${Number(p.tokens ?? defP.tokens ?? 12000)}" style="height:36px"></label>
+                    <label style="font-size:12px">Límite ideas<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:ideas" value="${Number(p.ideas ?? defP.ideas ?? 8)}" style="height:36px"></label>
+                    <label style="font-size:12px">Límite copys<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:copys" value="${Number(p.copys ?? defP.copys ?? 4)}" style="height:36px"></label>
+                    <label style="font-size:12px">Límite guiones<input type="number" min="1" data-plan-field="${escapeHtml(pId)}:scripts" value="${Number(p.scripts ?? defP.scripts ?? 2)}" style="height:36px"></label>
+                    <label style="font-size:12px">Máx. redes<input type="number" min="1" max="10" data-plan-field="${escapeHtml(pId)}:networks" value="${Number(p.networks ?? defP.networks ?? 1)}" style="height:36px"></label>
                   </div>
-                  <label style="font-size:12px">Funcionalidades (separadas por coma)
-                    <textarea rows="2" data-plan-field="${escapeHtml(pId)}:features" style="font-size:12px;min-height:56px">${escapeHtml((p.features || []).join(", "))}</textarea>
+                  <label style="font-size:12px">Funcionalidades incluidas (una por línea)
+                    <textarea rows="4" data-plan-field="${escapeHtml(pId)}:features" style="font-size:12px;min-height:82px;line-height:1.4">${escapeHtml((p.features || []).join("\n"))}</textarea>
                   </label>
                   <div class="acts" style="margin-top:4px">
                     <button type="button" class="cta sm" data-adm-save-plan="${escapeHtml(pId)}">Guardar plan</button>
@@ -5863,20 +6014,6 @@
       const plansMap = adm.plansConfig || {};
 
       tabHtml = `
-        <div class="kill-switch-card ${killOn ? "armed" : ""}">
-          <div>
-            <p class="eyebrow" style="margin-bottom:4px">Estado del asistente generativo (Gemini)</p>
-            <h3 style="margin:0">${killOn ? "🛑 Generación con IA pausada globalmente" : "🟢 Motor de IA operativo (Gemini 3.1 Flash Lite)"}</h3>
-            <p class="lead" style="margin:4px 0 0;font-size:14px">${killOn
-              ? "Las solicitudes externas a Gemini están pausadas; las usuarias utilizan temporalmente plantillas locales."
-              : "Generando ideas, planes, guiones y copys adaptados a cada emprendimiento."}</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:12px">
-            <span style="font-size:13px;font-weight:700">${killOn ? "Pausado" : "Activo"}</span>
-            <button type="button" class="sw danger ${killOn ? "on" : ""}" id="btn-adm-kill-switch" aria-label="Interruptor Kill Switch de IA"></button>
-          </div>
-        </div>
-
         <section class="kpi-grid">
           <div class="kpi-card">
             <span class="lbl">Guiones generados</span>
@@ -6383,8 +6520,8 @@
   function renderHerramientas() {
     const sub = state.ui.toolsSubTab === "seguimiento" ? "seguimiento" : "activos";
     const tabs = [
-      { id: "activos", label: "Almacén visual" },
-      { id: "seguimiento", label: "Vistas y citas" }
+      { id: "activos", label: "Galería de fotos" },
+      { id: "seguimiento", label: "Resultados y citas" }
     ];
     const subBody = sub === "seguimiento" ? renderSeguimiento() : renderActivos();
     return `
@@ -6619,11 +6756,13 @@
       state.session.loggedIn = true;
       saveState();
       const loaded = await hydrateAccountFromBackend(cleanEmail);
-      showToast(`Sesión iniciada con Google (${cleanEmail})`);
+      showToast(verifiedUser?.alreadyExisted && isRegisterFlow
+        ? `Ya tenías cuenta con ${cleanEmail}; abrimos tu negocio`
+        : `Sesión iniciada con Google (${cleanEmail})`);
       if (state.session.role === "admin") {
         navigate("admin");
       } else {
-        if (isRegisterFlow && !loaded) {
+        if (isRegisterFlow && !loaded && !verifiedUser?.alreadyExisted) {
           resetNewUserWorkspace(firstName, cleanEmail);
           saveState();
         }
@@ -7182,6 +7321,10 @@
           document.querySelectorAll('input[name="ob-channel"]').forEach((x) => x.closest(".opt").classList.toggle("on", x.checked));
         });
       });
+      document.getElementById("ob-wa")?.addEventListener("input", (e) => {
+        state.business.socialLinks = state.business.socialLinks || {};
+        state.business.socialLinks.whatsapp = e.target.value;
+      });
       document.getElementById("ob-need").addEventListener("input", (e) => { state.business.audienceNeed = e.target.value; });
       document.getElementById("ob-peak").addEventListener("input", (e) => { state.business.peakTime = e.target.value; });
 
@@ -7191,6 +7334,14 @@
         render();
       });
       document.getElementById("ob-next").addEventListener("click", () => {
+        const waRaw = (document.getElementById("ob-wa")?.value || state.business.socialLinks?.whatsapp || "").trim();
+        if (waRaw.replace(/\D/g, "").length < 9) {
+          showToast("Ingresa tu número de WhatsApp (obligatorio para tus recordatorios automáticos)");
+          document.getElementById("ob-wa")?.focus();
+          return;
+        }
+        state.business.socialLinks = state.business.socialLinks || {};
+        state.business.socialLinks.whatsapp = waRaw;
         state.session.onboardingStep = 4;
         saveState();
         render();
@@ -7266,8 +7417,7 @@
     const remIcsTop = document.getElementById("btn-rem-ics-top");
     if (remIcsTop) {
       remIcsTop.addEventListener("click", () => {
-        const p = plan.posts.find((x) => x.id === remIcsTop.getAttribute("data-rem-post"));
-        if (p) downloadCalendarIcs(plan, p);
+        downloadCalendarIcs(plan);
       });
     }
 
@@ -7406,6 +7556,17 @@
       state.business.services = document.getElementById("mn-services").value.trim();
       state.business.location = document.getElementById("mn-location").value.trim();
       const nets = Array.from(document.querySelectorAll(".mn-net:checked")).map((c) => c.value);
+      const lim = getActivePlanLimits();
+      if (state.session?.role !== "admin" && nets.length > (lim.networks || 1)) {
+        promptPlanUpgrade(`Tu plan actual (${displayPlanName(state.subscription)}) permite hasta ${lim.networks || 1} red(es) social(es).`);
+        return;
+      }
+      const waRaw = (document.getElementById("mn-wa")?.value || "").trim();
+      if (waRaw.replace(/\D/g, "").length < 9) {
+        showToast("Ingresa tu número de WhatsApp (obligatorio para recibir tus recordatorios automáticos)");
+        document.getElementById("mn-wa")?.focus();
+        return;
+      }
       if (nets.length) state.business.networks = nets;
       const tones = Array.from(document.querySelectorAll(".mn-tone.on")).map((b) => b.getAttribute("data-tone"));
       if (tones.length) state.business.tones = tones;
@@ -7414,10 +7575,10 @@
       state.business.audience = document.getElementById("mn-audience").value.trim();
       state.business.bookingChannel = document.getElementById("mn-channel").value.trim() || "WhatsApp";
       state.business.socialLinks = {
-        instagram: document.getElementById("mn-ig")?.value.trim() || "",
-        tiktok: document.getElementById("mn-tt")?.value.trim() || "",
-        facebook: document.getElementById("mn-fb")?.value.trim() || "",
-        whatsapp: document.getElementById("mn-wa")?.value.trim() || ""
+        instagram: "",
+        tiktok: "",
+        facebook: "",
+        whatsapp: waRaw
       };
       state.business.profileCompleted = true;
 
@@ -8071,7 +8232,12 @@
       });
     }
 
+    document.getElementById("btn-cal-ics-month")?.addEventListener("click", () => {
+      downloadCalendarIcs(plan);
+    });
+
     document.getElementById("btn-cal-regen")?.addEventListener("click", async () => {
+      if (!consumePlanQuota("calendar", 900)) return;
       const btn = document.getElementById("btn-cal-regen");
       const prevTxt = btn ? btn.textContent : "Regenerar";
       const avoidTitles = (plan.posts || []).map((p) => p.title).filter(Boolean);
@@ -8132,6 +8298,9 @@
 
       if (!aiUsed) {
         buildCalendarFromLines(plan, { fresh: true, avoidTitles });
+        const u = ensureUsageState();
+        u.tokens = (u.tokens || 0) + 350;
+        saveState();
       } else {
         saveState();
       }
@@ -8517,7 +8686,7 @@
       render();
     });
 
-    document.getElementById("btn-gen-ics")?.addEventListener("click", () => downloadCalendarIcs(plan, post));
+    document.getElementById("btn-gen-ics")?.addEventListener("click", () => downloadCalendarIcs(plan));
     document.getElementById("btn-gen-wa")?.addEventListener("click", () => openWhatsAppReminder(post, state.business));
 
     document.getElementById("gen-upload-photo-input")?.addEventListener("change", (ev) => {
@@ -8572,6 +8741,7 @@
       return "";
     };
 
+    let hasConnectedIg = false;
     const refreshIgPanel = async () => {
       const statusEl = document.getElementById("gen-ig-status-line");
       const queueEl = document.getElementById("gen-ig-queue");
@@ -8587,6 +8757,7 @@
           statusEl.textContent = "No se pudo consultar api/instagram.php.";
           return;
         }
+        hasConnectedIg = !!data.connectedAccount;
         if (data.connectedAccount) {
           statusEl.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -8660,6 +8831,10 @@
     const submitIgPost = async (publishNow) => {
       if (!isPhpBackendHost() || !state.session?.email) {
         showToast("Disponible en línea en planconect.com.");
+        return;
+      }
+      if (publishNow && !hasConnectedIg) {
+        showToast("Primero vincula tu cuenta de Instagram Profesional arriba (botón Conectar Instagram).");
         return;
       }
       const btnId = publishNow ? "btn-gen-ig-publish-now" : "btn-gen-ig-schedule";
@@ -8754,7 +8929,7 @@
               </button>
             `).join("")}
           </div>
-        ` : `<p class="lead">Todavía no has subido fotos a tu Almacén visual. Súbelas primero en Herramientas de Negocio → Almacén visual.</p>`}
+        ` : `<p class="lead">Todavía no has subido fotos a tu galería. Súbelas primero en Seguimiento de resultados → Galería de fotos.</p>`}
         <div class="foot" style="margin-top:14px">
           ${post.customImage ? `<button type="button" class="cta ghost sm" id="pick-photo-reset">Usar foto automática</button>` : ""}
           <button type="button" class="cta ghost sm" id="pick-photo-close">Cerrar</button>
@@ -9063,7 +9238,7 @@
       };
       state.business.bookingCount = bookingsVal;
       saveState();
-      showToast("Vistas y citas actualizadas");
+      showToast("Resultados y citas actualizados");
       render();
     }
 
@@ -9756,9 +9931,13 @@
             const businessName = document.getElementById("ab-name").value.trim();
             if (!businessName) return showToast("Ingresa el nombre del emprendimiento");
             const owner = document.getElementById("ab-owner").value.trim() || "Emprendedora";
-            const email = document.getElementById("ab-email").value.trim() || "contacto@negocio.ec";
+            const email = (document.getElementById("ab-email").value.trim() || "").toLowerCase();
+            if (!email || !email.includes("@")) return showToast("Ingresa un correo electrónico válido");
+            if ((adm.accounts || []).some((a) => String(a.email || "").trim().toLowerCase() === email)) {
+              return showToast("Ya existe una cuenta registrada con ese correo");
+            }
             const type = document.getElementById("ab-niche").value || "Salón de belleza";
-            const plan = document.getElementById("ab-plan").value;
+            const plan = document.getElementById("ab-plan").value || "Gratis";
             const now = new Date();
             const mo = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][now.getMonth()];
             adm.accounts.unshift({
@@ -9786,22 +9965,38 @@
     }
 
     document.querySelectorAll("[data-adm-save-plan]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const pId = btn.getAttribute("data-adm-save-plan");
         adm.plansConfig = adm.plansConfig || {};
         const cur = adm.plansConfig[pId] || {};
+        const defP = PLAN_LIMITS[pId] || PLAN_LIMITS.Gratis;
         const title = document.querySelector(`[data-plan-field="${pId}:title"]`)?.value.trim() || cur.title || pId;
-        const price = Number(document.querySelector(`[data-plan-field="${pId}:price"]`)?.value ?? cur.price ?? 0);
+        const sub = document.querySelector(`[data-plan-field="${pId}:sub"]`)?.value.trim() ?? (cur.sub || "");
+        const price = Math.max(0, Number(document.querySelector(`[data-plan-field="${pId}:price"]`)?.value ?? cur.price ?? 0));
+        const tokens = Math.max(1000, Number(document.querySelector(`[data-plan-field="${pId}:tokens"]`)?.value ?? cur.tokens ?? defP.tokens ?? 12000));
         const ideas = Math.max(1, Number(document.querySelector(`[data-plan-field="${pId}:ideas"]`)?.value ?? cur.ideas ?? 8));
         const copys = Math.max(1, Number(document.querySelector(`[data-plan-field="${pId}:copys"]`)?.value ?? cur.copys ?? 4));
         const scripts = Math.max(1, Number(document.querySelector(`[data-plan-field="${pId}:scripts"]`)?.value ?? cur.scripts ?? 2));
+        const networks = Math.max(1, Number(document.querySelector(`[data-plan-field="${pId}:networks"]`)?.value ?? cur.networks ?? defP.networks ?? 1));
         const rawFeat = document.querySelector(`[data-plan-field="${pId}:features"]`)?.value || "";
-        const features = rawFeat.split(",").map((x) => x.trim()).filter(Boolean);
-        adm.plansConfig[pId] = { ...cur, title, price, ideas, copys, scripts, features: features.length ? features : (cur.features || []), active: cur.active !== false };
+        const features = rawFeat.includes("\n")
+          ? rawFeat.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
+          : rawFeat.split(",").map((x) => x.trim()).filter(Boolean);
+        adm.plansConfig[pId] = { ...cur, title, sub, price, tokens, ideas, copys, scripts, networks, features: features.length ? features : (cur.features || []), active: cur.active !== false };
         adm.planPrices = adm.planPrices || {};
         adm.planPrices[pId] = price;
-        recordAdminActivity("Plan actualizado", `${title} ($${price}/mes · ${ideas} ideas, ${copys} copys, ${scripts} guiones)`);
+        recordAdminActivity("Plan actualizado", `${title} ($${price}/mes · ${tokens.toLocaleString("es-EC")} tokens · ${ideas} ideas)`);
         saveState();
+        if (isPhpBackendHost() && state.session?.email) {
+          btn.disabled = true;
+          try {
+            await fetch("api/state.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: state.session.email, state })
+            });
+          } catch {} finally { btn.disabled = false; }
+        }
         showToast(`Plan "${title}" guardado y actualizado`);
         render();
       });
@@ -9825,12 +10020,19 @@
           <div style="display:flex;flex-direction:column;gap:10px">
             <label class="f">Nombre del plan<input type="text" id="npl-title" placeholder="Ej. Estudio VIP"></label>
             <label class="f">Precio mensual (USD)<input type="number" id="npl-price" value="15" min="0"></label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="f">Tokens IA / mes<input type="number" id="npl-tokens" value="150000" min="1000" step="1000"></label>
+              <label class="f">Máx. redes<input type="number" id="npl-networks" value="3" min="1" max="10"></label>
+            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
               <label class="f">Ideas<input type="number" id="npl-ideas" value="60" min="1"></label>
               <label class="f">Copys<input type="number" id="npl-copys" value="30" min="1"></label>
               <label class="f">Guiones<input type="number" id="npl-scripts" value="12" min="1"></label>
             </div>
-            <label class="f">Funcionalidades (separadas por coma)<textarea id="npl-feat" rows="2">60 ideas mensuales, 12 guiones IA, Mejores horarios, Exportación PDF</textarea></label>
+            <label class="f">Funcionalidades incluidas (una por línea)<textarea id="npl-feat" rows="4">150,000 tokens IA / mes
+60 ideas · 30 copys · 12 guiones
+Hasta 3 redes sociales
+Exportar PDF y Excel</textarea></label>
             <div class="foot" style="margin-top:8px">
               <button type="button" class="cta ghost sm" id="npl-cancel">Cancelar</button>
               <button type="button" class="cta sm" id="npl-save">Crear plan</button>
@@ -9842,13 +10044,18 @@
             const title = document.getElementById("npl-title").value.trim();
             if (!title) return showToast("Escribe un nombre para el plan");
             const id = title;
-            const price = Number(document.getElementById("npl-price").value || 0);
+            const price = Math.max(0, Number(document.getElementById("npl-price").value || 0));
+            const tokens = Math.max(1000, Number(document.getElementById("npl-tokens")?.value || 60000));
+            const networks = Math.max(1, Number(document.getElementById("npl-networks")?.value || 2));
             const ideas = Math.max(1, Number(document.getElementById("npl-ideas").value || 20));
             const copys = Math.max(1, Number(document.getElementById("npl-copys").value || 10));
             const scripts = Math.max(1, Number(document.getElementById("npl-scripts").value || 5));
-            const features = document.getElementById("npl-feat").value.split(",").map((x) => x.trim()).filter(Boolean);
+            const rawFeat = document.getElementById("npl-feat").value || "";
+            const features = rawFeat.includes("\n")
+              ? rawFeat.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
+              : rawFeat.split(",").map((x) => x.trim()).filter(Boolean);
             adm.plansConfig = adm.plansConfig || {};
-            adm.plansConfig[id] = { title, price, ideas, copys, scripts, features, active: true, sub: "Plan creado por administración" };
+            adm.plansConfig[id] = { title, price, tokens, networks, ideas, copys, scripts, features, active: true, sub: "Plan creado por administración" };
             adm.planPrices[id] = price;
             recordAdminActivity("Plan creado", `${title} ($${price}/mes)`);
             saveState();

@@ -47,6 +47,17 @@ function pc_strip_demo_from_admin_config(array $cfgData): array {
       return (string)($e['id'] ?? '') !== 'AIE-101';
     }));
   }
+  $coreAdmins = ['mariabarzola977@gmail.com', 'planconectec@gmail.com', 'soporte@planconect.com'];
+  $retiredAdmins = ['admin@planconect.ec', 'maria@planconect.ec'];
+  $existingAdmins = is_array($cfgData['adminEmails'] ?? null) ? $cfgData['adminEmails'] : [];
+  $cleanedAdmins = [];
+  foreach (array_merge($coreAdmins, $existingAdmins) as $em) {
+    $low = strtolower(trim((string)$em));
+    if ($low !== '' && !in_array($low, $retiredAdmins, true) && !in_array($low, $cleanedAdmins, true)) {
+      $cleanedAdmins[] = $low;
+    }
+  }
+  $cfgData['adminEmails'] = $cleanedAdmins;
   return $cfgData;
 }
 
@@ -166,6 +177,9 @@ function pc_fetch_settings(PDO $pdo): array {
 
 function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   pc_purge_legacy_demo_rows($pdo);
+  try {
+    $pdo->exec("UPDATE users SET subscription_plan = 'Gratis' WHERE subscription_plan IS NULL OR TRIM(subscription_plan) = '' OR subscription_plan = 'Sin plan'");
+  } catch (Throwable $e) {}
 
   $accounts = [];
   $accStmt = $pdo->query("
@@ -177,6 +191,7 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     FROM users u
     LEFT JOIN businesses b ON b.user_id = u.id
     WHERE u.role = 'user'
+    GROUP BY u.id
     ORDER BY u.id DESC
   ");
   $rows = $accStmt->fetchAll();
@@ -191,14 +206,26 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
     $monthCounts[date('Y-m', strtotime("-{$i} months"))] = 0;
   }
 
+  $seenEmails = [];
+  $cfgAll = pc_load_config();
   foreach ($rows as $row) {
+    $emLower = strtolower(trim((string)($row['email'] ?? '')));
+    if ($emLower === '' || isset($seenEmails[$emLower]) || pc_is_admin_email($emLower, $cfgAll)) {
+      continue;
+    }
+    $seenEmails[$emLower] = true;
+    $planNorm = trim((string)($row['plan'] ?? ''));
+    if ($planNorm === '' || $planNorm === 'Sin plan' || strcasecmp($planNorm, 'Free') === 0) $planNorm = 'Gratis';
+    if (strcasecmp($planNorm, 'Emprendedor') === 0) $planNorm = 'Pro';
+    if (strcasecmp($planNorm, 'Basico') === 0) $planNorm = 'Básico';
+
     $accounts[] = [
       'id'           => 'acc-' . $row['id'],
       'businessName' => $row['businessName'],
       'owner'        => $row['owner'],
-      'email'        => $row['email'],
+      'email'        => $emLower,
       'type'         => $row['type'],
-      'plan'         => $row['plan'],
+      'plan'         => $planNorm,
       'status'       => $row['status'],
       'renewalDate'  => $row['renewalDate'],
       'registeredAt' => $row['registeredAt'] ?: '—',
@@ -496,8 +523,10 @@ if ($method === 'POST') {
         name = VALUES(name),
         role = VALUES(role),
         email_verified = GREATEST(email_verified, VALUES(email_verified)),
-        subscription_plan = VALUES(subscription_plan)
+        subscription_plan = IF(VALUES(subscription_plan) = "", subscription_plan, VALUES(subscription_plan))
     ');
+    $cleanPlan = trim((string)($state['subscription'] ?? ''));
+    if ($cleanPlan === '' || $cleanPlan === 'Sin plan') $cleanPlan = $role === 'admin' ? 'Premium' : 'Gratis';
     $userStmt->execute([
       ':name'          => mb_substr((string)($sess['userName'] ?? 'Emprendedora'), 0, 150),
       ':email'         => $email,
@@ -505,7 +534,7 @@ if ($method === 'POST') {
       ':role'          => $role,
       ':provider'      => 'google',
       ':verified'      => !empty($sess['emailVerified']) ? 1 : 0,
-      ':plan'          => (string)($state['subscription'] ?? 'Gratis')
+      ':plan'          => $cleanPlan
     ]);
 
     $idStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');

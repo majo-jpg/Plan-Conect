@@ -41,7 +41,7 @@ return [
   'smtp_from_name' => 'PlanConect',
   'admin_emails' => [
     'mariabarzola977@gmail.com',
-    'admin@planconect.ec',
-    'maria@planconect.ec'
+    'planconectec@gmail.com',
+    'soporte@planconect.com'
   ]
 ];

@@ -212,6 +212,9 @@ if ($action === 'google') {
     ':status'   => 'Activo'
   ]);
 
+  $existingPlan = trim((string)($existing['subscription_plan'] ?? ''));
+  if ($existingPlan === '' || $existingPlan === 'Sin plan') $existingPlan = 'Gratis';
+
   pc_json([
     'ok'          => true,
     'dbConnected' => true,
@@ -219,9 +222,10 @@ if ($action === 'google') {
       'name'              => $name,
       'email'             => $cleanEmail,
       'role'              => $role,
+      'alreadyExisted'    => (bool)$existing,
       'emailVerified'     => (bool)$alreadyVerified,
       'needsVerification' => !$alreadyVerified,
-      'subscription'      => $existing['subscription_plan'] ?? ($role === 'admin' ? 'Premium' : 'Gratis')
+      'subscription'      => $existing ? $existingPlan : ($role === 'admin' ? 'Premium' : 'Gratis')
     ]
   ]);
 }
