@@ -147,6 +147,39 @@ if ($mode === 'calendar_refresh') {
     . "}\n"
     . "Incluye exactamente 4 elementos en \"lines\" (con títulos reales del negocio, nunca genéricos) y 4 a 6 publicaciones variadas en \"posts\".";
   $maxTokens = 4096;
+} else if ($mode === 'competitor_analysis') {
+  $comps = is_array($body['competitors'] ?? null) ? array_slice($body['competitors'], 0, 3) : [];
+  $compLines = [];
+  foreach ($comps as $idx => $c) {
+    if (!is_array($c)) continue;
+    $h = trim((string)($c['handle'] ?? ''));
+    $net = trim((string)($c['network'] ?? 'Instagram'));
+    $obs = trim((string)($c['observation'] ?? ''));
+    $str = trim((string)($c['strength'] ?? ''));
+    if ($h !== '' || $obs !== '' || $str !== '') {
+      $compLines[] = "Competidor " . ($idx + 1) . ": Cuenta=" . ($h !== '' ? $h : 'Referente local') . " | Red={$net} | Debilidad observada={$obs}" . ($str !== '' ? " | Qué hace bien={$str}" : '');
+    }
+  }
+  $compText = count($compLines) ? implode("\n", $compLines) : "No se indicaron @cuentas específicas; analiza frente al promedio de competidores del rubro {$bizType} en {$location}.";
+
+  $prompt = "Eres un estratega senior de marketing competitivo para emprendimientos en Ecuador.\n"
+    . $adminInstrBlock
+    . $ecuadorContext . "\n"
+    . $marketTrendsContext . "\n"
+    . "Negocio propio: {$bizName} | Rubro: {$bizType} | Servicios: {$services}" . ($location !== '' ? " | Ubicación: {$location}" : '') . "\n"
+    . "Público objetivo: {$audience} | Tono: {$tones} | Canal de reservas: {$channel} | Meta: {$goal}.\n"
+    . "Observaciones sobre competidores:\n{$compText}\n"
+    . "Genera un análisis práctico de diferenciación y exactamente 3 ideas de publicaciones listas para superar a esa competencia aprovechando sus puntos débiles.\n"
+    . "Responde ÚNICAMENTE un JSON válido sin markdown con esta estructura exacta:\n"
+    . "{\n"
+    . "  \"summary\": \"Diagnóstico estratégico breve (1-2 frases) explicando cómo diferenciarse en su zona\",\n"
+    . "  \"gaps\": [\"Brecha concreta 1 detectada en la competencia\", \"Brecha concreta 2\", \"Brecha concreta 3\"],\n"
+    . "  \"advantages\": [\"Ventaja o ángulo ganador 1 para {$bizName}\", \"Ventaja o ángulo ganador 2\"],\n"
+    . "  \"ideas\": [\n"
+    . "    {\"title\":\"Título corto máx 42 caracteres\",\"format\":\"Reel|Carrusel|Historia|Foto\",\"network\":\"Instagram|TikTok\",\"idea\":\"Qué mostrar y por qué supera a la competencia\",\"titulo\":\"Gancho inicial 0-3s máx 12 palabras\",\"copy\":\"Caption atractivo de 2 líneas en español\",\"cta\":\"Llamado directo hacia {$channel}\",\"guion\":[\"Escena 1 (0-3 s): ...\",\"Escena 2 (3-12 s): ...\",\"Escena 3 (12-18 s): ...\"],\"hashtags\":\"#tag1 #tag2 #tag3 #tag4\"}\n"
+    . "  ]\n"
+    . "}";
+  $maxTokens = 2400;
 } else {
   $topic = trim((string)($post['title'] ?? 'Publicación destacada'));
   $network = trim((string)($post['network'] ?? 'Instagram'));

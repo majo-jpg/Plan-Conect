@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   const STORAGE_KEY = "planconect_state_v3";
 
   const ROUTE_META = {
@@ -1281,9 +1281,9 @@
       promptPlanUpgrade(`Alcanzaste los ${(lim.tokens || 12000).toLocaleString("es-EC")} tokens IA mensuales de tu plan (${displayPlanName(state.subscription)}).`);
       return false;
     }
-    if (field === "calendar") {
+    if (field === "calendar" || field === "competitor") {
       if ((u.tokens || 0) + tokenWeight > (lim.tokens || 12000) && (u.tokens || 0) > 0) {
-        promptPlanUpgrade(`Te quedan pocos tokens en tu plan (${displayPlanName(state.subscription)}) para regenerar todo el mes.`);
+        promptPlanUpgrade(`Te quedan pocos tokens en tu plan (${displayPlanName(state.subscription)}) para ejecutar esta generación con IA.`);
         return false;
       }
       return true;
@@ -2222,7 +2222,13 @@
         diferenciadores: [],
         oportunidades: [],
         competitors: ["", "", ""],
-        competitorInsights: []
+        competitorNetworks: ["Instagram", "Instagram", "TikTok"],
+        competitorNotes: ["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras"],
+        competitorStrengths: ["", "", ""],
+        competitorSummary: "",
+        competitorInsights: [],
+        competitorAdvantages: [],
+        competitorPosts: []
       },
       strategy: {
         objetivos: [],
@@ -4319,6 +4325,292 @@
     `;
   }
 
+  function hasCompetitorAnalysisAccess() {
+    if (state?.session?.role === "admin") return true;
+    const planId = String(state?.subscription || "Gratis").trim();
+    if (["Pro", "Emprendedor", "Premium"].includes(planId)) return true;
+    const price = getPlanPrice(planId);
+    return price >= 10;
+  }
+
+  function buildCompetitorFallbackResult(compItems) {
+    const b = state.business || {};
+    const niche = b.type === "Otro emprendimiento" && b.customType ? b.customType : (b.type || "tu negocio");
+    const loc = b.location || "tu zona";
+    const ch = b.bookingChannel || "WhatsApp";
+    const active = compItems.filter((c) => c.handle);
+    const noteMap = {
+      "Pocas publicaciones educativas": "explica cuidados, errores comunes y cómo elegir el mejor servicio",
+      "Solo promociones": "combina ofertas con resultados reales, proceso paso a paso y testimonios",
+      "No muestran detrás de cámaras": "muestra tu higiene, preparación y atención cercana en cabina o estudio",
+      "No responden rápido por WhatsApp": `responde precios y horarios claros con botón directo a ${ch}`,
+      "Poca constancia": "mantén publicaciones regulares 3 veces por semana usando tu calendario",
+      "Poca calidad visual": "graba con luz natural en primeros planos mostrando textura y acabado real"
+    };
+    const gaps = active.length
+      ? active.map((c) => `Frente a ${c.handle} (${c.network} · ${c.observation.toLowerCase()}): ${noteMap[c.observation] || "diferénciate con contenido educativo y cercano"}.`)
+      : [
+          `Muchas cuentas de ${niche.toLowerCase()} en ${loc} publican solo fotos finales sin explicar beneficios ni cuidados.`,
+          "Pocas muestran el paso a paso higiénico o la experiencia real de atención al cliente.",
+          `Falta llamado claro a reservar cupos por ${ch} en las historias y descripciones.`
+        ];
+    const advantages = [
+      `Posiciona a ${b.name || "tu marca"} como especialista confiable en ${loc} con consejos breves antes de vender.`,
+      `Cierra más reservas destacando respuesta rápida y cupos de la semana vía ${ch}.`
+    ];
+    const ideas = [
+      {
+        title: `Lo que nadie te cuenta de ${niche.toLowerCase()}`.slice(0, 42),
+        format: "Reel",
+        network: b.networks?.[0] || "Instagram",
+        idea: `Responde una duda frecuente que tus competidores ignoran sobre ${niche.toLowerCase()} para posicionarte como experta.`,
+        titulo: `3 errores comunes al elegir ${niche.toLowerCase()} en ${loc}`,
+        copy: `No elijas solo por precio: conoce qué debes revisar antes de tu cita en ${b.name || "nuestro estudio"}.`,
+        cta: `Escríbenos por ${ch} y te asesoramos sin compromiso.`,
+        guion: [
+          "Escena 1 (0–3 s): Toma directa a cámara o primer plano mostrando un error común del servicio.",
+          "Escena 2 (3–12 s): Explica en 2 pasos cómo lo trabajamos de forma segura y duradera.",
+          `Escena 3 (12–18 s): Muestra el resultado final e invita a agendar por ${ch}.`
+        ],
+        hashtags: localHashtagPack(b)
+      },
+      {
+        title: "Detrás de cámaras: higiene y proceso",
+        format: "Historia",
+        network: "Instagram",
+        idea: "Muestra la preparación real de herramientas y espacio para generar confianza frente a cuentas que solo suben promociones.",
+        titulo: "Así preparamos tu espacio antes de que llegues",
+        copy: "Cada detalle cuenta para que disfrutes un servicio seguro, cómodo y con acabados de calidad.",
+        cta: `Separa tu turno de esta semana por ${ch}.`,
+        guion: [
+          "Escena 1 (0–3 s): Plano rápido preparando materiales y desinfección.",
+          "Escena 2 (3–10 s): Muestra detalle del proceso y atención personalizada.",
+          "Escena 3 (10–15 s): Sticker o enlace directo para reservar tu hora."
+        ],
+        hashtags: localHashtagPack(b)
+      },
+      {
+        title: "Antes y después con historia real",
+        format: "Carrusel",
+        network: b.networks?.includes("TikTok") ? "TikTok" : "Instagram",
+        idea: "Explica qué necesitaba la clienta, qué técnica aplicaste y cuánto dura el resultado.",
+        titulo: "Transformación real: qué hicimos y por qué dura más",
+        copy: `Resultados pensados para durar y cuidar tu imagen en ${loc}. Desliza para ver el cambio completo.`,
+        cta: `Envíanos mensaje por ${ch} para cotizar tu servicio.`,
+        guion: [
+          "Escena 1 (0–3 s): Foto o clip del antes con texto grande del problema inicial.",
+          "Escena 2 (3–12 s): Explicación breve de la técnica aplicada y beneficios.",
+          `Escena 3 (12–18 s): Resultado final + cupos disponibles por ${ch}.`
+        ],
+        hashtags: localHashtagPack(b)
+      }
+    ];
+    return {
+      summary: `Oportunidad clave en ${loc}: mientras la competencia se enfoca en publicar promociones aisladas, ${b.name || "tu negocio"} puede liderar combinando educación práctica, detrás de cámaras y reserva rápida por ${ch}.`,
+      gaps,
+      advantages,
+      ideas
+    };
+  }
+
+  function addCustomIdeaToCalendar(item) {
+    const plan = getActivePlan();
+    const usedDays = new Set(plan.posts.map((p) => p.day));
+    let targetDay = plan.todayDay || 3;
+    while (usedDays.has(targetDay) && targetDay < plan.daysInMonth) targetDay++;
+    const newPost = {
+      id: `idea_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      day: targetDay,
+      weekday: getWeekdayName(plan, targetDay),
+      title: String(item.title || "Nueva idea").slice(0, 44),
+      format: item.format || "Reel",
+      network: item.network || state.business.networks?.[0] || "Instagram",
+      line: item.line || "Competencia",
+      objective: item.objective || "Diferenciarse y atraer clientas",
+      status: "Pendiente",
+      metricsRegistered: false,
+      metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
+      content: {
+        idea: String(item.idea || item.title || ""),
+        titulo: String(item.titulo || item.title || ""),
+        copy: String(item.copy || ""),
+        cta: String(item.cta || `Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`),
+        guion: Array.isArray(item.guion) && item.guion.length ? item.guion.map(String) : [
+          `Escena 1 (0–3 s): ${item.titulo || item.title}`,
+          `Escena 2 (3–12 s): ${item.idea || ""}`,
+          `Escena 3 (12–18 s): ${item.cta || "Agenda por WhatsApp"}`
+        ],
+        hashtags: String(item.hashtags || localHashtagPack(state.business))
+      }
+    };
+    plan.posts = plan.posts.filter((p) => p.day !== targetDay);
+    plan.posts.push(newPost);
+    state.ui.selectedDay = targetDay;
+    state.ui.activePostId = newPost.id;
+    saveState();
+    return { targetDay, newPost };
+  }
+
+  function renderCompetencia() {
+    const b = state.business || {};
+    const d = state.diagnosis || {};
+    const hasAccess = hasCompetitorAnalysisAccess();
+
+    if (!b.profileCompleted || !b.name || !b.type) {
+      return `
+        <div class="top"><div><p class="eyebrow">Análisis de competencia</p><h1>Primero completa tu perfil</h1></div></div>
+        <section class="bt-onboard-hero">
+          <div style="max-width:600px">
+            <h2>Aún no conocemos tu negocio</h2>
+            <p class="lead">Completa tu perfil con el nombre y rubro de tu emprendimiento para analizar competidores reales de tu sector.</p>
+            <div style="margin-top:14px"><button type="button" class="cta" data-nav="mi-negocio">Ir a Mi perfil →</button></div>
+          </div>
+        </section>
+      `;
+    }
+
+    if (!hasAccess) {
+      return `
+        <div class="top">
+          <div>
+            <p class="eyebrow">Beneficio del plan Emprendedor</p>
+            <h1>Análisis de competencia con IA</h1>
+          </div>
+        </div>
+        <section class="card comp-lock-banner">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <span class="chip reel">✨ Disponible desde Plan Emprendedor ($10/mes)</span>
+            <span class="hint">Tu plan actual: <b>${escapeHtml(displayPlanName(state.subscription || "Gratis"))}</b></span>
+          </div>
+          <h2 style="margin:8px 0 4px">Detecta qué descuida tu competencia y gana más clientas</h2>
+          <p class="lead">Registra hasta 3 cuentas similares de tu zona, analiza sus debilidades frente a tu rubro con Gemini IA y convierte sus brechas en <b>ideas listas para tu calendario</b>.</p>
+          <div class="grid3" style="margin-top:6px">
+            <div class="idea"><b>1. Compara 3 cuentas</b><br><span class="hint">Anota su @usuario, red social, punto débil y lo que mejor les funciona.</span></div>
+            <div class="idea"><b>2. Diagnóstico con IA</b><br><span class="hint">Brechas reales detectadas y ángulos ganadores para diferenciarte en ${escapeHtml(b.location || "tu ciudad")}.</span></div>
+            <div class="idea"><b>3. Ideas al calendario</b><br><span class="hint">3 publicaciones listas con guion, copy y botón directo para añadir al mes.</span></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="cta" data-nav="planes">✨ Activar Plan Emprendedor ($10/mes) →</button>
+            <button type="button" class="cta ghost" data-strat-subtab="estrategia">Volver a Mi Estrategia</button>
+          </div>
+        </section>
+      `;
+    }
+
+    const comps = d.competitors || ["", "", ""];
+    const nets = d.competitorNetworks || ["Instagram", "Instagram", "TikTok"];
+    const notes = d.competitorNotes || ["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras"];
+    const strengths = d.competitorStrengths || ["", "", ""];
+    const insights = Array.isArray(d.competitorInsights) ? d.competitorInsights : [];
+    const advantages = Array.isArray(d.competitorAdvantages) ? d.competitorAdvantages : [];
+    const compPosts = Array.isArray(d.competitorPosts) ? d.competitorPosts : [];
+    const obsOptions = [
+      "Pocas publicaciones educativas",
+      "Solo promociones",
+      "No muestran detrás de cámaras",
+      "No responden rápido por WhatsApp",
+      "Poca constancia",
+      "Poca calidad visual"
+    ];
+
+    return `
+      <div class="top">
+        <div>
+          <p class="eyebrow">Inteligencia competitiva · ${escapeHtml(displayPlanName(state.subscription))}</p>
+          <h1>Análisis de competencia con IA</h1>
+        </div>
+        <button class="cta" type="button" id="btn-analyze-comp-ai">✨ Analizar competencia con IA</button>
+      </div>
+
+      <section class="card" style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <h3 style="margin:0 0 6px">Registra hasta 3 cuentas similares de tu zona</h3>
+          <p class="lead">Anota las cuentas que compiten por tu mismo público en ${escapeHtml(b.location || "tu ciudad")} y lo que observas en sus redes.</p>
+          <div class="notice-box" style="margin-top:10px">
+            <b>Transparencia:</b> Por políticas de privacidad de Meta y TikTok no es posible extraer métricas privadas de cuentas ajenas automáticamente. Con tus observaciones y tu rubro, la IA detecta brechas reales para diferenciar a <b>${escapeHtml(b.name)}</b>.
+          </div>
+        </div>
+
+        <div class="comp-grid">
+          ${[0, 1, 2].map((i) => `
+            <div class="comp-card">
+              <div class="row">
+                <b>Competidor ${i + 1}</b>
+                <span class="chip ${i === 0 ? "reel" : (i === 1 ? "car" : "his")}">Referente ${i + 1}</span>
+              </div>
+              <label class="f">@usuario o nombre del negocio
+                <input type="text" id="comp-${i + 1}" placeholder="Ej. @estudio.vecino" value="${escapeHtml(comps[i] || "")}">
+              </label>
+              <label class="f">Red principal
+                <select id="comp-net-${i + 1}">
+                  ${["Instagram", "TikTok", "Facebook"].map((rn) => `<option value="${rn}" ${(nets[i] || "Instagram") === rn ? "selected" : ""}>${rn}</option>`).join("")}
+                </select>
+              </label>
+              <label class="f">Debilidad o brecha observada
+                <select id="comp-note-${i + 1}">
+                  ${obsOptions.map((opt) => `<option value="${opt}" ${(notes[i] || obsOptions[0]) === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                </select>
+              </label>
+              <label class="f">¿Qué les funciona bien? (opcional)
+                <input type="text" id="comp-str-${i + 1}" placeholder="Ej. Buenas fotos de antes/después" value="${escapeHtml(strengths[i] || "")}">
+              </label>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+
+      <section class="cols">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">Diagnóstico estratégico</p>
+            <h3 style="margin:0">Brechas detectadas</h3>
+          </div>
+          ${d.competitorSummary ? `<div class="notice-box" style="margin:0"><b>Enfoque recomendado:</b> ${escapeHtml(d.competitorSummary)}</div>` : ""}
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${insights.length ? insights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("") : `<p class="hint">Ingresa al menos un competidor (o deja tus observaciones seleccionadas) y pulsa <b>✨ Analizar competencia con IA</b>.</p>`}
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">Cómo ganar frente a ellos</p>
+            <h3 style="margin:0">Ángulos de diferenciación</h3>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${advantages.length
+              ? advantages.map((adv) => `<div class="idea">✅ ${escapeHtml(adv)}</div>`).join("")
+              : `<p class="hint">Aquí aparecerán tus ventajas competitivas para destacar frente a cuentas de ${escapeHtml(b.location || "tu ciudad")}.</p>`}
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div class="row">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px">Acción directa</p>
+            <h3 style="margin:0">Ideas listas para superar a tu competencia</h3>
+          </div>
+          <span class="chip reel">${compPosts.length} sugerencias</span>
+        </div>
+        ${compPosts.length ? `
+          <div class="grid3" style="margin-top:0">
+            ${compPosts.map((cp, idx) => `
+              <div class="comp-idea-card">
+                <div class="row">
+                  <span class="chip ${formatChipClass(cp.format || "Reel")}">${escapeHtml(cp.format || "Reel")} · ${escapeHtml(cp.network || "Instagram")}</span>
+                  <button type="button" class="small-link" data-add-comp-post="${idx}">+ Al calendario</button>
+                </div>
+                <b style="font-size:15px">${escapeHtml(cp.title || "Publicación estratégica")}</b>
+                <p class="hint" style="margin:0">${escapeHtml(cp.idea || "")}</p>
+                <div style="font-size:12.5px;color:#5C4D72;margin-top:auto"><b>Gancho:</b> ${escapeHtml(cp.titulo || "")}</div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<p class="hint" style="margin:0">Pulsa <b>✨ Analizar competencia con IA</b> para generar 3 ideas listas para añadir directamente a tu calendario mensual.</p>`}
+      </section>
+    `;
+  }
+
   function renderDiagnostico() {
     const d = state.diagnosis;
     const sections = [
@@ -4366,35 +4658,19 @@
           </div>
         `).join("")}
       </section>
-      <section class="card" style="display:flex;flex-direction:column;gap:18px">
-        <div>
-          <h3>Análisis de competencia</h3>
-          <p class="lead">Anota hasta 3 cuentas similares de tu zona y qué observas en su contenido para detectar oportunidades reales.</p>
-          <div class="notice-box" style="margin-top:10px">
-            <b>Nota:</b> Instagram y TikTok no permiten leer automáticamente datos de cuentas de terceros solo con escribir su <code>@usuario</code>. Selecciona lo que observas en esas cuentas y PlanConect generará oportunidades para diferenciarte.
+      <section class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div class="row">
+          <div>
+            <h3 style="margin:0">Análisis de competencia</h3>
+            <p class="lead" style="margin-top:4px">Gestiona tus competidores locales con Gemini AI y convierte oportunidades en publicaciones reales desde la pestaña dedicada.</p>
           </div>
+          <button type="button" class="cta sm" data-strat-subtab="competencia">Abrir Análisis de competencia →</button>
         </div>
-        <div class="grid3" style="margin-top:0">
-          ${[0, 1, 2].map((i) => `
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <label>Competidor ${i + 1}<input type="text" id="comp-${i + 1}" placeholder="@usuario" value="${escapeHtml(d.competitors[i] || "")}"></label>
-              <select id="comp-note-${i + 1}">
-                ${["Pocas publicaciones educativas", "Solo promociones", "No muestran detrás de cámaras", "No responden rápido por WhatsApp", "Poca constancia"].map((opt) => `
-                  <option value="${opt}" ${(d.competitorNotes && d.competitorNotes[i]) === opt ? "selected" : ""}>${opt}</option>
-                `).join("")}
-              </select>
-            </div>
-          `).join("")}
-        </div>
-        <div>
-          <button class="cta" type="button" id="btn-analyze-comp">Analizar competencia</button>
-        </div>
-        <div>
-          <h3 style="font-size:18px">Oportunidades detectadas</h3>
+        ${(d.competitorInsights && d.competitorInsights.length) ? `
           <div style="display:flex;flex-direction:column;gap:8px">
-            ${d.competitorInsights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("")}
+            ${d.competitorInsights.slice(0, 2).map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("")}
           </div>
-        </div>
+        ` : ""}
       </section>
     `;
   }
@@ -4467,7 +4743,10 @@
           <div>
             <div class="row">
               <p class="eyebrow" style="margin:0">Perfil y diagnóstico</p>
-              <button type="button" class="small-link" data-strat-jump="diagnostico">Editar →</button>
+              <div style="display:flex;gap:10px;align-items:center">
+                <button type="button" class="small-link" data-strat-subtab="competencia">Competencia →</button>
+                <button type="button" class="small-link" data-strat-jump="diagnostico">Editar →</button>
+              </div>
             </div>
             <h3 style="margin:6px 0 8px">${escapeHtml(b.name)}</h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -6669,14 +6948,12 @@
 
   function renderMiEstrategia() {
     const sub = state.ui.strategySubTab || "estrategia";
-    if (sub === "diagnostico") {
-      return `
-        <div style="margin-bottom:-12px">
-          <button type="button" class="cta ghost sm" data-strat-subtab="estrategia">← Volver a Mi Estrategia</button>
-        </div>
-        ${renderDiagnostico()}
-      `;
-    }
+    const lockTag = hasCompetitorAnalysisAccess() ? "" : " 🔒";
+    const tabs = [
+      { id: "estrategia", label: "Estrategia y mezcla" },
+      { id: "competencia", label: `Análisis de competencia${lockTag}` },
+      { id: "diagnostico", label: "Diagnóstico del negocio" }
+    ];
     if (sub === "lineas") {
       return `
         <div style="margin-bottom:-12px">
@@ -6685,7 +6962,15 @@
         ${renderLineas()}
       `;
     }
-    return renderEstrategia();
+    const subBody = sub === "diagnostico"
+      ? renderDiagnostico()
+      : (sub === "competencia" ? renderCompetencia() : renderEstrategia());
+    return `
+      <div class="subtabs">
+        ${tabs.map((t) => `<button type="button" class="f ${sub === t.id ? "on" : ""}" data-strat-subtab="${t.id}">${t.label}</button>`).join("")}
+      </div>
+      ${subBody}
+    `;
   }
 
   function renderHerramientas() {
@@ -6845,6 +7130,7 @@
     else if (currentRoute === "diagnostico" || currentRoute === "estrategia" || currentRoute === "lineas") {
       const sub = state.ui.strategySubTab || "estrategia";
       if (sub === "diagnostico") bindDiagnosticoEvents();
+      else if (sub === "competencia") bindCompetenciaEvents();
       else if (sub === "lineas") bindLineasEvents();
       else bindEstrategiaEvents();
     }
@@ -7871,44 +8157,135 @@
       });
     });
 
-    document.getElementById("btn-analyze-comp").addEventListener("click", () => {
-      const c1 = document.getElementById("comp-1").value.trim();
-      const c2 = document.getElementById("comp-2").value.trim();
-      const c3 = document.getElementById("comp-3").value.trim();
+  }
+
+  function bindCompetenciaEvents() {
+    document.getElementById("btn-analyze-comp-ai")?.addEventListener("click", async () => {
+      if (!hasCompetitorAnalysisAccess()) {
+        promptPlanUpgrade("El análisis de competencia con IA está disponible desde el Plan Emprendedor ($10/mes).");
+        return;
+      }
+      if (state.adminData?.aiControl?.killSwitch) {
+        showToast("IA pausada temporalmente por administración (Kill Switch activo)");
+        return;
+      }
+      const c1 = (document.getElementById("comp-1")?.value || "").trim();
+      const c2 = (document.getElementById("comp-2")?.value || "").trim();
+      const c3 = (document.getElementById("comp-3")?.value || "").trim();
+      const net1 = document.getElementById("comp-net-1")?.value || "Instagram";
+      const net2 = document.getElementById("comp-net-2")?.value || "Instagram";
+      const net3 = document.getElementById("comp-net-3")?.value || "TikTok";
       const n1 = document.getElementById("comp-note-1")?.value || "Pocas publicaciones educativas";
       const n2 = document.getElementById("comp-note-2")?.value || "Solo promociones";
       const n3 = document.getElementById("comp-note-3")?.value || "No muestran detrás de cámaras";
+      const s1 = (document.getElementById("comp-str-1")?.value || "").trim();
+      const s2 = (document.getElementById("comp-str-2")?.value || "").trim();
+      const s3 = (document.getElementById("comp-str-3")?.value || "").trim();
+
       state.diagnosis.competitors = [c1, c2, c3];
+      state.diagnosis.competitorNetworks = [net1, net2, net3];
       state.diagnosis.competitorNotes = [n1, n2, n3];
-      const obsPairs = [
-        { handle: c1, note: n1 },
-        { handle: c2, note: n2 },
-        { handle: c3, note: n3 }
-      ].filter((x) => x.handle);
-      const noteAction = {
-        "Pocas publicaciones educativas": "crea tips breves y guías prácticas para posicionarte como referencia",
-        "Solo promociones": "alterna ofertas con historias reales, antes/después y consejos útiles",
-        "No muestran detrás de cámaras": "muestra tu proceso de trabajo y equipo para generar cercanía y confianza",
-        "No responden rápido por WhatsApp": `responde precios y horarios directo por ${state.business.bookingChannel || "WhatsApp"} con llamado claro`,
-        "Poca constancia": "mantén 3 publicaciones semanales fijas con ayuda de tu calendario editorial"
-      };
-      if (obsPairs.length) {
-        state.diagnosis.competitorInsights = obsPairs.map(
-          (p) => `Frente a ${p.handle} (${p.note.toLowerCase()}): ${noteAction[p.note] || "diferénciate con contenido educativo y cercano"}`
-        );
-        state.diagnosis.competitorInsights.push(
-          `Oportunidad local en ${state.business.location}: destacar atención rápida y reserva por ${state.business.bookingChannel || "WhatsApp"}`
-        );
-        showToast(`Competencia analizada (${obsPairs.length} cuenta${obsPairs.length > 1 ? "s" : ""})`);
-      } else {
-        state.diagnosis.competitorInsights = [
-          `Basado en tu observación (${n1.toLowerCase()}): ${noteAction[n1]}`,
-          `Frente a cuentas que ${n2.toLowerCase()}: ${noteAction[n2]}`
-        ];
-        showToast("Análisis actualizado con referencias del sector");
+      state.diagnosis.competitorStrengths = [s1, s2, s3];
+
+      const compItems = [
+        { handle: c1, network: net1, observation: n1, strength: s1 },
+        { handle: c2, network: net2, observation: n2, strength: s2 },
+        { handle: c3, network: net3, observation: n3, strength: s3 }
+      ];
+
+      if (!consumePlanQuota("competitor", 700)) {
+        saveState();
+        return;
       }
+
+      const btn = document.getElementById("btn-analyze-comp-ai");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Analizando competencia con IA...";
+      }
+
+      let result = null;
+      let usedLiveAi = false;
+      const mainAcc = state.adminData?.accounts?.find((a) => a.isMainDemo || a.businessName === state.business.name);
+
+      if (isPhpBackendHost()) {
+        try {
+          const res = await fetch("api/ai.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: "competitor_analysis",
+              email: state.session.email || "",
+              business: state.business,
+              competitors: compItems
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.killSwitch) {
+              showToast("IA pausada por administración");
+              if (btn) {
+                btn.disabled = false;
+                btn.textContent = "✨ Analizar competencia con IA";
+              }
+              return;
+            }
+            const compPayload = data && (data.analysis || data.content);
+            if (data && data.usedLiveAi && compPayload) {
+              usedLiveAi = true;
+              result = compPayload;
+              const usedTok = Number(data.tokensUsed || 700);
+              const u = ensureUsageState();
+              u.tokens = (u.tokens || 0) + usedTok;
+              if (mainAcc) {
+                mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + usedTok;
+              }
+              if (state.adminData?.aiControl && typeof state.adminData.aiControl.apiSpendMonthUsd === "number") {
+                state.adminData.aiControl.apiSpendMonthUsd = Number((state.adminData.aiControl.apiSpendMonthUsd + 0.002).toFixed(4));
+              }
+            } else if (data && data.reason) {
+              logAiError("Análisis de competencia", data.reason);
+            }
+          } else {
+            logAiError("Análisis de competencia", `HTTP ${res.status}`);
+          }
+        } catch (err) {
+          logAiError("Análisis de competencia", err?.message || "Tiempo de espera agotado");
+        }
+      }
+
+      if (!usedLiveAi || !result) {
+        result = buildCompetitorFallbackResult(compItems);
+        const u = ensureUsageState();
+        u.tokens = (u.tokens || 0) + 300;
+        if (mainAcc) {
+          mainAcc.tokensUsed = (mainAcc.tokensUsed || 0) + 300;
+        }
+      }
+
+      state.diagnosis.competitorSummary = String(result.summary || "");
+      state.diagnosis.competitorInsights = Array.isArray(result.gaps) ? result.gaps.map(String).slice(0, 6) : [];
+      state.diagnosis.competitorAdvantages = Array.isArray(result.advantages) ? result.advantages.map(String).slice(0, 5) : [];
+      state.diagnosis.competitorPosts = Array.isArray(result.ideas) ? result.ideas.slice(0, 3) : [];
+
       saveState();
+      showToast(usedLiveAi ? "Análisis competitivo generado con IA ✨" : "Análisis competitivo actualizado ✨");
       render();
+    });
+
+    document.querySelectorAll("[data-add-comp-post]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-add-comp-post"));
+        const item = (state.diagnosis.competitorPosts || [])[idx];
+        if (!item) return;
+        const { targetDay } = addCustomIdeaToCalendar({
+          ...item,
+          line: "Competencia",
+          objective: "Diferenciarse de la competencia"
+        });
+        showToast(`Idea agregada al día ${targetDay} del calendario`);
+        navigate("calendario");
+      });
     });
   }
 
@@ -7972,40 +8349,22 @@
         const trends = getTrendAlertsForBusiness(state.business);
         const tr = trends[idx];
         if (!tr) return;
-        const plan = getActivePlan();
-        const usedDays = new Set(plan.posts.map((p) => p.day));
-        let targetDay = plan.todayDay || 3;
-        while (usedDays.has(targetDay) && targetDay < plan.daysInMonth) targetDay++;
-        const newPost = {
-          id: `tr_${Date.now()}`,
-          day: targetDay,
-          weekday: getWeekdayName(plan, targetDay),
-          title: tr.title.slice(0, 44),
+        const { targetDay } = addCustomIdeaToCalendar({
+          title: tr.title,
           format: "Reel",
           network: state.business.networks[0] || "Instagram",
           line: "Tendencias",
           objective: "Atraer nuevas clientas",
-          status: "Pendiente",
-          metricsRegistered: false,
-          metrics: { reach: "", interactions: "", views: "", newFollowers: "" },
-          content: {
-            idea: `${tr.title} — ${tr.action}`,
-            titulo: tr.title,
-            copy: `Tendencia aplicada para ${state.business.name}. ${tr.action}`,
-            cta: `Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`,
-            guion: [
-              `Gancho visual fuerte: "${tr.title}"`,
-              `Plano detalle: ${tr.action}`,
-              `Invitación directa a agendar cita por WhatsApp`
-            ],
-            hashtags: localHashtagPack(state.business)
-          }
-        };
-        plan.posts = plan.posts.filter((p) => p.day !== targetDay);
-        plan.posts.push(newPost);
-        state.ui.selectedDay = targetDay;
-        state.ui.activePostId = newPost.id;
-        saveState();
+          idea: `${tr.title} — ${tr.action}`,
+          titulo: tr.title,
+          copy: `Tendencia aplicada para ${state.business.name}. ${tr.action}`,
+          cta: `Agenda tu cita por ${state.business.bookingChannel || "WhatsApp"}.`,
+          guion: [
+            `Gancho visual fuerte: "${tr.title}"`,
+            `Plano detalle: ${tr.action}`,
+            `Invitación directa a agendar cita por WhatsApp`
+          ]
+        });
         showToast(`Tendencia agregada al día ${targetDay}`);
         navigate("calendario");
       });
