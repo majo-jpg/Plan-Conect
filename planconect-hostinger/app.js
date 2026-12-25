@@ -3139,6 +3139,7 @@
       ["estrategia", "diagnostico", "lineas"].includes(currentRoute) ? "estrategia" :
       ["herramientas", "activos", "seguimiento", "historial"].includes(currentRoute) ? "herramientas" :
       currentRoute;
+    const adminSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
     const navIcons = {
       panel: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>`,
       estrategia: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M21 12h-3"/></svg>`,
@@ -3196,7 +3197,7 @@
             `).join("")}
             ${isAdmin ? `
               <div class="side-switch-link">
-                <a href="#admin" data-nav="admin">🛡️ <span>Administración</span> <span class="badge-admin">Admin</span></a>
+                <a href="#admin" data-nav="admin">${adminSvg}<span>Administración</span> <span class="badge-admin">Admin</span></a>
               </div>
             ` : ""}
           `}
@@ -3208,7 +3209,7 @@
               <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Mi perfil</button>
               <button type="button" class="account-pop-item" data-nav="planes">✨ Mi Plan (${escapeHtml(displayPlanName(state.subscription))})</button>
               <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
-              ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">🛡️ Panel Administradora</button>` : ""}
+              ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">${adminSvg}<span>Panel Administradora</span></button>` : ""}
               <div class="account-pop-sep"></div>
               <button type="button" class="account-pop-item danger" id="btn-logout">🚪 Cerrar sesión</button>
             </div>
