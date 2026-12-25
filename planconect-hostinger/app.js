@@ -4516,82 +4516,107 @@
       "Poca calidad visual"
     ];
 
+    const heroIcoSvg = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="m15.5 8.5 4-4"/><path d="M16 4h4v4"/></svg>`;
+    const gapIcoSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>`;
+    const crownIcoSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1.9L12 16l-1.9-5.1L5 10l5.1-.9z"/></svg>`;
+    const checkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
     return `
-      <div class="top">
-        <div>
-          <p class="eyebrow">Diferenciación rápida · ${escapeHtml(displayPlanName(state.subscription))}</p>
-          <h1>Análisis de competencia con IA</h1>
-        </div>
-        <button class="cta" type="button" id="btn-analyze-comp-ai">✨ Analizar mi mercado en 1 clic</button>
-      </div>
-
-      <section class="card" style="display:flex;flex-direction:column;gap:12px">
-        <div>
-          <h3 style="margin:0 0 6px">Sin perder tiempo: detecta cómo destacar hoy</h3>
-          <p class="lead">Con tu especialidad (<b>${escapeHtml(nicheLabel)}</b>) y tu zona (<b>${escapeHtml(b.location || "Ecuador")}</b>), la IA identifica qué descuidan los negocios similares y genera <b>3 ideas listas para tu calendario</b> con 1 solo clic.</p>
-        </div>
-        <p class="hint" style="margin:0">Por privacidad de Meta y TikTok no leemos cuentas ajenas automáticamente; puedes analizar el promedio de tu sector de inmediato o agregar cuentas puntuales de forma opcional.</p>
-
-        <details class="comp-optional">
-          <summary>+ Opcional: comparar cuentas específicas de tu zona (${savedCompCount}/3 guardadas)</summary>
-          <div class="comp-grid" style="margin-top:12px">
-            ${[0, 1, 2].map((i) => `
-              <div class="comp-card">
-                <div class="row">
-                  <b>Competidor ${i + 1}</b>
-                  <span class="chip ${i === 0 ? "reel" : (i === 1 ? "car" : "his")}">Opcional</span>
-                </div>
-                <label class="f">@usuario o nombre del negocio
-                  <input type="text" id="comp-${i + 1}" placeholder="Ej. @estudio.vecino" value="${escapeHtml(comps[i] || "")}">
-                </label>
-                <label class="f">Red principal
-                  <select id="comp-net-${i + 1}">
-                    ${["Instagram", "TikTok", "Facebook"].map((rn) => `<option value="${rn}" ${(nets[i] || "Instagram") === rn ? "selected" : ""}>${rn}</option>`).join("")}
-                  </select>
-                </label>
-                <label class="f">Debilidad observada
-                  <select id="comp-note-${i + 1}">
-                    ${obsOptions.map((opt) => `<option value="${opt}" ${(notes[i] || obsOptions[0]) === opt ? "selected" : ""}>${opt}</option>`).join("")}
-                  </select>
-                </label>
-                <label class="f">¿Qué les funciona bien? (opcional)
-                  <input type="text" id="comp-str-${i + 1}" placeholder="Ej. Buenas fotos de antes/después" value="${escapeHtml(strengths[i] || "")}">
-                </label>
-              </div>
-            `).join("")}
+      <section class="comp-hero">
+        <div class="comp-hero-main">
+          <div class="comp-hero-ico" aria-hidden="true">${heroIcoSvg}</div>
+          <div class="comp-hero-copy">
+            <span class="comp-eyebrow-pill">✦ Inteligencia de mercado · Plan ${escapeHtml(displayPlanName(state.subscription))}</span>
+            <h2>Destaca frente a tu competencia en ${escapeHtml(b.location || "tu ciudad")}</h2>
+            <p>Analizamos lo que suele descuidar el sector de <b>${escapeHtml(nicheLabel)}</b> y te entregamos ángulos ganadores con <b>3 ideas listas para tu calendario</b>.</p>
           </div>
-        </details>
+          <div class="comp-hero-act">
+            <button class="cta" type="button" id="btn-analyze-comp-ai">✨ Analizar mi mercado en 1 clic</button>
+            <span class="comp-fast-note">⚡ Listo en segundos · Sin llenar formularios</span>
+          </div>
+        </div>
+
+        <div class="comp-hero-foot">
+          <details class="comp-optional">
+            <summary>+ Comparar cuentas específicas (opcional · ${savedCompCount}/3)</summary>
+            <div class="comp-grid" style="margin-top:14px">
+              ${[0, 1, 2].map((i) => `
+                <div class="comp-card">
+                  <div class="row">
+                    <b>Competidor ${i + 1}</b>
+                    <span class="chip ${i === 0 ? "reel" : (i === 1 ? "car" : "his")}">Opcional</span>
+                  </div>
+                  <label class="f">@usuario o nombre del negocio
+                    <input type="text" id="comp-${i + 1}" placeholder="Ej. @estudio.vecino" value="${escapeHtml(comps[i] || "")}">
+                  </label>
+                  <label class="f">Red principal
+                    <select id="comp-net-${i + 1}">
+                      ${["Instagram", "TikTok", "Facebook"].map((rn) => `<option value="${rn}" ${(nets[i] || "Instagram") === rn ? "selected" : ""}>${rn}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="f">Debilidad observada
+                    <select id="comp-note-${i + 1}">
+                      ${obsOptions.map((opt) => `<option value="${opt}" ${(notes[i] || obsOptions[0]) === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="f">¿Qué les funciona bien? (opcional)
+                    <input type="text" id="comp-str-${i + 1}" placeholder="Ej. Buenas fotos de antes/después" value="${escapeHtml(strengths[i] || "")}">
+                  </label>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+          <span class="comp-privacy-note">Por privacidad de Meta y TikTok no leemos métricas ajenas automáticamente.</span>
+        </div>
       </section>
 
       <section class="cols">
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <p class="eyebrow" style="margin-bottom:4px">Diagnóstico estratégico</p>
-            <h3 style="margin:0">Brechas detectadas</h3>
+        <div class="card comp-panel-card">
+          <div class="comp-panel-head">
+            <span class="comp-head-ico violet" aria-hidden="true">${gapIcoSvg}</span>
+            <div>
+              <p class="eyebrow" style="margin-bottom:2px">Diagnóstico estratégico</p>
+              <h3 style="margin:0">Brechas detectadas</h3>
+            </div>
           </div>
-          ${d.competitorSummary ? `<div class="notice-box" style="margin:0"><b>Enfoque recomendado:</b> ${escapeHtml(d.competitorSummary)}</div>` : ""}
-          <div style="display:flex;flex-direction:column;gap:8px">
-            ${insights.length ? insights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("") : `<p class="hint">Pulsa <b>✨ Analizar mi mercado en 1 clic</b> arriba para ver qué suele descuidar la competencia de tu rubro en ${escapeHtml(b.location || "tu ciudad")}.</p>`}
+          ${d.competitorSummary ? `<div class="comp-focus-quote"><b>Enfoque recomendado:</b> ${escapeHtml(d.competitorSummary)}</div>` : ""}
+          <div class="comp-list">
+            ${insights.length
+              ? insights.map((ins, i) => `
+                <div class="comp-gap-item">
+                  <span class="comp-num-badge">${String(i + 1).padStart(2, "0")}</span>
+                  <span>${escapeHtml(ins)}</span>
+                </div>
+              `).join("")
+              : `<div class="comp-empty-mini">Pulsa <b>✨ Analizar mi mercado en 1 clic</b> arriba para descubrir qué está descuidando tu competencia en ${escapeHtml(b.location || "tu ciudad")}.</div>`}
           </div>
         </div>
 
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <p class="eyebrow" style="margin-bottom:4px">Cómo ganar frente a ellos</p>
-            <h3 style="margin:0">Ángulos de diferenciación</h3>
+        <div class="card comp-panel-card">
+          <div class="comp-panel-head">
+            <span class="comp-head-ico rose" aria-hidden="true">${crownIcoSvg}</span>
+            <div>
+              <p class="eyebrow" style="margin-bottom:2px">Cómo ganar frente a ellos</p>
+              <h3 style="margin:0">Ángulos de diferenciación</h3>
+            </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="comp-list">
             ${advantages.length
-              ? advantages.map((adv) => `<div class="idea">✅ ${escapeHtml(adv)}</div>`).join("")
-              : `<p class="hint">Aquí aparecerán tus ventajas competitivas para atraer más clientas frente a negocios de ${escapeHtml(b.location || "tu ciudad")}.</p>`}
+              ? advantages.map((adv) => `
+                <div class="comp-adv-item">
+                  <span class="comp-adv-check" aria-hidden="true">${checkSvg}</span>
+                  <span>${escapeHtml(adv)}</span>
+                </div>
+              `).join("")
+              : `<div class="comp-empty-mini">Aquí verás tus ventajas competitivas listas para atraer más clientas frente a otros negocios de tu zona.</div>`}
           </div>
         </div>
       </section>
 
-      <section class="card" style="display:flex;flex-direction:column;gap:14px">
+      <section class="card comp-ideas-wrap">
         <div class="row">
           <div>
-            <p class="eyebrow" style="margin-bottom:4px">Acción directa</p>
+            <p class="eyebrow" style="margin-bottom:4px">Acción directa al calendario</p>
             <h3 style="margin:0">Ideas listas para superar a tu competencia</h3>
           </div>
           <span class="chip reel">${compPosts.length} sugerencias</span>
@@ -4600,17 +4625,22 @@
           <div class="grid3" style="margin-top:0">
             ${compPosts.map((cp, idx) => `
               <div class="comp-idea-card">
-                <div class="row">
+                <div class="row" style="gap:8px">
                   <span class="chip ${formatChipClass(cp.format || "Reel")}">${escapeHtml(cp.format || "Reel")} · ${escapeHtml(cp.network || "Instagram")}</span>
-                  <button type="button" class="small-link" data-add-comp-post="${idx}">+ Al calendario</button>
+                  <button type="button" class="comp-btn-cal" data-add-comp-post="${idx}">+ Al calendario</button>
                 </div>
-                <b style="font-size:15px">${escapeHtml(cp.title || "Publicación estratégica")}</b>
-                <p class="hint" style="margin:0">${escapeHtml(cp.idea || "")}</p>
-                <div style="font-size:12.5px;color:#5C4D72;margin-top:auto"><b>Gancho:</b> ${escapeHtml(cp.titulo || "")}</div>
+                <b class="comp-idea-title">${escapeHtml(cp.title || "Publicación estratégica")}</b>
+                <p class="hint" style="margin:0;line-height:1.45">${escapeHtml(cp.idea || "")}</p>
+                <div class="comp-gancho-box"><b>Gancho:</b> ${escapeHtml(cp.titulo || "")}</div>
               </div>
             `).join("")}
           </div>
-        ` : `<p class="hint" style="margin:0">Pulsa <b>✨ Analizar mi mercado en 1 clic</b> y obtén 3 publicaciones listas para enviar directo a tu calendario mensual.</p>`}
+        ` : `
+          <div class="comp-empty-box">
+            <p style="margin:0 0 12px">Genera en segundos 3 publicaciones con guion y gancho listas para sumar a tu mes.</p>
+            <button type="button" class="cta sm btn-comp-empty-run">✨ Analizar mi mercado en 1 clic</button>
+          </div>
+        `}
       </section>
     `;
   }
@@ -8165,6 +8195,9 @@
   }
 
   function bindCompetenciaEvents() {
+    document.querySelectorAll(".btn-comp-empty-run").forEach((el) => {
+      el.addEventListener("click", () => document.getElementById("btn-analyze-comp-ai")?.click());
+    });
     document.getElementById("btn-analyze-comp-ai")?.addEventListener("click", async () => {
       if (!hasCompetitorAnalysisAccess()) {
         promptPlanUpgrade("El análisis de competencia con IA está disponible desde el Plan Emprendedor ($10/mes).");
