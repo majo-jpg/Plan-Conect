@@ -1545,6 +1545,32 @@ textarea {
   flex-direction: column;
   gap: 12px;
 }
+.comp-optional {
+  border-top: 1px dashed #DFD4F2;
+  padding-top: 10px;
+}
+.comp-optional summary {
+  cursor: pointer;
+  color: #6F4CE0;
+  font-size: 13.5px;
+  font-weight: 600;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.comp-optional summary::-webkit-details-marker {
+  display: none;
+}
+.comp-optional summary:hover {
+  text-decoration: underline;
+}
+body.dark .comp-optional {
+  border-top-color: #3E334E;
+}
+body.dark .comp-optional summary {
+  color: #C4A9FF;
+}
 body.dark .comp-card,
 body.dark .comp-idea-card {
   background: #271F33;

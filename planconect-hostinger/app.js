@@ -4505,6 +4505,8 @@
     const insights = Array.isArray(d.competitorInsights) ? d.competitorInsights : [];
     const advantages = Array.isArray(d.competitorAdvantages) ? d.competitorAdvantages : [];
     const compPosts = Array.isArray(d.competitorPosts) ? d.competitorPosts : [];
+    const nicheLabel = b.type === "Otro emprendimiento" && b.customType ? b.customType : (b.type || "belleza");
+    const savedCompCount = comps.filter((c) => String(c || "").trim()).length;
     const obsOptions = [
       "Pocas publicaciones educativas",
       "Solo promociones",
@@ -4517,47 +4519,48 @@
     return `
       <div class="top">
         <div>
-          <p class="eyebrow">Inteligencia competitiva · ${escapeHtml(displayPlanName(state.subscription))}</p>
+          <p class="eyebrow">Diferenciación rápida · ${escapeHtml(displayPlanName(state.subscription))}</p>
           <h1>Análisis de competencia con IA</h1>
         </div>
-        <button class="cta" type="button" id="btn-analyze-comp-ai">✨ Analizar competencia con IA</button>
+        <button class="cta" type="button" id="btn-analyze-comp-ai">✨ Analizar mi mercado en 1 clic</button>
       </div>
 
-      <section class="card" style="display:flex;flex-direction:column;gap:16px">
+      <section class="card" style="display:flex;flex-direction:column;gap:12px">
         <div>
-          <h3 style="margin:0 0 6px">Registra hasta 3 cuentas similares de tu zona</h3>
-          <p class="lead">Anota las cuentas que compiten por tu mismo público en ${escapeHtml(b.location || "tu ciudad")} y lo que observas en sus redes.</p>
-          <div class="notice-box" style="margin-top:10px">
-            <b>Transparencia:</b> Por políticas de privacidad de Meta y TikTok no es posible extraer métricas privadas de cuentas ajenas automáticamente. Con tus observaciones y tu rubro, la IA detecta brechas reales para diferenciar a <b>${escapeHtml(b.name)}</b>.
-          </div>
+          <h3 style="margin:0 0 6px">Sin perder tiempo: detecta cómo destacar hoy</h3>
+          <p class="lead">Con tu especialidad (<b>${escapeHtml(nicheLabel)}</b>) y tu zona (<b>${escapeHtml(b.location || "Ecuador")}</b>), la IA identifica qué descuidan los negocios similares y genera <b>3 ideas listas para tu calendario</b> con 1 solo clic.</p>
         </div>
+        <p class="hint" style="margin:0">Por privacidad de Meta y TikTok no leemos cuentas ajenas automáticamente; puedes analizar el promedio de tu sector de inmediato o agregar cuentas puntuales de forma opcional.</p>
 
-        <div class="comp-grid">
-          ${[0, 1, 2].map((i) => `
-            <div class="comp-card">
-              <div class="row">
-                <b>Competidor ${i + 1}</b>
-                <span class="chip ${i === 0 ? "reel" : (i === 1 ? "car" : "his")}">Referente ${i + 1}</span>
+        <details class="comp-optional">
+          <summary>+ Opcional: comparar cuentas específicas de tu zona (${savedCompCount}/3 guardadas)</summary>
+          <div class="comp-grid" style="margin-top:12px">
+            ${[0, 1, 2].map((i) => `
+              <div class="comp-card">
+                <div class="row">
+                  <b>Competidor ${i + 1}</b>
+                  <span class="chip ${i === 0 ? "reel" : (i === 1 ? "car" : "his")}">Opcional</span>
+                </div>
+                <label class="f">@usuario o nombre del negocio
+                  <input type="text" id="comp-${i + 1}" placeholder="Ej. @estudio.vecino" value="${escapeHtml(comps[i] || "")}">
+                </label>
+                <label class="f">Red principal
+                  <select id="comp-net-${i + 1}">
+                    ${["Instagram", "TikTok", "Facebook"].map((rn) => `<option value="${rn}" ${(nets[i] || "Instagram") === rn ? "selected" : ""}>${rn}</option>`).join("")}
+                  </select>
+                </label>
+                <label class="f">Debilidad observada
+                  <select id="comp-note-${i + 1}">
+                    ${obsOptions.map((opt) => `<option value="${opt}" ${(notes[i] || obsOptions[0]) === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                  </select>
+                </label>
+                <label class="f">¿Qué les funciona bien? (opcional)
+                  <input type="text" id="comp-str-${i + 1}" placeholder="Ej. Buenas fotos de antes/después" value="${escapeHtml(strengths[i] || "")}">
+                </label>
               </div>
-              <label class="f">@usuario o nombre del negocio
-                <input type="text" id="comp-${i + 1}" placeholder="Ej. @estudio.vecino" value="${escapeHtml(comps[i] || "")}">
-              </label>
-              <label class="f">Red principal
-                <select id="comp-net-${i + 1}">
-                  ${["Instagram", "TikTok", "Facebook"].map((rn) => `<option value="${rn}" ${(nets[i] || "Instagram") === rn ? "selected" : ""}>${rn}</option>`).join("")}
-                </select>
-              </label>
-              <label class="f">Debilidad o brecha observada
-                <select id="comp-note-${i + 1}">
-                  ${obsOptions.map((opt) => `<option value="${opt}" ${(notes[i] || obsOptions[0]) === opt ? "selected" : ""}>${opt}</option>`).join("")}
-                </select>
-              </label>
-              <label class="f">¿Qué les funciona bien? (opcional)
-                <input type="text" id="comp-str-${i + 1}" placeholder="Ej. Buenas fotos de antes/después" value="${escapeHtml(strengths[i] || "")}">
-              </label>
-            </div>
-          `).join("")}
-        </div>
+            `).join("")}
+          </div>
+        </details>
       </section>
 
       <section class="cols">
@@ -4568,7 +4571,7 @@
           </div>
           ${d.competitorSummary ? `<div class="notice-box" style="margin:0"><b>Enfoque recomendado:</b> ${escapeHtml(d.competitorSummary)}</div>` : ""}
           <div style="display:flex;flex-direction:column;gap:8px">
-            ${insights.length ? insights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("") : `<p class="hint">Ingresa al menos un competidor (o deja tus observaciones seleccionadas) y pulsa <b>✨ Analizar competencia con IA</b>.</p>`}
+            ${insights.length ? insights.map((ins) => `<div class="idea">${escapeHtml(ins)}</div>`).join("") : `<p class="hint">Pulsa <b>✨ Analizar mi mercado en 1 clic</b> arriba para ver qué suele descuidar la competencia de tu rubro en ${escapeHtml(b.location || "tu ciudad")}.</p>`}
           </div>
         </div>
 
@@ -4580,7 +4583,7 @@
           <div style="display:flex;flex-direction:column;gap:8px">
             ${advantages.length
               ? advantages.map((adv) => `<div class="idea">✅ ${escapeHtml(adv)}</div>`).join("")
-              : `<p class="hint">Aquí aparecerán tus ventajas competitivas para destacar frente a cuentas de ${escapeHtml(b.location || "tu ciudad")}.</p>`}
+              : `<p class="hint">Aquí aparecerán tus ventajas competitivas para atraer más clientas frente a negocios de ${escapeHtml(b.location || "tu ciudad")}.</p>`}
           </div>
         </div>
       </section>
@@ -4607,7 +4610,7 @@
               </div>
             `).join("")}
           </div>
-        ` : `<p class="hint" style="margin:0">Pulsa <b>✨ Analizar competencia con IA</b> para generar 3 ideas listas para añadir directamente a tu calendario mensual.</p>`}
+        ` : `<p class="hint" style="margin:0">Pulsa <b>✨ Analizar mi mercado en 1 clic</b> y obtén 3 publicaciones listas para enviar directo a tu calendario mensual.</p>`}
       </section>
     `;
   }
@@ -8194,6 +8197,7 @@
         { handle: c2, network: net2, observation: n2, strength: s2 },
         { handle: c3, network: net3, observation: n3, strength: s3 }
       ];
+      const specificComps = compItems.filter((x) => x.handle || x.strength);
 
       if (!consumePlanQuota("competitor", 700)) {
         saveState();
@@ -8203,7 +8207,7 @@
       const btn = document.getElementById("btn-analyze-comp-ai");
       if (btn) {
         btn.disabled = true;
-        btn.textContent = "⏳ Analizando competencia con IA...";
+        btn.textContent = "⏳ Analizando tu mercado con IA...";
       }
 
       let result = null;
@@ -8219,7 +8223,7 @@
               mode: "competitor_analysis",
               email: state.session.email || "",
               business: state.business,
-              competitors: compItems
+              competitors: specificComps
             })
           });
           if (res.ok) {
@@ -8228,7 +8232,7 @@
               showToast("IA pausada por administración");
               if (btn) {
                 btn.disabled = false;
-                btn.textContent = "✨ Analizar competencia con IA";
+                btn.textContent = "✨ Analizar mi mercado en 1 clic";
               }
               return;
             }
