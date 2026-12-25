@@ -235,6 +235,59 @@
   flex-direction: column;
   gap: 16px;
 }
+.form-reg {
+  gap: 13px;
+}
+.form-reg input[type=text],
+.form-reg input[type=email],
+.form-reg input[type=password] {
+  height: 46px;
+}
+.auth-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 12px;
+}
+.auth-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #FAF7FE;
+  border: 1px solid #EDE5F7;
+}
+.auth-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6F4CE0 0%, #B84C9B 100%);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 1px;
+}
+.auth-step-row b {
+  display: block;
+  font-size: 13.5px;
+  color: #2B1A42;
+  margin-bottom: 2px;
+}
+.auth-step-row small {
+  display: block;
+  font-size: 12px;
+  color: #6B5E78;
+  line-height: 1.35;
+}
 h1 {
   font-family: 'Poppins', 'DM Sans', system-ui, sans-serif;
   font-size: 38px;
@@ -1748,6 +1801,16 @@ body.dark .auth-prev-item small {
 body.dark .auth-prev-foot {
   border-top-color: #3A2E4D;
   color: #D4C8E4;
+}
+body.dark .auth-step-row {
+  background: #271F33;
+  border-color: #3A2E4D;
+}
+body.dark .auth-step-row b {
+  color: #F6F1FC;
+}
+body.dark .auth-step-row small {
+  color: #CFC3D8;
 }
 body.dark .mini {
   background: #221A29;
@@ -4335,6 +4398,9 @@ body.dark .val-star.on {
   .auth-card {
     padding: 24px 20px;
     border-radius: 20px;
+  }
+  .auth-field-row {
+    grid-template-columns: 1fr;
   }
   .cfg {
     grid-template-columns: 1fr;

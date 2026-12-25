@@ -3550,42 +3550,67 @@
   }
 
   function renderRegistro() {
+    const regPreview = `
+      <div class="auth-preview auth-steps-preview">
+        <div class="auth-prev-head">
+          <b>Así empiezas en PlanConect</b>
+          <span class="chip reel">En minutos</span>
+        </div>
+        <div class="auth-step-list">
+          <div class="auth-step-row">
+            <span class="auth-step-num">1</span>
+            <div><b>Configura tu perfil</b><small>Elige tu rubro de belleza, ciudad y WhatsApp</small></div>
+          </div>
+          <div class="auth-step-row">
+            <span class="auth-step-num">2</span>
+            <div><b>Activa tu calendario del mes</b><small>Ideas, copys y guiones con fechas de Ecuador</small></div>
+          </div>
+          <div class="auth-step-row">
+            <span class="auth-step-num">3</span>
+            <div><b>Publica y mide tus citas</b><small>Recordatorios por WhatsApp y seguimiento real</small></div>
+          </div>
+        </div>
+      </div>
+    `;
     return renderAuthShell({
-      title: "Empieza a planificar en minutos",
-      desc: "Crea tu cuenta gratis, cuéntanos sobre tu negocio y genera tu primer calendario editorial al instante.",
+      title: "Organiza tus redes y atrae más clientas",
+      desc: "Diseñada para salones, uñas, pestañas, skincare, spa y barberías que buscan constancia sin complicarse.",
       bullets: [
-        "Empieza gratis sin tarjeta de crédito",
-        "Sin conocimientos técnicos ni prompts complicados",
-        "Ideal para salones, uñas, pestañas, spa y barberías"
+        "Plan Free incluido para comenzar a planificar",
+        "Contenido y guiones listos sin prompts técnicos",
+        "Pago local sencillo con PayPhone cuando decidas ampliar"
       ],
+      previewHtml: regPreview,
       formHtml: `
-        <form class="form" id="register-form" autocomplete="off">
+        <form class="form form-reg" id="register-form" autocomplete="off">
           <div class="auth-card-head">
             <button type="button" class="auth-back-pill" data-nav="bienvenida">← Volver al inicio</button>
             <h1>Crear cuenta</h1>
-            <p class="lead">Regístrate rápido con Google o con tu correo electrónico.</p>
+            <p class="lead">Regístrate con Google o completa tus datos para empezar.</p>
           </div>
           <div id="gis-reg-wrap" class="auth-gis-wrap"></div>
           <div class="sep"><span>o regístrate con tu correo</span></div>
-          <label class="f">Nombre completo
-            <input type="text" id="reg-name" autocomplete="off" placeholder="Tu nombre" value="">
-          </label>
-          <label class="f">Correo electrónico
-            <input type="email" id="reg-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
-          </label>
+          <div class="auth-field-row">
+            <label class="f">Nombre
+              <input type="text" id="reg-name" autocomplete="off" placeholder="Tu nombre" value="">
+            </label>
+            <label class="f">Correo electrónico
+              <input type="email" id="reg-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
+            </label>
+          </div>
           <div>
-            <label class="f">Crea una contraseña para PlanConect
+            <label class="f">Contraseña
               <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="" required>
             </label>
-            <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:10%"></i></div>
-            <p class="hint" id="pass-hint" style="margin:6px 0 0">Ingresa una contraseña de al menos 8 caracteres</p>
+            <div class="bar" style="margin-top:8px"><i id="pass-bar" style="width:10%"></i></div>
+            <p class="hint" id="pass-hint" style="margin:5px 0 0">Usa al menos 8 caracteres para proteger tu cuenta</p>
           </div>
           <label class="chk">
             <input type="checkbox" id="reg-terms" checked>
             <span>Acepto los <a href="#" id="link-terms">términos de uso</a> y la <a href="#" id="link-privacy">política de privacidad</a>.</span>
           </label>
-          <button class="cta auth-submit" type="submit">Crear cuenta gratis</button>
-          <p class="hint" style="text-align:center;margin:2px 0 0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Iniciar sesión</a></p>
+          <button class="cta auth-submit" type="submit">Crear mi cuenta</button>
+          <p class="hint" style="text-align:center;margin:0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Iniciar sesión</a></p>
         </form>
       `
     });
