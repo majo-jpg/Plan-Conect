@@ -3454,117 +3454,141 @@
     `;
   }
 
-  function renderLogin() {
+  function renderAuthShell({ title, desc, bullets = [], previewHtml = "", formHtml = "" }) {
+    const lotusSvg = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20c4.5 0 7.5-3 7.5-7-2.5 0-4.8 1-7.5 3.5C9.3 14 7 13 4.5 13c0 4 3 7 7.5 7z"/><path d="M12 16.5c2.2-2.8 3-6.5 0-11-3 4.5-2.2 8.2 0 11z"/></svg>`;
+    const defaultPreview = `
+      <div class="auth-preview">
+        <div class="auth-prev-head">
+          <b>Vista previa de tu estudio</b>
+          <span class="chip reel">✨ IA + Ecuador</span>
+        </div>
+        <div class="auth-prev-grid">
+          <div class="auth-prev-item">
+            <img src="assets/salon.jpg" alt="Salón">
+            <span class="chip reel">Reel</span>
+            <small>Tendencia semanal</small>
+          </div>
+          <div class="auth-prev-item">
+            <img src="assets/nails.jpg" alt="Uñas">
+            <span class="chip car">Carrusel</span>
+            <small>Tips de cuidado</small>
+          </div>
+          <div class="auth-prev-item">
+            <img src="assets/lashes.jpg" alt="Pestañas">
+            <span class="chip his">Historia</span>
+            <small>Promo del mes</small>
+          </div>
+        </div>
+        <div class="auth-prev-foot">
+          <span>📲 Recordatorio WhatsApp</span>
+          <span>📅 Fechas clave Ecuador</span>
+        </div>
+      </div>
+    `;
     return `
       ${renderThemeButton("theme-float")}
       <div class="auth">
         <aside class="left">
-          <div class="brand" data-nav="bienvenida">PlanConect</div>
-          <div>
-            <h2>Tu contenido de belleza, con estrategia</h2>
-            <p>Planifica qué publicar, cuándo y en qué formato para tu negocio en tu ciudad.</p>
-            <ul class="pts">
-              <li>Líneas temáticas pensadas para tu negocio</li>
-              <li>Calendario editorial generado con IA</li>
-              <li style="gap:10px">Formatos listos para ${renderSocialIcons(["Instagram", "TikTok"], 20)}</li>
+          <div class="w3-brand-wrap" data-nav="bienvenida">
+            <div class="w3-brand-emblem">${lotusSvg}</div>
+            <div class="w3-brand-txt">
+              <b>PlanConect</b>
+              <span>Planifica · Crea · Conecta</span>
+            </div>
+          </div>
+          <div class="auth-hero-copy">
+            <h2>${title}</h2>
+            <p>${desc}</p>
+            <ul class="pts auth-pts">
+              ${bullets.map((item) => `<li><span>${item}</span></li>`).join("")}
             </ul>
           </div>
-          <div class="mini">
-            <b>Esta semana</b>
-            <div class="r">
-              <span>Antes y después de un corte</span>
-              <span style="background:#7D6689;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Reel</span>
-            </div>
-            <div class="r">
-              <span>3 cuidados del cabello en casa</span>
-              <span style="background:#E8C9C3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Carrusel</span>
-            </div>
-          </div>
+          ${previewHtml || defaultPreview}
         </aside>
         <main class="right">
-          <form class="form" id="login-form" autocomplete="off">
-            <div>
-              <h1>Iniciar sesión</h1>
-              <p class="lead" style="margin-top:8px">Ingresa con tu correo electrónico o vincúlalo con Google.</p>
-            </div>
-            <div id="gis-login-wrap" style="display:flex;justify-content:center;min-height:42px"></div>
-            <div class="sep">o con tu correo electrónico</div>
-            <label class="f">Correo electrónico
-              <input type="email" id="login-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
-            </label>
-            <label class="f">Contraseña
-              <input type="password" id="login-pass" autocomplete="new-password" placeholder="Tu contraseña" value="" required>
-            </label>
-            <div class="row">
-              <label class="chk"><input type="checkbox" id="login-remember"><span>Recordarme</span></label>
-              <a href="#recuperar" id="link-forgot">¿Olvidaste tu contraseña?</a>
-            </div>
-            <button class="cta" type="submit">Iniciar sesión</button>
-            <p class="hint" style="text-align:center;margin:0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Registrarse</a> · <a href="#bienvenida" data-nav="bienvenida">Inicio</a></p>
-          </form>
+          <div class="auth-card">
+            ${formHtml}
+          </div>
         </main>
       </div>
     `;
   }
 
+  function renderLogin() {
+    return renderAuthShell({
+      title: "Tu contenido de belleza, con estrategia",
+      desc: "Organiza tu calendario del mes, crea copys y guiones con IA y recuerda tus publicaciones a tiempo.",
+      bullets: [
+        "Líneas temáticas pensadas para tu especialidad",
+        "Calendario mensual adaptado a fechas de Ecuador",
+        `Formatos listos para ${renderSocialIcons(["Instagram", "TikTok", "WhatsApp Business"], 18)}`
+      ],
+      formHtml: `
+        <form class="form" id="login-form" autocomplete="off">
+          <div class="auth-card-head">
+            <button type="button" class="auth-back-pill" data-nav="bienvenida">← Volver al inicio</button>
+            <h1>Iniciar sesión</h1>
+            <p class="lead">Ingresa con Google o con tu correo electrónico.</p>
+          </div>
+          <div id="gis-login-wrap" class="auth-gis-wrap"></div>
+          <div class="sep"><span>o con tu correo electrónico</span></div>
+          <label class="f">Correo electrónico
+            <input type="email" id="login-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
+          </label>
+          <label class="f">Contraseña
+            <input type="password" id="login-pass" autocomplete="new-password" placeholder="Tu contraseña" value="" required>
+          </label>
+          <div class="row">
+            <label class="chk"><input type="checkbox" id="login-remember"><span>Recordarme</span></label>
+            <a href="#recuperar" id="link-forgot">¿Olvidaste tu contraseña?</a>
+          </div>
+          <button class="cta auth-submit" type="submit">Iniciar sesión</button>
+          <p class="hint" style="text-align:center;margin:2px 0 0">¿Aún no tienes cuenta? <a href="#registro" data-nav="registro">Crear cuenta gratis</a></p>
+        </form>
+      `
+    });
+  }
+
   function renderRegistro() {
-    return `
-      ${renderThemeButton("theme-float")}
-      <div class="auth">
-        <aside class="left">
-          <div class="brand" data-nav="bienvenida">PlanConect</div>
+    return renderAuthShell({
+      title: "Empieza a planificar en minutos",
+      desc: "Crea tu cuenta gratis, cuéntanos sobre tu negocio y genera tu primer calendario editorial al instante.",
+      bullets: [
+        "Empieza gratis sin tarjeta de crédito",
+        "Sin conocimientos técnicos ni prompts complicados",
+        "Ideal para salones, uñas, pestañas, spa y barberías"
+      ],
+      formHtml: `
+        <form class="form" id="register-form" autocomplete="off">
+          <div class="auth-card-head">
+            <button type="button" class="auth-back-pill" data-nav="bienvenida">← Volver al inicio</button>
+            <h1>Crear cuenta</h1>
+            <p class="lead">Regístrate rápido con Google o con tu correo electrónico.</p>
+          </div>
+          <div id="gis-reg-wrap" class="auth-gis-wrap"></div>
+          <div class="sep"><span>o regístrate con tu correo</span></div>
+          <label class="f">Nombre completo
+            <input type="text" id="reg-name" autocomplete="off" placeholder="Tu nombre" value="">
+          </label>
+          <label class="f">Correo electrónico
+            <input type="email" id="reg-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
+          </label>
           <div>
-            <h2>Empieza a planificar en minutos</h2>
-            <p>Crea tu cuenta, cuéntanos de tu negocio y recibe tu primer calendario editorial.</p>
-            <ul class="pts">
-              <li>Gratis para comenzar</li>
-              <li>Sin conocimientos técnicos</li>
-              <li>Pensada para spas, salones y barberías</li>
-            </ul>
+            <label class="f">Crea una contraseña para PlanConect
+              <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="" required>
+            </label>
+            <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:10%"></i></div>
+            <p class="hint" id="pass-hint" style="margin:6px 0 0">Ingresa una contraseña de al menos 8 caracteres</p>
           </div>
-          <div class="mini">
-            <b>Esta semana</b>
-            <div class="r">
-              <span>Antes y después de un corte</span>
-              <span style="background:#7D6689;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Reel</span>
-            </div>
-            <div class="r">
-              <span>3 cuidados del cabello en casa</span>
-              <span style="background:#E8C9C3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">Carrusel</span>
-            </div>
-          </div>
-        </aside>
-        <main class="right">
-          <form class="form" id="register-form" autocomplete="off">
-            <div>
-              <h1>Registrarse</h1>
-              <p class="lead" style="margin-top:8px">Crea tu cuenta con Google o con tu correo electrónico.</p>
-            </div>
-            <div id="gis-reg-wrap" style="display:flex;justify-content:center;min-height:42px"></div>
-            <div class="sep">o regístrate con tu correo</div>
-            <label class="f">Nombre completo
-              <input type="text" id="reg-name" autocomplete="off" placeholder="Tu nombre" value="">
-            </label>
-            <label class="f">Correo electrónico
-              <input type="email" id="reg-email" autocomplete="off" placeholder="tu@correo.com" value="" required>
-            </label>
-            <div>
-              <label class="f">Crea una contraseña para PlanConect
-                <input type="password" id="reg-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" value="" required>
-              </label>
-              <div class="bar" style="margin-top:10px"><i id="pass-bar" style="width:10%"></i></div>
-              <p class="hint" id="pass-hint" style="margin:6px 0 0">Ingresa una contraseña de al menos 8 caracteres</p>
-            </div>
-            <label class="chk">
-              <input type="checkbox" id="reg-terms" checked>
-              <span>Acepto los <a href="#" id="link-terms">términos de uso</a> y la <a href="#" id="link-privacy">política de privacidad</a>.</span>
-            </label>
-            <button class="cta" type="submit">Registrarse</button>
-            <p class="hint" style="text-align:center;margin:0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Iniciar sesión</a></p>
-          </form>
-        </main>
-      </div>
-    `;
+          <label class="chk">
+            <input type="checkbox" id="reg-terms" checked>
+            <span>Acepto los <a href="#" id="link-terms">términos de uso</a> y la <a href="#" id="link-privacy">política de privacidad</a>.</span>
+          </label>
+          <button class="cta auth-submit" type="submit">Crear cuenta gratis</button>
+          <p class="hint" style="text-align:center;margin:2px 0 0">¿Ya tienes cuenta? <a href="#login" data-nav="login">Iniciar sesión</a></p>
+        </form>
+      `
+    });
   }
 
   function renderGoogleAuth() {
@@ -3615,52 +3639,47 @@
       sent: false,
       via: "Vista previa local"
     };
-    return `
-      ${renderThemeButton("theme-float")}
-      <div class="auth">
-        <aside class="left">
-          <div class="brand" data-nav="bienvenida">PlanConect</div>
-          <div>
-            <h2>Verifica tu correo electrónico</h2>
-            <p>Confirmamos tu correo para proteger tu negocio y enviarte tu resumen editorial.</p>
-            <ul class="pts">
-              <li>Código único de 6 dígitos</li>
-              <li>Cuenta vinculada a tu correo</li>
-              <li>Acceso inmediato tras verificar</li>
-            </ul>
+    return renderAuthShell({
+      title: "Verifica tu correo electrónico",
+      desc: "Confirmamos tu correo para proteger tu cuenta y habilitar el acceso completo a tu estudio digital.",
+      bullets: [
+        "Código único de 6 dígitos",
+        "Cuenta vinculada a tu correo",
+        "Acceso inmediato tras verificar"
+      ],
+      previewHtml: `
+        <div class="mini">
+          <b>Correo a verificar</b>
+          <div class="r"><span>${escapeHtml(pv.email)}</span><span class="chip reel">Pendiente</span></div>
+        </div>
+      `,
+      formHtml: `
+        <form class="form" id="verify-email-form">
+          <div class="auth-card-head">
+            <button type="button" class="auth-back-pill" data-nav="registro">← Cambiar correo</button>
+            <h1>Autoriza tu ingreso a PlanConect</h1>
+            <p class="lead">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b> para confirmar tu cuenta.</p>
           </div>
-          <div class="mini">
-            <b>Correo a verificar</b>
-            <div class="r"><span>${escapeHtml(pv.email)}</span><span class="chip reel">Pendiente</span></div>
+          <div class="notice-box">
+            ${pv.sent
+              ? `<b>Correo enviado vía ${escapeHtml(pv.via)}.</b> Revisa tu bandeja de entrada o spam en Gmail.`
+              : `<b>Estado de envío (${escapeHtml(pv.via)}):</b> En entorno local sin servidor SMTP activo, usa este código de prueba para continuar: <b style="font-size:17px;letter-spacing:2px;color:#6F4CE0">${escapeHtml(pv.code)}</b>`
+            }
+            <div style="margin-top:8px">
+              <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail ↗</a>
+            </div>
           </div>
-        </aside>
-        <main class="right">
-          <form class="form" id="verify-email-form">
-            <div>
-              <h1>Autoriza tu ingreso a PlanConect</h1>
-              <p class="lead" style="margin-top:8px">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b> para confirmar que autorizas entrar a la aplicación.</p>
-            </div>
-            <div class="notice-box">
-              ${pv.sent
-                ? `<b>Correo enviado vía ${escapeHtml(pv.via)}.</b> Revisa tu bandeja de entrada o spam en Gmail.`
-                : `<b>Estado de envío (${escapeHtml(pv.via)}):</b> En entorno local sin servidor SMTP activo, usa este código de prueba para continuar: <b style="font-size:17px;letter-spacing:2px;color:#7D6689">${escapeHtml(pv.code)}</b>`
-              }
-              <div style="margin-top:8px">
-                <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail ↗</a>
-              </div>
-            </div>
-            <label class="f">Código de verificación (6 dígitos)
-              <input type="text" id="ver-code" placeholder="Ej. ${escapeHtml(pv.code)}" value="${pv.sent ? "" : escapeHtml(pv.code)}" required>
-            </label>
-            <button class="cta" type="submit">Verificar cuenta y continuar</button>
-            <div class="row">
-              <button type="button" class="small-link" id="btn-resend-ver">Reenviar correo</button>
-              <a href="#registro" data-nav="registro">Cambiar correo</a>
-            </div>
-          </form>
-        </main>
-      </div>
-    `;
+          <label class="f">Código de verificación (6 dígitos)
+            <input type="text" id="ver-code" placeholder="Ej. ${escapeHtml(pv.code)}" value="${pv.sent ? "" : escapeHtml(pv.code)}" required>
+          </label>
+          <button class="cta auth-submit" type="submit">Verificar cuenta y continuar</button>
+          <div class="row">
+            <button type="button" class="small-link" id="btn-resend-ver">Reenviar correo</button>
+            <a href="#registro" data-nav="registro">Cambiar correo</a>
+          </div>
+        </form>
+      `
+    });
   }
 
   function renderRecuperar() {
@@ -3732,30 +3751,22 @@
       `;
     }
 
-    return `
-      ${renderThemeButton("theme-float")}
-      <div class="auth">
-        <aside class="left">
-          <div class="brand" data-nav="bienvenida">PlanConect</div>
-          <div>
-            <h2>Recupera tu acceso en segundos</h2>
-            <p>Protege tu cuenta y vuelve rápido a tu calendario editorial de tu ciudad.</p>
-            <ul class="pts">
-              <li>Verificación rápida por código</li>
-              <li>Tu calendario y avances siguen intactos</li>
-              <li>Acceso inmediato al confirmar</li>
-            </ul>
-          </div>
-          <div class="mini">
-            <b>Tu plan sigue activo</b>
-            <div class="r"><span>${escapeHtml(state.business.name)}</span><span class="chip reel">Listo</span></div>
-          </div>
-        </aside>
-        <main class="right">
-          <div class="form">${stepBody}</div>
-        </main>
-      </div>
-    `;
+    return renderAuthShell({
+      title: "Recupera tu acceso en segundos",
+      desc: "Protege tu cuenta y retoma rápido tu calendario editorial sin perder tus avances.",
+      bullets: [
+        "Verificación rápida por código al correo",
+        "Tu calendario y avances siguen intactos",
+        "Acceso inmediato al confirmar"
+      ],
+      previewHtml: `
+        <div class="mini">
+          <b>Tu espacio sigue protegido</b>
+          <div class="r"><span>${escapeHtml(state.business.name || "Tu emprendimiento")}</span><span class="chip reel">Listo</span></div>
+        </div>
+      `,
+      formHtml: `<div class="form">${stepBody}</div>`
+    });
   }
 
 
@@ -6923,7 +6934,8 @@
         window.google.accounts.id.renderButton(wrap, {
           theme: "outline",
           size: "large",
-          width: 320,
+          shape: "pill",
+          width: Math.min(372, Math.max(260, wrap.clientWidth || 356)),
           text: textMode
         });
       }
