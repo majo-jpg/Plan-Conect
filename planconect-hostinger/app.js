@@ -7039,7 +7039,8 @@
       }
       const isAdminConsole = state.session.role === "admin" && currentRoute === "admin";
       const showGoPro = !!state.business?.profileCompleted && currentRoute !== "planes" && currentRoute !== "admin" && state.subscription !== "Premium";
-      const fabHtml = showGoPro ? `<button type="button" class="go-pro-fab" id="btn-go-pro" data-nav="planes">✨ Mejorar plan (Go Pro)</button>` : "";
+      const fabLabel = (state.subscription === "Pro" || state.subscription === "Emprendedor") ? "✨ Subir a Premium" : "✨ Mejorar mi plan";
+      const fabHtml = showGoPro ? `<button type="button" class="go-pro-fab" id="btn-go-pro" data-nav="planes">${fabLabel}</button>` : "";
       app.innerHTML = `<div class="shell ${isAdminConsole ? "shell-admin" : ""}">${renderSidebar()}<main class="main">${body}</main></div>${fabHtml}`;
     }
 
