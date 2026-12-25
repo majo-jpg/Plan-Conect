@@ -5453,7 +5453,7 @@
         <section class="card">
           ${selectedPost ? (() => {
             const wf = getPostWorkflowStatus(selectedPost);
-            const previewImg = selectedPost.customImage || getBeautyImageForPost(selectedPost, state.business);
+            const previewImg = selectedPost.customImage || imgMap[selectedPost.id] || getBeautyImageForPost(selectedPost, state.business);
             return `
               <div class="top">
                 <div>
@@ -5584,7 +5584,8 @@
     `;
 
     const advOpen = !!state.ui.copilotAdvancedOpen;
-    const postImg = post.customImage || getBeautyImageForPost(post, state.business, 0);
+    const imgMap = getPlanPostImageMap(plan, state.business);
+    const postImg = post.customImage || imgMap[post.id] || getBeautyImageForPost(post, state.business);
     return `
       <div class="top">
         <div>
@@ -9583,7 +9584,8 @@
 
     const ensurePostPublicImageUrl = async () => {
       if (post.publicImageUrl && /^https?:\/\//i.test(post.publicImageUrl)) return post.publicImageUrl;
-      const candidate = post.customImage || getBeautyImageForPost(post, state.business, 0);
+      const imgMap = getPlanPostImageMap(plan, state.business);
+      const candidate = post.customImage || imgMap[post.id] || getBeautyImageForPost(post, state.business);
       if (candidate && /^https?:\/\//i.test(candidate)) return candidate;
       if (candidate && !String(candidate).startsWith("data:")) {
         return `${window.location.origin}/${String(candidate).replace(/^\/+/, "")}`;
