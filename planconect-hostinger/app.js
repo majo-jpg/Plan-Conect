@@ -2821,46 +2821,309 @@
     showToast(`${label || "Texto"} copiado al portapapeles`);
   }
 
+  function createStoreZipBytes(entries) {
+    const encoder = new TextEncoder();
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[i] = c >>> 0;
+    }
+    const calcCrc32 = (bytes) => {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    };
+
+    const localParts = [];
+    const cdParts = [];
+    let offset = 0;
+
+    entries.forEach((entry) => {
+      const nameBytes = encoder.encode(entry.name);
+      const dataBytes = typeof entry.data === "string" ? encoder.encode(entry.data) : entry.data;
+      const crc = calcCrc32(dataBytes);
+
+      const lh = new ArrayBuffer(30);
+      const ldv = new DataView(lh);
+      ldv.setUint32(0, 0x04034B50, true);
+      ldv.setUint16(4, 20, true);
+      ldv.setUint16(6, 0x0800, true);
+      ldv.setUint16(8, 0, true);
+      ldv.setUint16(10, 0x6000, true);
+      ldv.setUint16(12, 0x5999, true);
+      ldv.setUint32(14, crc, true);
+      ldv.setUint32(18, dataBytes.length, true);
+      ldv.setUint32(22, dataBytes.length, true);
+      ldv.setUint16(26, nameBytes.length, true);
+      ldv.setUint16(28, 0, true);
+
+      localParts.push(new Uint8Array(lh), nameBytes, dataBytes);
+
+      const ch = new ArrayBuffer(46);
+      const cdv = new DataView(ch);
+      cdv.setUint32(0, 0x02014B50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, 0x6000, true);
+      cdv.setUint16(14, 0x5999, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, dataBytes.length, true);
+      cdv.setUint32(24, dataBytes.length, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, offset, true);
+
+      cdParts.push(new Uint8Array(ch), nameBytes);
+      offset += 30 + nameBytes.length + dataBytes.length;
+    });
+
+    const cdSize = cdParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new ArrayBuffer(22);
+    const edv = new DataView(eocd);
+    edv.setUint32(0, 0x06054B50, true);
+    edv.setUint16(4, 0, true);
+    edv.setUint16(6, 0, true);
+    edv.setUint16(8, entries.length, true);
+    edv.setUint16(10, entries.length, true);
+    edv.setUint32(12, cdSize, true);
+    edv.setUint32(16, offset, true);
+    edv.setUint16(20, 0, true);
+
+    const allParts = [...localParts, ...cdParts, new Uint8Array(eocd)];
+    const totalLen = allParts.reduce((s, p) => s + p.length, 0);
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    allParts.forEach((p) => { out.set(p, pos); pos += p.length; });
+    return out;
+  }
+
+  function downloadExcelXlsx({ filename, sheetName = "PlanConect", title = "", subtitle = "", headers = [], rows = [], colWidths = [], centeredCols = [], statusCol = -1 }) {
+    const colLetter = (idx) => {
+      let n = idx + 1;
+      let s = "";
+      while (n > 0) {
+        const m = (n - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    };
+    const escXml = (v) => String(v ?? "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    const safeSheet = String(sheetName || "PlanConect").replace(/[:\\/?*\[\]]/g, " ").trim().slice(0, 31) || "PlanConect";
+    const numCols = Math.max(1, headers.length);
+    const lastCol = colLetter(numCols - 1);
+    const centerSet = new Set(centeredCols);
+
+    const statusStyleFor = (val) => {
+      const low = String(val || "").trim().toLowerCase();
+      if (["publicada", "activo", "resuelto"].includes(low)) return 8;
+      if (["programada", "en prueba", "en revisión"].includes(low)) return 9;
+      if (["en preparación", "pendiente", "pendiente de pago", "abierto"].includes(low)) return 10;
+      if (["idea", "suspendido", "inactivo"].includes(low)) return 11;
+      return -1;
+    };
+
+    const makeCell = (colIdx, rowNum, val, styleIdx) => {
+      const ref = `${colLetter(colIdx)}${rowNum}`;
+      if (typeof val === "number" && Number.isFinite(val)) {
+        return `<c r="${ref}" s="${styleIdx}" t="n"><v>${val}</v></c>`;
+      }
+      const txt = String(val ?? "");
+      if (!txt) return `<c r="${ref}" s="${styleIdx}"/>`;
+      return `<c r="${ref}" s="${styleIdx}" t="inlineStr"><is><t xml:space="preserve">${escXml(txt)}</t></is></c>`;
+    };
+
+    const colsXml = `<cols>${headers.map((_, idx) => {
+      const w = Number(colWidths[idx] || 20);
+      return `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`;
+    }).join("")}</cols>`;
+
+    const sheetRows = [];
+    // Row 1: Title banner
+    sheetRows.push(`<row r="1" ht="28" customHeight="1">${headers.map((_, c) => makeCell(c, 1, c === 0 ? title : "", 1)).join("")}</row>`);
+    // Row 2: Subtitle banner
+    sheetRows.push(`<row r="2" ht="20" customHeight="1">${headers.map((_, c) => makeCell(c, 2, c === 0 ? subtitle : "", 2)).join("")}</row>`);
+    // Row 3: Spacer
+    sheetRows.push(`<row r="3" ht="8" customHeight="1"></row>`);
+    // Row 4: Table headers
+    sheetRows.push(`<row r="4" ht="26" customHeight="1">${headers.map((h, c) => makeCell(c, 4, h, 3)).join("")}</row>`);
+
+    // Data rows starting at row 5
+    rows.forEach((rowArr, rIdx) => {
+      const excelRow = rIdx + 5;
+      const isOdd = rIdx % 2 === 1;
+      let maxLines = 1;
+      const cellsXml = headers.map((_, cIdx) => {
+        const val = rowArr[cIdx] ?? "";
+        const stStatus = cIdx === statusCol ? statusStyleFor(val) : -1;
+        const styleIdx = stStatus >= 0
+          ? stStatus
+          : (centerSet.has(cIdx) ? (isOdd ? 7 : 6) : (isOdd ? 5 : 4));
+        const colW = Math.max(8, Number(colWidths[cIdx] || 20) - 2);
+        const lines = String(val).split(/\r?\n/).reduce((acc, part) => acc + Math.max(1, Math.ceil(part.length / colW)), 0);
+        if (lines > maxLines) maxLines = lines;
+        return makeCell(cIdx, excelRow, val, styleIdx);
+      }).join("");
+      const rowHt = Math.max(24, Math.min(130, maxLines * 14.5 + 8));
+      sheetRows.push(`<row r="${excelRow}" ht="${rowHt.toFixed(1)}" customHeight="1">${cellsXml}</row>`);
+    });
+
+    const lastRow = Math.max(4, rows.length + 4);
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetFormatPr defaultRowHeight="20"/>
+  ${colsXml}
+  <sheetData>${sheetRows.join("")}</sheetData>
+  <mergeCells count="2"><mergeCell ref="A1:${lastCol}1"/><mergeCell ref="A2:${lastCol}2"/></mergeCells>
+  <autoFilter ref="A4:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="8">
+    <font><sz val="10"/><color rgb="FF2D2636"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="14"/><color rgb="FF2B1A42"/><name val="Segoe UI"/></font>
+    <font><i/><sz val="10"/><color rgb="FF6B5E78"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF1B7A4B"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF5C37BF"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF9A6300"/><name val="Segoe UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FFA63B7B"/><name val="Segoe UI"/></font>
+  </fonts>
+  <fills count="9">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4EEFD"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF6F4CE0"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFAF8FE"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE7F7EE"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEAE2FB"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF3DB"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFCEAF4"/></patternFill></fill>
+  </fills>
+  <borders count="3">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left style="thin"><color rgb="FFE2D9F3"/></left><right style="thin"><color rgb="FFE2D9F3"/></right><top style="thin"><color rgb="FFE2D9F3"/></top><bottom style="thin"><color rgb="FFE2D9F3"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF5C3DC4"/></left><right style="thin"><color rgb="FF5C3DC4"/></right><top style="thin"><color rgb="FF5C3DC4"/></top><bottom style="thin"><color rgb="FF5C3DC4"/></bottom><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="12">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const wbRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="${escXml(safeSheet)}" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+    const zipBytes = createStoreZipBytes([
+      { name: "[Content_Types].xml", data: contentTypesXml },
+      { name: "_rels/.rels", data: rootRelsXml },
+      { name: "xl/_rels/workbook.xml.rels", data: wbRelsXml },
+      { name: "xl/workbook.xml", data: workbookXml },
+      { name: "xl/styles.xml", data: stylesXml },
+      { name: "xl/worksheets/sheet1.xml", data: sheetXml }
+    ]);
+
+    const blob = new Blob([zipBytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function downloadPlanCSV(plan) {
     if (state.session?.role !== "admin" && !["Pro", "Premium"].includes(state.subscription)) {
-      promptPlanUpgrade("La exportación a Excel (.csv) está disponible desde el plan Emprendedor o Premium.");
+      promptPlanUpgrade("La exportación a Excel (.xlsx) está disponible desde el plan Emprendedor o Premium.");
       return;
     }
-    const header = ["Día", "Fecha", "Publicación", "Formato", "Red social", "Línea temática", "Objetivo", "Estado", "Título", "Copy", "CTA", "Hashtags", "Alcance", "Interacciones", "Visualizaciones", "Nuevos seguidores"];
+    const header = ["Día", "Fecha", "Publicación", "Formato", "Red social", "Línea temática", "Objetivo", "Estado", "Título / Gancho", "Copy", "CTA", "Hashtags", "Alcance", "Interacciones", "Visualizaciones", "Nuevos seguidores"];
+    const toNumOrBlank = (val) => (val === "" || val === null || val === undefined) ? "" : (Number.isFinite(Number(val)) ? Number(val) : String(val));
     const rows = plan.posts
       .slice()
       .sort((a, b) => a.day - b.day)
       .map((p) => [
         p.weekday || getWeekdayName(plan, p.day),
         `${p.day} ${plan.shortMonth} ${plan.year}`,
-        p.title,
-        p.format,
-        p.network,
-        p.line,
-        p.objective,
-        p.status,
+        p.title || "",
+        p.format || "",
+        p.network || "",
+        p.line || "",
+        p.objective || "",
+        getPostWorkflowStatus(p).label,
         p.content?.titulo || "",
         p.content?.copy || "",
         p.content?.cta || "",
         p.content?.hashtags || "",
-        p.metrics?.reach ?? "",
-        p.metrics?.interactions ?? "",
-        p.metrics?.views ?? "",
-        p.metrics?.newFollowers ?? ""
+        toNumOrBlank(p.metrics?.reach),
+        toNumOrBlank(p.metrics?.interactions),
+        toNumOrBlank(p.metrics?.views),
+        toNumOrBlank(p.metrics?.newFollowers)
       ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${plan.name.toLowerCase().replace(/\s+/g, "_")}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast(`Archivo Excel (.csv) de "${plan.name}" descargado`);
+
+    const fileBase = `${(plan.name || "calendario_planconect").toLowerCase().replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "")}.xlsx`;
+    downloadExcelXlsx({
+      filename: fileBase,
+      sheetName: plan.monthLabel || "Calendario",
+      title: `PlanConect · ${state.business?.name || "Calendario Editorial"}`,
+      subtitle: `${plan.name || "Plan mensual"} · ${rows.length} publicaciones programadas · Plan ${displayPlanName(state.subscription)}`,
+      headers: header,
+      rows,
+      colWidths: [13, 14, 28, 12, 13, 24, 24, 15, 28, 44, 30, 30, 12, 14, 15, 17],
+      centeredCols: [0, 1, 3, 4, 7, 12, 13, 14, 15],
+      statusCol: 7
+    });
+    showToast(`Excel (.xlsx) organizado de "${plan.name}" descargado`);
   }
 
   function exportPlanPDF(plan) {
@@ -6668,7 +6931,7 @@
                 <h3 style="margin:0">Sugerencias y validación de usuarias (${valRows.length})</h3>
                 <p class="hint" style="margin:4px 0 0">Evaluaciones de utilidad y facilidad de uso enviadas desde la plataforma</p>
               </div>
-              ${valRows.length ? `<button type="button" class="cta ghost sm" id="btn-adm-export-val">Exportar encuestas (.csv)</button>` : ""}
+              ${valRows.length ? `<button type="button" class="cta ghost sm" id="btn-adm-export-val">Exportar encuestas (.xlsx)</button>` : ""}
             </div>
             <div class="adm-log-list">
               ${valRows.length ? valRows.map((v) => `
@@ -6971,7 +7234,7 @@
           <h1>${escapeHtml(admHead.title)}</h1>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="cta ghost" type="button" id="btn-adm-export">Exportar resumen (.csv)</button>
+          <button class="cta ghost" type="button" id="btn-adm-export">Exportar resumen (.xlsx)</button>
           <button class="cta ghost" type="button" data-nav="panel">Vista emprendedora</button>
         </div>
       </div>
@@ -8883,7 +9146,7 @@
       openModal(`Exportar · ${plan.name}`, `
         <p class="lead">Descarga tu calendario editorial o compártelo con tu equipo.</p>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
-          <button type="button" class="cta" id="exp-csv">Descargar Excel (.csv)</button>
+          <button type="button" class="cta" id="exp-csv">Descargar Excel (.xlsx)</button>
           <button type="button" class="cta ghost" id="exp-pdf">Exportar / Imprimir PDF</button>
           <button type="button" class="cta ghost" id="exp-copy">Copiar resumen en texto</button>
         </div>
@@ -11004,22 +11267,17 @@ Exportar PDF y Excel</textarea></label>
     document.getElementById("btn-adm-export-val")?.addEventListener("click", () => {
       const valRows = adm.validationFeedback || [];
       if (!valRows.length) return showToast("Aún no hay encuestas registradas");
-      const header = ["ID", "Negocio", "Especialidad", "Utilidad (/5)", "Facilidad (/5)", "Comentario", "Fecha"];
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csvLines = [
-        header.map(esc).join(","),
-        ...valRows.map((v) => [v.id, v.businessName, v.type, v.utility, v.ease, v.comment || "", v.date || ""].map(esc).join(","))
-      ];
-      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "encuestas_validacion_planconect.csv";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast("Encuestas exportadas (.csv) para Excel");
+      downloadExcelXlsx({
+        filename: "encuestas_validacion_planconect.xlsx",
+        sheetName: "Validación",
+        title: "PlanConect · Encuestas de Validación",
+        subtitle: `Total registradas: ${valRows.length}`,
+        headers: ["ID", "Negocio", "Especialidad", "Utilidad (/5)", "Facilidad (/5)", "Comentario", "Fecha"],
+        rows: valRows.map((v) => [v.id, v.businessName, v.type, Number(v.utility || 0), Number(v.ease || 0), v.comment || "", v.date || ""]),
+        colWidths: [12, 26, 22, 14, 14, 42, 16],
+        centeredCols: [0, 3, 4, 6]
+      });
+      showToast("Encuestas exportadas en Excel (.xlsx)");
     });
 
     document.querySelectorAll("[data-adm-ticket-status]").forEach((sel) => {
@@ -11592,19 +11850,19 @@ Exportar PDF y Excel</textarea></label>
     const exportBtn = document.getElementById("btn-adm-export");
     if (exportBtn) {
       exportBtn.addEventListener("click", () => {
-        const header = ["Usuaria", "Correo", "Emprendimiento", "Tipo", "Registro", "Plan", "Estado", "Guiones IA"];
-        const rows = (adm.accounts || []).map((a) => [a.owner, a.email, a.businessName, a.type, a.registeredAt || "—", displayPlanName(a.plan), a.status, a.scriptsCount || 0]);
-        const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "resumen_plataforma_planconect.csv";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast("Resumen de plataforma (.csv) descargado");
+        const rows = (adm.accounts || []).map((a) => [a.owner, a.email, a.businessName, a.type, a.registeredAt || "—", displayPlanName(a.plan), a.status, Number(a.scriptsCount || 0)]);
+        downloadExcelXlsx({
+          filename: "resumen_plataforma_planconect.xlsx",
+          sheetName: "Resumen Admin",
+          title: "PlanConect | ADMIN · Resumen de Plataforma",
+          subtitle: `Cuentas registradas: ${rows.length}`,
+          headers: ["Usuaria", "Correo", "Emprendimiento", "Tipo", "Registro", "Plan", "Estado", "Guiones IA"],
+          rows,
+          colWidths: [22, 28, 26, 20, 14, 15, 16, 12],
+          centeredCols: [4, 5, 6, 7],
+          statusCol: 6
+        });
+        showToast("Resumen de plataforma (.xlsx) descargado");
       });
     }
   }
