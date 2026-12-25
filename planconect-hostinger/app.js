@@ -2480,6 +2480,7 @@
 
   let state = loadLocalState();
   let currentRoute = getInitialRoute();
+  let generatorPinnedInSession = false;
 
   let publicBioSlug = "";
   let publicBioLoadedData = null;
@@ -2694,11 +2695,31 @@
     } catch {}
   }
 
+  function syncPlanTodayMetadata(plan) {
+    if (!plan) return plan;
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth() + 1;
+    const pYear = Number(plan.year || curYear);
+    const pMonth = getMonthNumberFromLabel(plan.monthLabel || plan.shortMonth || "");
+    if (pYear === curYear && pMonth === curMonth) {
+      plan.todayDay = now.getDate();
+    } else if (pYear < curYear || (pYear === curYear && pMonth < curMonth)) {
+      plan.todayDay = Number(plan.daysInMonth || 31);
+    } else {
+      plan.todayDay = 1;
+    }
+    if (Array.isArray(plan.posts)) {
+      plan.posts.forEach((p) => { p.isToday = Number(p.day) === Number(plan.todayDay); });
+    }
+    return plan;
+  }
+
   function getActivePlan() {
     if (state.plans && state.plans.length) {
-      return state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+      return syncPlanTodayMetadata(state.plans.find((p) => p.id === state.activePlanId) || state.plans[0]);
     }
-    return {
+    return syncPlanTodayMetadata({
       id: "",
       name: "",
       monthLabel: "Diciembre 2026",
@@ -2706,11 +2727,31 @@
       year: 2026,
       startOffset: 1,
       daysInMonth: 31,
-      todayDay: 3,
+      todayDay: new Date().getDate(),
       networks: (state.business && state.business.networks) || ["Instagram"],
       status: "Sin configurar",
       posts: []
-    };
+    });
+  }
+
+  function getUpcomingPostForPlan(plan) {
+    const posts = (plan?.posts || []).slice().sort((a, b) => a.day - b.day);
+    if (!posts.length) return null;
+    const today = Number(plan?.todayDay || new Date().getDate());
+    return posts.find((p) => p.day === today)
+      || posts.find((p) => p.day > today && p.status !== "Publicada")
+      || posts.find((p) => p.day > today)
+      || posts.find((p) => p.status !== "Publicada")
+      || posts[posts.length - 1];
+  }
+
+  function openPostInGenerator(post) {
+    if (!post) return;
+    state.ui.selectedDay = post.day;
+    state.ui.activePostId = post.id;
+    generatorPinnedInSession = true;
+    saveState();
+    navigate("generador");
   }
 
   function getWeekdayName(plan, day) {
@@ -3385,8 +3426,10 @@
 
     plan.posts = generated;
     plan.networks = netPool;
-    state.ui.selectedDay = generated[0]?.day || 1;
-    state.ui.activePostId = generated.find((p) => p.isToday)?.id || generated[0]?.id || null;
+    syncPlanTodayMetadata(plan);
+    const upPost = getUpcomingPostForPlan(plan);
+    state.ui.selectedDay = upPost?.day || generated[0]?.day || 1;
+    state.ui.activePostId = upPost?.id || generated[0]?.id || null;
     saveState();
   }
 
@@ -5461,7 +5504,8 @@
   function renderGenerador() {
     const plan = getActivePlan();
     const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
-    let post = posts.find((p) => p.id === state.ui.activePostId) || posts.find((p) => p.isToday) || posts[0];
+    let post = (generatorPinnedInSession && posts.find((p) => p.id === state.ui.activePostId))
+      || getUpcomingPostForPlan(plan);
     if (!post) {
       return `
         <div class="top"><div><p class="eyebrow">Generador de contenido</p><h1>Sin publicaciones</h1></div></div>
@@ -7354,6 +7398,7 @@
         state.ui.accountMenuOpen = false;
         const dest = el.getAttribute("data-nav");
         if (dest === "calendario") state.ui.showHeatmapView = false;
+        if (dest === "generador") generatorPinnedInSession = false;
         if (dest === "admin" && !state.ui.adminTab) state.ui.adminTab = "general";
         navigate(dest);
       });
@@ -8152,13 +8197,11 @@
 
   function bindPanelEvents() {
     const plan = getActivePlan();
-    const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
-    const todayOrNext = posts.find((p) => p.isToday && p.status !== "Publicada") || posts.find((p) => p.status !== "Publicada") || posts[0];
+    const todayOrNext = getUpcomingPostForPlan(plan);
 
     const openTodayInGenerator = () => {
-      if (todayOrNext) state.ui.activePostId = todayOrNext.id;
-      saveState();
-      navigate("generador");
+      if (todayOrNext) openPostInGenerator(todayOrNext);
+      else navigate("generador");
     };
 
     const panelTodayBtn = document.getElementById("btn-panel-today");
@@ -8225,12 +8268,7 @@
       row.addEventListener("click", () => {
         const postId = row.getAttribute("data-open-post");
         const post = plan.posts.find((p) => p.id === postId);
-        if (post) {
-          state.ui.selectedDay = post.day;
-          state.ui.activePostId = post.id;
-          saveState();
-          navigate("generador");
-        }
+        if (post) openPostInGenerator(post);
       });
     });
   }
@@ -8628,10 +8666,9 @@
     document.querySelectorAll("[data-strat-to-copilot]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const plan = getActivePlan();
-        const post = plan.posts.find((p) => p.status !== "Publicada") || plan.posts[0];
-        if (post) state.ui.activePostId = post.id;
-        saveState();
-        navigate("generador");
+        const post = getUpcomingPostForPlan(plan);
+        if (post) openPostInGenerator(post);
+        else navigate("generador");
       });
     });
 
@@ -8888,6 +8925,7 @@
                 target.content.titulo = ideaText;
                 state.ui.activePostId = target.id;
                 state.ui.selectedDay = target.day;
+                generatorPinnedInSession = true;
               }
               saveState();
               closeModal();
@@ -8988,11 +9026,7 @@
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const post = plan.posts.find((p) => p.id === btn.getAttribute("data-open-post-cal"));
-        if (!post) return;
-        state.ui.selectedDay = post.day;
-        state.ui.activePostId = post.id;
-        saveState();
-        navigate("generador");
+        if (post) openPostInGenerator(post);
       });
     });
 
@@ -9184,11 +9218,7 @@
     if (openGenBtn) {
       openGenBtn.addEventListener("click", () => {
         const post = plan.posts.find((p) => p.day === state.ui.selectedDay);
-        if (post) {
-          state.ui.activePostId = post.id;
-          saveState();
-          navigate("generador");
-        }
+        if (post) openPostInGenerator(post);
       });
     }
 
@@ -9493,13 +9523,14 @@
 
   function bindGeneradorEvents() {
     const plan = getActivePlan();
-    const post = plan.posts.find((p) => p.id === state.ui.activePostId) || plan.posts[0];
+    const post = plan.posts.find((p) => p.id === state.ui.activePostId) || getUpcomingPostForPlan(plan);
     if (!post) return;
 
     const sel = document.getElementById("gen-post-select");
     if (sel) {
       sel.addEventListener("change", () => {
         state.ui.activePostId = sel.value;
+        generatorPinnedInSession = true;
         state.ui.editingField = null;
         saveState();
         render();
@@ -10170,12 +10201,7 @@
     document.querySelectorAll("[data-seg-open-gen]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const post = plan.posts.find((p) => p.id === btn.getAttribute("data-seg-open-gen"));
-        if (post) {
-          state.ui.activePostId = post.id;
-          state.ui.selectedDay = post.day;
-          saveState();
-          navigate("generador");
-        }
+        if (post) openPostInGenerator(post);
       });
     });
   }
