@@ -406,7 +406,7 @@
       ],
       hooks: ["¿Tu fade pierde forma a los 4 días? Mira esto", "De corte crecido a degradado limpio en 15 s", "No cometas este error al perfilar tu barba"],
       scripts: [
-        ["Escena 1 (0–3 s): Toma inicial del cabello y barba crecida en la silla", "Escena 2 (3–10 s): Detalle del degradado con máquina, navaja y toalla caliente", "Escena 3 (10–15 s): Giro al espejo mostrando el fade pulido + CTA WhatsApp"],
+        ["Escena 1 (0–3 s): Toma inicial del cabello y barba crecida en la silla", "Escena 2 (3–10 s): Detalle del degradado con máquina, navaja y toalla caliente", "Escena 3 (10–15 s): Giro al espejo mostrando el fade pulido + llamado a la acción"],
         ["Escena 1 (0–3 s): Barbero frente a cámara dando tip directo de cuidado masculino", "Escena 2 (3–9 s): Demostración rápida aplicando pomada o aceite de barba", "Escena 3 (9–15 s): Invitación directa a reservar turno por WhatsApp"]
       ],
       hashtags: ["#Barberia", "#FadeLimpio", "#BarbaPerfecta", "#CorteMasculino"]
@@ -520,7 +520,7 @@
       ],
       hooks: ["El orden correcto de tu rutina de día en 15 s", "¿Piel tirante después de lavarla? Cambia esto", "Mira este brillo natural tras un facial calmante"],
       scripts: [
-        ["Escena 1 (0–3 s): Plano detalle de textura del rostro o suero calmante", "Escena 2 (3–10 s): Aplicación en cabina con vapor suave o mascarilla", "Escena 3 (10–15 s): Piel hidratada bajo luz natural + CTA WhatsApp"],
+        ["Escena 1 (0–3 s): Plano detalle de textura del rostro o suero calmante", "Escena 2 (3–10 s): Aplicación en cabina con vapor suave o mascarilla", "Escena 3 (10–15 s): Piel hidratada bajo luz natural + llamado a la acción"],
         ["Escena 1 (0–3 s): Pregunta directa sobre un error de skincare diario", "Escena 2 (3–9 s): Solución en 3 pasos fáciles de aplicar", "Escena 3 (9–15 s): Invitación a agendar evaluación de piel"]
       ],
       hashtags: ["#Skincare", "#LimpiezaFacial", "#PielGlow", "#CuidadoFacial"]
@@ -5501,6 +5501,14 @@
     `;
   }
 
+  function getCtaChannelLabel(post, biz) {
+    const ch = String(biz?.bookingChannel || "").trim();
+    if (ch && ch.toLowerCase() !== "whatsapp") return ch;
+    const net = String(post?.network || biz?.networks?.[0] || "").trim();
+    if (net && !net.toLowerCase().includes("whatsapp")) return net;
+    return ch || "WhatsApp";
+  }
+
   function renderGenerador() {
     const plan = getActivePlan();
     const posts = plan.posts.slice().sort((a, b) => a.day - b.day);
@@ -5543,6 +5551,7 @@
       `;
     };
 
+    const ctaChannel = getCtaChannelLabel(post, state.business);
     const guionHtml = state.ui.editingField === "guion"
       ? `
         <div class="card out sp">
@@ -5559,8 +5568,8 @@
           <span class="lbl">Guion estructurado (0–20 seg)</span>
           <div style="display:flex;flex-direction:column;gap:8px">
             ${(c.guion || []).map((sc, idx) => {
-              const slot = idx === 0 ? "0–3 seg · Gancho visual" : idx === 1 ? "3–15 seg · Plano detalle" : "15–20 seg · CTA WhatsApp";
-              return `<div class="script-step"><span class="script-time">${slot}</span><span>${escapeHtml(sc)}</span></div>`;
+              const slot = idx === 0 ? "0–3 seg · Gancho visual" : idx === 1 ? "3–15 seg · Plano detalle" : `15–20 seg · CTA ${ctaChannel}`;
+              return `<div class="script-step"><span class="script-time">${escapeHtml(slot)}</span><span>${escapeHtml(sc)}</span></div>`;
             }).join("")}
           </div>
           <div class="acts">
@@ -5664,7 +5673,7 @@
           ${guionHtml}
           ${renderFieldCard("titulo", "Gancho (0–3 s)", c.titulo)}
           ${renderFieldCard("copy", "Copy + publicación", c.copy)}
-          ${renderFieldCard("cta", "CTA (WhatsApp)", c.cta)}
+          ${renderFieldCard("cta", `CTA (${escapeHtml(ctaChannel)})`, c.cta)}
           ${renderFieldCard("hashtags", "Hashtags", c.hashtags)}
           ${recCardHtml}
         </section>
@@ -9470,7 +9479,7 @@
   function generateVariation(post, field) {
     const biz = state.business.name || "Mi Estudio";
     const loc = state.business.location || "tu zona";
-    const ch = state.business.bookingChannel || "WhatsApp";
+    const ch = getCtaChannelLabel(post, state.business);
     const np = getNicheProfile(state.business.type, state.business);
     const cleanLoc = loc.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "Emprendimiento";
     const cleanBiz = biz.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9]/g, "") || "PlanConect";
