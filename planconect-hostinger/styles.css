@@ -4669,25 +4669,119 @@ body.dark .bt-vchart-lbl {
   flex-direction: column;
   gap: 8px;
 }
+.val-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.val-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.val-head-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #EFE9FE;
+  color: #6F4CE0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.val-sep {
+  height: 1px;
+  background: #EFE9F7;
+  width: 100%;
+}
+.val-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.val-box {
+  background: #F8F5FD;
+  border: 1px solid #EFE9F8;
+  border-radius: 16px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.val-box-title {
+  font-size: 14px;
+  color: #2A203A;
+}
 .val-stars {
   display: flex;
-  gap: 6px;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.val-star-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+.val-star-btn svg {
+  fill: #EAE3F7;
+  stroke: #B8A6DA;
+  transition: fill 0.14s ease, stroke 0.14s ease;
+}
+.val-star-btn:hover {
+  transform: scale(1.1);
+}
+.val-star-btn:hover svg,
+.val-stars:has(.val-star-btn:hover) .val-star-btn:has(~ .val-star-btn:hover) svg,
+.val-star-btn.on svg {
+  fill: #7B56E6;
+  stroke: #6F4CE0;
+}
+.val-box-hint {
+  font-size: 12.5px;
+  color: #6B5E7B;
+}
+.val-comment-lbl {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #362A48;
+  display: block;
+}
+.val-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
 }
-.val-star {
-  border: 1.5px solid #DFD3F0;
-  background: #FFFFFF;
-  color: #5C496E;
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
+.val-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-.val-star.on {
-  background: #6F4CE0;
-  border-color: #6F4CE0;
-  color: #FFFFFF;
+.val-foot-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #F4EFFB;
+  color: #6F4CE0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.val-support-link {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #6F4CE0;
 }
 body.dark .bt-rem-bar {
   background: linear-gradient(90deg, #2B213A 0%, #372235 100%);
@@ -4698,18 +4792,40 @@ body.dark .plan-usage-item {
   background: #272030;
   border-color: #423554;
 }
-body.dark .val-star {
-  background: #272030;
-  border-color: #46385A;
-  color: #EAE2F0;
+body.dark .val-head-ico,
+body.dark .val-foot-ico {
+  background: #35294C;
+  color: #C7B2FF;
 }
-body.dark .val-star.on {
-  background: #7D5AE6;
-  border-color: #7D5AE6;
-  color: #FFFFFF;
+body.dark .val-sep {
+  background: #3A2F4D;
+}
+body.dark .val-box {
+  background: #271F33;
+  border-color: #3D3150;
+}
+body.dark .val-box-title,
+body.dark .val-comment-lbl {
+  color: #F2ECF9;
+}
+body.dark .val-box-hint {
+  color: #BEB0CE;
+}
+body.dark .val-star-btn svg {
+  fill: #352A47;
+  stroke: #6E5B8F;
+}
+body.dark .val-star-btn:hover svg,
+body.dark .val-stars:has(.val-star-btn:hover) .val-star-btn:has(~ .val-star-btn:hover) svg,
+body.dark .val-star-btn.on svg {
+  fill: #8C6AF0;
+  stroke: #A78BFA;
+}
+body.dark .val-support-link {
+  color: #C7B2FF;
 }
 @media (max-width: 900px) {
-  .bt-vchart-wrap, .bio-tool-grid, .plan-usage-grid {
+  .bt-vchart-wrap, .bio-tool-grid, .plan-usage-grid, .val-boxes {
     grid-template-columns: 1fr;
   }
   .bio-svc-edit-row {

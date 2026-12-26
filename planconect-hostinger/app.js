@@ -6083,36 +6083,59 @@
         </div>
       </section>
 
-      <section class="card" style="display:flex;flex-direction:column;gap:14px">
-        <div>
-          <p class="eyebrow" style="margin-bottom:4px">Tu experiencia · Soporte</p>
-          <h3 style="margin:0">¿Qué te parece PlanConect hasta ahora?</h3>
-          <p class="hint" style="margin:4px 0 0">Tu opinión nos ayuda a mejorar y también puedes enviar una consulta directa a soporte.</p>
-        </div>
-        <div class="cols">
-          <div>
-            <b style="font-size:13px">¿Qué tan útil te resulta? (1 a 5)</b>
-            <div class="val-stars" style="margin-top:6px" data-val-group="utility">
-              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star ${(state.ui.valUtility || 5) === n ? "on" : ""}" data-val-utility="${n}">${n} ★</button>`).join("")}
+      ${(() => {
+        const uVal = Number(state.ui.valUtility || 0);
+        const eVal = Number(state.ui.valEase || 0);
+        const rateLabels = ["", "1 de 5 · Necesita mejorar", "2 de 5 · Regular", "3 de 5 · Buena", "4 de 5 · Muy buena", "5 de 5 · ¡Excelente!"];
+        const heartHandSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></svg>`;
+        const headsetSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`;
+        const starSvg = `<svg width="26" height="26" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+        return `
+          <section class="card val-card">
+            <div class="val-head">
+              <div class="val-head-ico" aria-hidden="true">${heartHandSvg}</div>
+              <div>
+                <h3 style="margin:0;font-size:17px">Tu experiencia nos importa</h3>
+                <p class="hint" style="margin:2px 0 0">Ayúdanos a seguir creciendo contigo.</p>
+              </div>
             </div>
-          </div>
-          <div>
-            <b style="font-size:13px">¿Qué tan fácil de usar es? (1 a 5)</b>
-            <div class="val-stars" style="margin-top:6px" data-val-group="ease">
-              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star ${(state.ui.valEase || 5) === n ? "on" : ""}" data-val-ease="${n}">${n} ★</button>`).join("")}
+            <div class="val-sep"></div>
+            <div class="val-boxes">
+              <div class="val-box">
+                <b class="val-box-title">Utilidad de la plataforma</b>
+                <div class="val-stars" data-val-group="utility">
+                  ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star-btn ${n <= uVal ? "on" : ""}" data-val-utility="${n}" aria-label="${n} estrellas de utilidad">${starSvg}</button>`).join("")}
+                </div>
+                <span class="val-box-hint">${uVal ? rateLabels[uVal] : "Selecciona tu valoración"}</span>
+              </div>
+              <div class="val-box">
+                <b class="val-box-title">Facilidad de uso</b>
+                <div class="val-stars" data-val-group="ease">
+                  ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="val-star-btn ${n <= eVal ? "on" : ""}" data-val-ease="${n}" aria-label="${n} estrellas de facilidad">${starSvg}</button>`).join("")}
+                </div>
+                <span class="val-box-hint">${eVal ? rateLabels[eVal] : "Selecciona tu valoración"}</span>
+              </div>
             </div>
-          </div>
-        </div>
-        <label>Comentario o consulta para soporte
-          <textarea id="val-comment" placeholder="Cuéntanos qué mejorarías o escríbenos cualquier duda técnica..." style="min-height:74px"></textarea>
-        </label>
-        <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500">
-            <input type="checkbox" id="val-is-ticket" style="width:auto;height:auto"> Enviar también como ticket a Soporte
-          </label>
-          <button type="button" class="cta sm" id="btn-val-submit">Enviar opinión</button>
-        </div>
-      </section>
+            <label class="val-comment-lbl">¿Qué podemos mejorar? (Opcional)
+              <textarea id="val-comment" placeholder="Nos encantaría conocer tus sugerencias..." style="min-height:80px;margin-top:8px"></textarea>
+            </label>
+            <div style="display:flex;justify-content:flex-end">
+              <button type="button" class="cta sm" id="btn-val-submit">Enviar mi opinión</button>
+            </div>
+            <div class="val-sep"></div>
+            <div class="val-foot">
+              <div class="val-foot-left">
+                <span class="val-foot-ico" aria-hidden="true">${headsetSvg}</span>
+                <div>
+                  <b style="display:block;font-size:14px">¿Necesitas ayuda?</b>
+                  <span class="hint" style="font-size:13px">Estamos aquí para acompañarte.</span>
+                </div>
+              </div>
+              <button type="button" class="small-link val-support-link" id="btn-val-contact-support">Contactar a soporte →</button>
+            </div>
+          </section>
+        `;
+      })()}
     `;
   }
 
@@ -10157,10 +10180,13 @@
       });
     });
     document.getElementById("btn-val-submit")?.addEventListener("click", async () => {
-      const utility = Number(state.ui.valUtility || 5);
-      const ease = Number(state.ui.valEase || 5);
+      const utility = Number(state.ui.valUtility || 0);
+      const ease = Number(state.ui.valEase || 0);
+      if (!utility || !ease) {
+        showToast("Selecciona las estrellas de utilidad y facilidad");
+        return;
+      }
       const comment = (document.getElementById("val-comment")?.value || "").trim();
-      const sendTicket = !!document.getElementById("val-is-ticket")?.checked;
       const todayStr = formatDateEs();
       state.adminData.validationFeedback = state.adminData.validationFeedback || [];
       state.adminData.validationFeedback.unshift({
@@ -10172,20 +10198,6 @@
         comment,
         date: todayStr
       });
-      if (sendTicket) {
-        state.adminData.supportTickets = state.adminData.supportTickets || [];
-        state.adminData.supportTickets.unshift({
-          id: "TCK-" + Math.floor(210 + Math.random() * 789),
-          businessName: state.business.name || "Emprendimiento nuevo",
-          owner: state.session.userName || "Usuario",
-          category: "Validación / Consulta",
-          subject: comment.slice(0, 48) || "Consulta desde plataforma",
-          message: comment || `Valoración: ${utility}/5 utilidad, ${ease}/5 facilidad`,
-          date: todayStr,
-          status: "Abierto",
-          reply: ""
-        });
-      }
       if (isPhpBackendHost() && state.session?.email) {
         fetch("api/state.php", {
           method: "POST",
@@ -10199,14 +10211,82 @@
             utility,
             ease,
             comment,
-            sendTicket
+            sendTicket: false
           })
         }).catch(() => {});
       }
+      state.ui.valUtility = 0;
+      state.ui.valEase = 0;
       saveState();
-      showToast(sendTicket ? "Opinión guardada y ticket enviado a Soporte" : "¡Gracias! Tu valoración quedó registrada");
-      const box = document.getElementById("val-comment");
-      if (box) box.value = "";
+      showToast("¡Gracias! Tu opinión nos ayuda a seguir mejorando");
+      render();
+    });
+
+    document.getElementById("btn-val-contact-support")?.addEventListener("click", () => {
+      openModal("Contactar a soporte", `
+        <p class="lead">Cuéntanos tu consulta o inconveniente y nuestro equipo lo revisará.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+          <label class="f">Categoría
+            <select id="sup-modal-cat">
+              <option value="Consulta">Consulta</option>
+              <option value="Error">Error técnico</option>
+              <option value="Facturación">Pagos / PayPhone</option>
+              <option value="Sugerencia">Sugerencia</option>
+            </select>
+          </label>
+          <label class="f">Asunto
+            <input type="text" id="sup-modal-subj" placeholder="Ej. Duda con programación o calendario">
+          </label>
+          <label class="f">Mensaje
+            <textarea id="sup-modal-msg" placeholder="Describe brevemente en qué te podemos ayudar..." style="min-height:92px"></textarea>
+          </label>
+        </div>
+        <div class="foot" style="margin-top:14px">
+          <button type="button" class="cta ghost sm" id="sup-modal-cancel">Cancelar</button>
+          <button type="button" class="cta sm" id="sup-modal-send">Enviar a soporte</button>
+        </div>
+      `, () => {
+        document.getElementById("sup-modal-cancel").onclick = closeModal;
+        document.getElementById("sup-modal-send").onclick = () => {
+          const cat = document.getElementById("sup-modal-cat").value || "Consulta";
+          const subj = document.getElementById("sup-modal-subj").value.trim();
+          const msg = document.getElementById("sup-modal-msg").value.trim();
+          if (!msg) return showToast("Escribe tu consulta para enviarla a soporte");
+          const todayStr = formatDateEs();
+          state.adminData.supportTickets = state.adminData.supportTickets || [];
+          state.adminData.supportTickets.unshift({
+            id: "TCK-" + Math.floor(210 + Math.random() * 789),
+            businessName: state.business.name || "Emprendimiento nuevo",
+            owner: state.session.userName || "Usuario",
+            category: cat,
+            subject: subj || msg.slice(0, 48),
+            message: msg,
+            date: todayStr,
+            status: "Abierto",
+            reply: ""
+          });
+          if (isPhpBackendHost() && state.session?.email) {
+            fetch("api/state.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "submit_feedback",
+                email: state.session.email,
+                businessName: state.business.name || "Emprendimiento nuevo",
+                type: getActiveBusinessTypeLabel(state.business) || "Sin definir",
+                owner: state.session.userName || "Usuario",
+                utility: Number(state.ui.valUtility || 5),
+                ease: Number(state.ui.valEase || 5),
+                comment: `[${cat}] ${subj ? subj + ": " : ""}${msg}`,
+                sendTicket: true
+              })
+            }).catch(() => {});
+          }
+          saveState();
+          closeModal();
+          showToast("Ticket enviado a Soporte técnico");
+        };
+      });
     });
 
     document.querySelectorAll("[data-seg-open-gen]").forEach((btn) => {
