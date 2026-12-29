@@ -191,7 +191,20 @@ $cfg  = pc_load_config();
 $pdo  = pc_get_pdo();
 $smtp = pc_load_smtp_creds($pdo, $cfg);
 
-if ($action === 'test') {
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$reqHost = pc_clean_header_str((string)($_SERVER['HTTP_HOST'] ?? 'planconect.com'));
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/send-verification.php')), '/');
+$rootDir = preg_replace('#/api$#', '', $scriptDir);
+$baseUrl = $scheme . '://' . $reqHost . ($rootDir ?: '');
+
+$isVerifyLink = ($action === 'verify_link' || $action === 'verify');
+$isTest = ($action === 'test');
+$verifyToken = '';
+$pollNonce = '';
+$verifyUrl = '';
+$dbSaved = false;
+
+if ($isTest) {
   $adminEmail = trim((string)($data['adminEmail'] ?? ''));
   if (!pc_is_admin_email($adminEmail, $cfg)) {
     pc_json(['sent' => false, 'error' => 'Solo una cuenta administradora puede enviar correos de prueba.'], 403);
@@ -201,26 +214,66 @@ if ($action === 'test') {
   }
   $code = '482915';
   if ($name === '' || $name === 'Emprendedora') $name = 'Administradora PlanConect';
+} elseif ($isVerifyLink) {
+  if (!$email) {
+    pc_json(['sent' => false, 'error' => 'Correo electrónico inválido'], 400);
+  }
+  $verifyToken = bin2hex(random_bytes(20));
+  $pollNonce = bin2hex(random_bytes(16));
+  $verifyUrl = $baseUrl . '/api/verify-code.php?token=' . urlencode($verifyToken);
+
+  if ($pdo) {
+    try {
+      $cleanEm = strtolower($email);
+      $expTs = time() + 1800;
+      $insSet = $pdo->prepare('
+        INSERT INTO app_settings (setting_key, setting_value_json)
+        VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)
+      ');
+      $insSet->execute([
+        ':k' => 'email_verify_tok_' . $verifyToken,
+        ':v' => json_encode([
+          'email'     => $cleanEm,
+          'name'      => $name,
+          'pollNonce' => $pollNonce,
+          'createdAt' => time(),
+          'expiresAt' => $expTs
+        ], JSON_UNESCAPED_UNICODE)
+      ]);
+      $insSet->execute([
+        ':k' => 'email_poll_' . $pollNonce,
+        ':v' => json_encode([
+          'email'     => $cleanEm,
+          'name'      => $name,
+          'verified'  => false,
+          'createdAt' => time(),
+          'expiresAt' => $expTs
+        ], JSON_UNESCAPED_UNICODE)
+      ]);
+      $dbSaved = true;
+    } catch (Throwable $e) {
+      $dbSaved = false;
+    }
+  }
 } else {
   if (!$email || strlen($code) < 4) {
     pc_json(['sent' => false, 'error' => 'Correo o código inválido'], 400);
   }
-}
-
-$dbSaved = false;
-if ($action !== 'test' && $pdo) {
-  try {
-    $stmt = $pdo->prepare('
-      INSERT INTO email_verifications (email, code, expires_at)
-      VALUES (:email, :code, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
-    ');
-    $stmt->execute([
-      ':email' => strtolower($email),
-      ':code'  => $code
-    ]);
-    $dbSaved = true;
-  } catch (Throwable $e) {
-    $dbSaved = false;
+  if ($pdo) {
+    try {
+      $stmt = $pdo->prepare('
+        INSERT INTO email_verifications (email, code, expires_at)
+        VALUES (:email, :code, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
+      ');
+      $stmt->execute([
+        ':email' => strtolower($email),
+        ':code'  => $code
+      ]);
+      $dbSaved = true;
+    } catch (Throwable $e) {
+      $dbSaved = false;
+    }
   }
 }
 
@@ -237,24 +290,51 @@ $fromEmail = $smtpReady
 $fromName = pc_clean_header_str($smtp['fromName'] ?? 'PlanConect') ?: 'PlanConect';
 $replyTo  = $requestedFrom ?: $fromEmail;
 
-$isTest  = ($action === 'test');
-$subject = "Tu código de verificación de PlanConect: $code";
+if ($isVerifyLink) {
+  $subject = 'Verifica tu correo electrónico en PlanConect';
+  $textBody = "PlanConect · Verificación de correo\r\n\r\n"
+    . "Hola $name,\r\n\r\n"
+    . "Haz clic en el siguiente enlace para verificar tu correo e iniciar sesión automáticamente en PlanConect:\r\n\r\n"
+    . "$verifyUrl\r\n\r\n"
+    . "Este enlace es válido durante 30 minutos.\r\n"
+    . "Si no creaste una cuenta en PlanConect, puedes ignorar este mensaje.\r\n";
 
-$textBody = "PlanConect · Correo de verificación\r\n\r\n"
-  . "Hola $name,\r\n\r\n"
-  . "Usa el siguiente código de verificación para confirmar tu correo electrónico y continuar en PlanConect:\r\n\r\n"
-  . "Código de verificación: $code\r\n\r\n"
-  . "Este código es válido durante 15 minutos.\r\n"
-  . "Si no solicitaste esta verificación, puedes ignorar este correo de forma segura.\r\n";
+  $safeUrl = htmlspecialchars($verifyUrl, ENT_QUOTES, 'UTF-8');
+  $htmlBody = "<!DOCTYPE html>
+<html lang='es'>
+<body style='font-family:Arial,sans-serif;background:#F6F2FA;padding:24px;color:#2B1A42;margin:0;'>
+  <div style='max-width:480px;margin:0 auto;background:#ffffff;border-radius:18px;padding:30px;border:1px solid #E5DDF3;'>
+    <div style='font-size:12px;font-weight:bold;letter-spacing:0.6px;text-transform:uppercase;color:#6F4CE0;margin-bottom:4px;'>Verificación de cuenta</div>
+    <h2 style='margin:0 0 14px;color:#2B1A42;'>PlanConect</h2>
+    <p style='margin:0 0 12px;line-height:1.55;color:#3E334E;'>Hola <b>$name</b>,</p>
+    <p style='margin:0 0 22px;line-height:1.55;color:#3E334E;'>Presiona el siguiente botón para confirmar tu correo electrónico e iniciar sesión automáticamente en <b>PlanConect</b>:</p>
+    <div style='text-align:center;margin:24px 0;'>
+      <a href='$safeUrl' target='_blank' rel='noopener noreferrer' style='display:inline-block;background:#6F4CE0;color:#ffffff;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:999px;text-decoration:none;'>Verificar correo</a>
+    </div>
+    <p style='font-size:13px;color:#6B5E78;margin:0 0 10px;line-height:1.5;'>Este enlace es válido durante <b>30 minutos</b>. Si no solicitaste esta cuenta, puedes ignorar este correo de forma segura.</p>
+    <p style='font-size:12px;color:#8A7E90;margin:0;word-break:break-all;'>Si el botón no abre, copia este enlace:<br><a href='$safeUrl' style='color:#6F4CE0;'>$safeUrl</a></p>
+    <hr style='border:none;border-top:1px solid #EFE7F6;margin:18px 0 12px;'>
+    <div style='font-size:12px;color:#8A7E90;'>Equipo PlanConect · planconect.com</div>
+  </div>
+</body>
+</html>";
+} else {
+  $subject = "Tu código de verificación de PlanConect: $code";
+  $textBody = "PlanConect · Correo de verificación\r\n\r\n"
+    . "Hola $name,\r\n\r\n"
+    . "Usa el siguiente código de verificación para continuar en PlanConect:\r\n\r\n"
+    . "Código de verificación: $code\r\n\r\n"
+    . "Este código es válido durante 15 minutos.\r\n"
+    . "Si no solicitaste esta verificación, puedes ignorar este correo de forma segura.\r\n";
 
-$htmlBody = "<!DOCTYPE html>
+  $htmlBody = "<!DOCTYPE html>
 <html lang='es'>
 <body style='font-family:Arial,sans-serif;background:#F5EDE7;padding:24px;color:#39323B;margin:0;'>
   <div style='max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #E6DDE8;'>
     <div style='font-size:12px;font-weight:bold;letter-spacing:0.6px;text-transform:uppercase;color:#9B7EA8;margin-bottom:4px;'>Correo de verificación</div>
     <h2 style='margin:0 0 14px;color:#7D6689;'>PlanConect</h2>
     <p style='margin:0 0 12px;line-height:1.5;'>Hola <b>$name</b>,</p>
-    <p style='margin:0 0 16px;line-height:1.5;'>Usa el siguiente código de verificación para confirmar tu correo electrónico y continuar en <b>PlanConect</b>:</p>
+    <p style='margin:0 0 16px;line-height:1.5;'>Usa el siguiente código de verificación para continuar en <b>PlanConect</b>:</p>
     <div style='font-size:30px;font-weight:bold;letter-spacing:8px;color:#7D6689;background:#EFE7F3;padding:16px 20px;border-radius:12px;text-align:center;margin:18px 0;'>$code</div>
     <p style='font-size:13px;color:#5C5260;margin:0;line-height:1.5;'>Este código es válido durante <b>15 minutos</b>. Si no solicitaste esta verificación, puedes ignorar este correo de forma segura.</p>
     <hr style='border:none;border-top:1px solid #EFE7F3;margin:18px 0 12px;'>
@@ -262,16 +342,18 @@ $htmlBody = "<!DOCTYPE html>
   </div>
 </body>
 </html>";
+}
 
 $smtpError = '';
 if ($smtpReady) {
   [$sent, $smtpError] = pc_send_smtp_mail($smtp, $email, $fromEmail, $fromName, $replyTo, $subject, $textBody, $htmlBody);
   if ($sent) {
     pc_json([
-      'sent'     => true,
-      'dbSaved'  => $dbSaved,
-      'provider' => 'smtp',
-      'from'     => $fromEmail
+      'sent'      => true,
+      'dbSaved'   => $dbSaved,
+      'provider'  => 'smtp',
+      'from'      => $fromEmail,
+      'pollNonce' => $pollNonce ?: null
     ]);
   }
   if ($isTest) {
@@ -323,5 +405,6 @@ pc_json([
   'dbSaved'   => $dbSaved,
   'provider'  => 'hostinger-php-mail',
   'from'      => $fromEmail,
+  'pollNonce' => $pollNonce ?: null,
   'smtpError' => $smtpError ?: null
 ]);

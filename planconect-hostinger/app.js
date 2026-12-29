@@ -2132,9 +2132,31 @@
     reader.readAsDataURL(file);
   }
 
-  async function sendVerificationEmail(email, name, code) {
+  async function sendVerificationEmail(email, name, code = "", mode = "verify_link") {
     const cfg = (state.adminData && state.adminData.integrations) || {};
-    // 1. Try EmailJS if configured by administradora
+    if (mode === "verify_link" && !isLocalApiHost() && window.location.protocol.startsWith("http")) {
+      try {
+        const res = await fetch("api/send-verification.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify_link", email, name, fromEmail: cfg.fromEmail || "" })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.sent) {
+            return {
+              sent: true,
+              via: data.provider === "smtp" ? "SMTP Autenticado" : "Hostinger Correo",
+              pollNonce: data.pollNonce || ""
+            };
+          }
+          if (data && data.pollNonce) {
+            return { sent: false, via: "No enviado (revisa configuración SMTP)", pollNonce: data.pollNonce };
+          }
+        }
+      } catch {}
+    }
+    // Recovery (6-digit code) or EmailJS fallback
     if (cfg.emailjsServiceId && cfg.emailjsTemplateId && cfg.emailjsPublicKey) {
       try {
         const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
@@ -2147,26 +2169,29 @@
             template_params: { to_email: email, to_name: name, verification_code: code, app_name: "PlanConect" }
           })
         });
-        if (res.ok) return { sent: true, via: "EmailJS" };
+        if (res.ok) return { sent: true, via: "EmailJS", pollNonce: "" };
       } catch {}
     }
-    // 2. Try Hostinger PHP mail endpoint when hosted on domain
     if (!isLocalApiHost() && window.location.protocol.startsWith("http")) {
       try {
         const res = await fetch("api/send-verification.php", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, name, code, fromEmail: cfg.fromEmail || "" })
+          body: JSON.stringify({ action: mode === "recovery" ? "recovery" : "verify_link", email, name, code, fromEmail: cfg.fromEmail || "" })
         });
         if (res.ok) {
           const data = await res.json();
           if (data && data.sent) {
-            return { sent: true, via: data.provider === "smtp" ? "SMTP Autenticado" : "Hostinger Correo" };
+            return {
+              sent: true,
+              via: data.provider === "smtp" ? "SMTP Autenticado" : "Hostinger Correo",
+              pollNonce: data.pollNonce || ""
+            };
           }
         }
       } catch {}
     }
-    return { sent: false, via: "Vista previa local" };
+    return { sent: false, via: "Vista previa local", pollNonce: "" };
   }
 
   function defaultState() {
@@ -3975,49 +4000,50 @@
     const pv = state.session.pendingVerification || {
       email: state.session.email || "tu.cuenta@gmail.com",
       name: state.session.userName || "Emprendedora",
-      code: "482910",
       sent: false,
-      via: "Vista previa local"
+      via: "Enviando..."
     };
     return renderAuthShell({
       title: "Verifica tu correo electrónico",
-      desc: "Confirmamos tu correo para proteger tu cuenta y habilitar el acceso completo a tu estudio digital.",
+      desc: "Confirmamos tu correo en un solo clic para proteger tu cuenta e iniciar tu sesión automáticamente.",
       bullets: [
-        "Código único de 6 dígitos",
-        "Cuenta vinculada a tu correo",
-        "Acceso inmediato tras verificar"
+        "Sin códigos numéricos que copiar",
+        "Solo presiona «Verificar correo» en el mensaje",
+        "Inicio de sesión automático al aceptar"
       ],
       previewHtml: `
         <div class="mini">
           <b>Correo a verificar</b>
-          <div class="r"><span>${escapeHtml(pv.email)}</span><span class="chip reel">Pendiente</span></div>
+          <div class="r"><span>${escapeHtml(pv.email)}</span><span class="chip reel">Esperando clic</span></div>
         </div>
       `,
       formHtml: `
-        <form class="form" id="verify-email-form">
+        <div class="form" id="verify-email-form">
           <div class="auth-card-head">
             <button type="button" class="auth-back-pill" data-nav="registro">← Cambiar correo</button>
-            <h1>Autoriza tu ingreso a PlanConect</h1>
-            <p class="lead">Enviamos un código de verificación a <b>${escapeHtml(pv.email)}</b> para confirmar tu cuenta.</p>
+            <h1>Revisa tu correo electrónico</h1>
+            <p class="lead">Enviamos un enlace de confirmación a <b>${escapeHtml(pv.email)}</b>. Abre el mensaje y pulsa <b>Verificar correo</b> para entrar automáticamente.</p>
           </div>
-          <div class="notice-box">
+          <div class="notice-box" style="display:flex;flex-direction:column;gap:8px">
             ${pv.sent
-              ? `<b>Correo enviado vía ${escapeHtml(pv.via)}.</b> Revisa tu bandeja de entrada o spam en Gmail.`
-              : `<b>Estado de envío (${escapeHtml(pv.via)}):</b> En entorno local sin servidor SMTP activo, usa este código de prueba para continuar: <b style="font-size:17px;letter-spacing:2px;color:#6F4CE0">${escapeHtml(pv.code)}</b>`
+              ? `<div><b>Correo enviado vía ${escapeHtml(pv.via)}.</b> Revisa tu bandeja de entrada (o carpeta de spam) y haz clic en <b>Verificar correo</b>.</div>
+                 <div class="hint" style="margin:0">⏳ Esta pantalla también iniciará sesión automáticamente en cuanto aceptes el enlace.</div>`
+              : pv.via === "Enviando..."
+                ? `<div>Enviando enlace de verificación a <b>${escapeHtml(pv.email)}</b>...</div>`
+                : `<div><b>Estado (${escapeHtml(pv.via)}):</b> ${isPhpBackendHost()
+                    ? "No pudimos confirmar el envío automático. Prueba reenviar el enlace o revisa tu carpeta de spam."
+                    : "En entorno local sin servidor SMTP activo, puedes simular la confirmación directa:"}</div>`
             }
-            <div style="margin-top:8px">
-              <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail ↗</a>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:4px">
+              <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer" class="cta sm">Abrir Gmail ↗</a>
+              ${!isPhpBackendHost() ? `<button type="button" class="cta ghost sm" id="btn-sim-verify-link">✓ Simular Verificar correo</button>` : ""}
             </div>
           </div>
-          <label class="f">Código de verificación (6 dígitos)
-            <input type="text" id="ver-code" placeholder="Ej. ${escapeHtml(pv.code)}" value="${pv.sent ? "" : escapeHtml(pv.code)}" required>
-          </label>
-          <button class="cta auth-submit" type="submit">Verificar cuenta y continuar</button>
-          <div class="row">
-            <button type="button" class="small-link" id="btn-resend-ver">Reenviar correo</button>
-            <a href="#registro" data-nav="registro">Cambiar correo</a>
+          <div class="row" style="margin-top:6px">
+            <button type="button" class="cta ghost sm" id="btn-resend-ver">Reenviar correo</button>
+            <a href="#login" data-nav="login">Volver a Iniciar sesión</a>
           </div>
-        </form>
+        </div>
       `
     });
   }
@@ -7731,23 +7757,72 @@
     });
   }
 
+  let verifyPollTimer = null;
+
+  async function completeVerifiedSession(userObj, passFallback = "") {
+    if (!userObj || !userObj.email) return;
+    if (verifyPollTimer) { clearInterval(verifyPollTimer); verifyPollTimer = null; }
+    const email = String(userObj.email).trim().toLowerCase();
+    const rawName = String(userObj.name || email.split("@")[0]).trim();
+    const firstName = rawName.split(/\s+/)[0] || "Emprendedora";
+    const role = userObj.role || (isAdminEmail(email) ? "admin" : "user");
+    const prevEmail = state.session.email;
+
+    if (role !== "admin" && (!prevEmail || prevEmail !== email)) {
+      resetNewUserWorkspace(firstName, email);
+    }
+
+    state.session.userName = firstName;
+    state.session.email = email;
+    if (passFallback) state.session.password = passFallback;
+    state.session.emailVerified = true;
+    state.session.role = role;
+    state.session.pendingVerification = null;
+    state.session.loggedIn = true;
+    state.session.onboardingDone = true;
+    if (userObj.subscription) state.subscription = userObj.subscription;
+    saveState();
+
+    const loaded = await hydrateAccountFromBackend(email);
+    if (!loaded && role !== "admin" && !state.business?.profileCompleted) {
+      resetNewUserWorkspace(firstName, email);
+    }
+    state.session.userName = firstName;
+    state.session.email = email;
+    if (passFallback) state.session.password = passFallback;
+    state.session.emailVerified = true;
+    state.session.pendingVerification = null;
+    state.session.loggedIn = true;
+    state.session.onboardingDone = true;
+    if (userObj.subscription) state.subscription = userObj.subscription;
+    saveState();
+
+    if (role === "admin") {
+      showToast("Correo verificado · Bienvenida administradora");
+      navigate("admin");
+    } else {
+      showToast(`¡Correo verificado! Bienvenida, ${firstName}`);
+      navigate("panel");
+    }
+  }
+
   function startGoogleVerification(name, mail, pass) {
     const cleanName = (name || "").trim() || mail.split("@")[0];
-    const code = String(Math.floor(100000 + Math.random() * 900000));
     state.session.pendingVerification = {
       email: mail,
       name: cleanName,
-      pass: pass || state.session.password || "12345678",
-      code,
+      pass: pass || state.session.password || "",
+      pollNonce: "",
       sent: false,
       via: "Enviando..."
     };
     saveState();
-    showToast(`Enviando código de verificación a ${mail}...`);
-    sendVerificationEmail(mail, cleanName, code).then((res) => {
+    showToast(`Enviando enlace de verificación a ${mail}...`);
+    sendVerificationEmail(mail, cleanName, "", "verify_link").then((res) => {
       if (state.session.pendingVerification) {
         state.session.pendingVerification.sent = res.sent;
         state.session.pendingVerification.via = res.via;
+        state.session.pendingVerification.pollNonce = res.pollNonce || "";
         saveState();
         if (currentRoute === "verificar-correo") render();
       }
@@ -7762,70 +7837,58 @@
 
   function bindVerificarCorreoEvents() {
     const pv = state.session.pendingVerification;
-    document.getElementById("verify-email-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const entered = document.getElementById("ver-code").value.trim();
-      if (!pv) {
-        showToast("No hay verificación pendiente");
-        return;
-      }
-      let dbCheckedOk = false;
-      if (isPhpBackendHost()) {
-        try {
-          const res = await fetch("api/verify-code.php", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: pv.email, code: entered })
-          });
-          if (res.ok) {
-            const v = await res.json();
-            if (v && v.dbConnected) {
-              if (!v.verified) {
-                showToast(v.error || "El código de verificación no coincide");
-                return;
-              }
-              dbCheckedOk = true;
-            }
-          }
-        } catch {}
-      }
-      if (!dbCheckedOk && entered !== pv.code) {
-        showToast("El código de verificación no coincide");
-        return;
-      }
-      state.session.userName = pv.name.split(/\s+/)[0];
-      state.session.email = pv.email;
-      state.session.password = pv.pass || state.session.password;
-      state.session.emailVerified = true;
-      state.session.role = isAdminEmail(pv.email) ? "admin" : "user";
-      state.session.pendingVerification = null;
-      if (state.session.role === "admin") {
-        state.session.loggedIn = true;
-        saveState();
-        hydrateAccountFromBackend(state.session.email);
-        showToast(`Correo verificado · Bienvenida administradora`);
-        navigate("admin");
-      } else {
-        resetNewUserWorkspace(pv.name.split(/\s+/)[0], pv.email);
-        state.session.password = pv.pass || state.session.password;
-        state.session.onboardingDone = true;
-        saveState();
-        showToast(`¡Cuenta verificada! Cuéntanos sobre tu negocio en Mi perfil`);
-        navigate("panel");
-      }
+    if (verifyPollTimer) { clearInterval(verifyPollTimer); verifyPollTimer = null; }
+
+    const checkVerifiedNow = async () => {
+      if (currentRoute !== "verificar-correo" || !pv || !pv.email || !pv.pollNonce || !isPhpBackendHost()) return;
+      try {
+        const res = await fetch("api/auth.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "poll_verified_login", email: pv.email, pollNonce: pv.pollNonce })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.verified && data.user) {
+          await completeVerifiedSession(data.user, pv.pass || "");
+        }
+      } catch {}
+    };
+
+    if (isPhpBackendHost() && pv?.email && pv?.pollNonce) {
+      verifyPollTimer = setInterval(() => {
+        if (currentRoute !== "verificar-correo") {
+          clearInterval(verifyPollTimer);
+          verifyPollTimer = null;
+          return;
+        }
+        checkVerifiedNow();
+      }, 3500);
+    }
+
+    document.getElementById("btn-sim-verify-link")?.addEventListener("click", async () => {
+      if (!pv) return;
+      await completeVerifiedSession({
+        name: pv.name,
+        email: pv.email,
+        role: isAdminEmail(pv.email) ? "admin" : "user",
+        subscription: isAdminEmail(pv.email) ? "Premium" : "Gratis"
+      }, pv.pass || "");
     });
 
-    document.getElementById("btn-resend-ver").addEventListener("click", () => {
+    document.getElementById("btn-resend-ver")?.addEventListener("click", () => {
       if (!pv) return;
-      pv.code = String(Math.floor(100000 + Math.random() * 900000));
+      pv.sent = false;
+      pv.via = "Enviando...";
       saveState();
-      sendVerificationEmail(pv.email, pv.name, pv.code).then((res) => {
+      render();
+      sendVerificationEmail(pv.email, pv.name, "", "verify_link").then((res) => {
         pv.sent = res.sent;
         pv.via = res.via;
+        if (res.pollNonce) pv.pollNonce = res.pollNonce;
         saveState();
-        render();
+        if (currentRoute === "verificar-correo") render();
       });
-      showToast(`Nuevo código enviado a ${pv.email}`);
+      showToast(`Nuevo enlace enviado a ${pv.email}`);
     });
   }
 
@@ -7842,7 +7905,7 @@
         state.session.recoverySent = false;
         state.session.recoveryVia = "Vista previa local";
         if (isPhpBackendHost()) {
-          const sentRes = await sendVerificationEmail(mail, mail.split("@")[0], code);
+          const sentRes = await sendVerificationEmail(mail, mail.split("@")[0], code, "recovery");
           state.session.recoverySent = !!sentRes.sent;
           state.session.recoveryVia = sentRes.via || "Hostinger";
         }
@@ -11987,6 +12050,21 @@ Exportar PDF y Excel</textarea></label>
 
   function handleExternalReturnUrls() {
     const params = new URLSearchParams(window.location.search);
+    const verLoginTok = params.get("verified_login");
+    if (verLoginTok) {
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname + "#panel");
+      } catch {}
+      return { type: "verified_login", token: verLoginTok };
+    }
+    const verErr = params.get("verify_error");
+    if (verErr) {
+      currentRoute = state.session?.pendingVerification ? "verificar-correo" : "login";
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname + "#" + currentRoute);
+      } catch {}
+      return { type: "verify_error", reason: verErr };
+    }
     const igStatus = params.get("ig");
     if (igStatus) {
       const igUser = params.get("username") || "";
@@ -12059,9 +12137,11 @@ Exportar PDF y Excel</textarea></label>
 
   // Boot
   const bootExtNotice = handleExternalReturnUrls();
-  const bootPayphoneNotice = bootExtNotice?.type === "ig" ? null : bootExtNotice;
+  const bootPayphoneNotice = (bootExtNotice?.type === "ig" || bootExtNotice?.type === "verified_login" || bootExtNotice?.type === "verify_error") ? null : bootExtNotice;
   render();
-  if (bootExtNotice?.type === "ig") {
+  if (bootExtNotice?.type === "verify_error") {
+    showToast("El enlace de verificación expiró o ya fue usado. Solicita uno nuevo.");
+  } else if (bootExtNotice?.type === "ig") {
     if (bootExtNotice.notice.status === "connected") {
       showToast(`Instagram @${bootExtNotice.notice.username || ""} conectado correctamente`);
     } else {
@@ -12070,14 +12150,38 @@ Exportar PDF y Excel</textarea></label>
   } else if (bootPayphoneNotice?.status === "approved") {
     showToast(`Pago aprobado en PayPhone: plan ${displayPlanName(bootPayphoneNotice.plan)}`);
   }
-  Promise.resolve(hydrateFromServerIfEmpty()).then(() => {
-    if (bootPayphoneNotice && !state.ui.payphoneNotice) {
-      state.ui.payphoneNotice = bootPayphoneNotice;
-      if (bootPayphoneNotice.status === "approved" && bootPayphoneNotice.plan) {
-        state.subscription = bootPayphoneNotice.plan;
+
+  const finishBootEmailLogin = async () => {
+    if (bootExtNotice?.type !== "verified_login" || !bootExtNotice.token || !isPhpBackendHost()) return;
+    try {
+      const res = await fetch("api/auth.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "complete_email_login", token: bootExtNotice.token })
+      });
+      const data = await res.json();
+      if (data && data.ok && data.user) {
+        await completeVerifiedSession(data.user);
+      } else {
+        showToast(data?.error || "El enlace de verificación ya expiró; inicia sesión");
+        navigate("login");
       }
-      saveState();
-      render();
+    } catch {
+      showToast("No se pudo completar la verificación automática");
+      navigate("login");
     }
-  });
+  };
+
+  Promise.resolve(finishBootEmailLogin())
+    .then(() => hydrateFromServerIfEmpty())
+    .then(() => {
+      if (bootPayphoneNotice && !state.ui.payphoneNotice) {
+        state.ui.payphoneNotice = bootPayphoneNotice;
+        if (bootPayphoneNotice.status === "approved" && bootPayphoneNotice.plan) {
+          state.subscription = bootPayphoneNotice.plan;
+        }
+        saveState();
+        render();
+      }
+    });
 })();

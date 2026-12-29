@@ -279,4 +279,90 @@ if ($action === 'set_password') {
   pc_json(['ok' => true, 'dbConnected' => true]);
 }
 
+if ($action === 'complete_email_login') {
+  $token = preg_replace('/[^a-f0-9]/i', '', (string)($data['token'] ?? ''));
+  if ($token === '') {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Token de verificación inválido'], 400);
+  }
+  $key = 'email_login_tok_' . $token;
+  $st = $pdo->prepare('SELECT setting_value_json FROM app_settings WHERE setting_key = :k LIMIT 1');
+  $st->execute([':k' => $key]);
+  $raw = $st->fetchColumn();
+  $meta = $raw ? json_decode((string)$raw, true) : null;
+
+  if (!is_array($meta) || empty($meta['email']) || (int)($meta['expiresAt'] ?? 0) < time()) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'El enlace de verificación expiró o ya fue utilizado'], 401);
+  }
+
+  $pdo->prepare('DELETE FROM app_settings WHERE setting_key = :k')->execute([':k' => $key]);
+  $cleanEmail = strtolower(trim((string)$meta['email']));
+  pc_expire_overdue_subscriptions($pdo, $cleanEmail);
+
+  $uStmt = $pdo->prepare('SELECT id, name, email, role, status, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
+  $uStmt->execute([':email' => $cleanEmail]);
+  $user = $uStmt->fetch();
+  if (!$user) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Cuenta no encontrada'], 404);
+  }
+
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : ($user['role'] ?: 'user');
+  if ($role !== 'admin' && in_array($user['status'] ?? 'Activo', ['Suspendido', 'Inactivo'], true)) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Tu cuenta ha sido ' . strtolower($user['status']) . '.'], 403);
+  }
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'user'        => [
+      'name'          => $user['name'],
+      'email'         => $user['email'],
+      'role'          => $role,
+      'emailVerified' => true,
+      'subscription'  => $user['subscription_plan'] ?: 'Gratis'
+    ]
+  ]);
+}
+
+if ($action === 'poll_verified_login') {
+  $email = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $nonce = preg_replace('/[^a-f0-9]/i', '', (string)($data['pollNonce'] ?? ''));
+  if (!$email || $nonce === '') {
+    pc_json(['ok' => true, 'dbConnected' => true, 'verified' => false]);
+  }
+  $cleanEmail = strtolower($email);
+  $pollKey = 'email_poll_' . $nonce;
+  $st = $pdo->prepare('SELECT setting_value_json FROM app_settings WHERE setting_key = :k LIMIT 1');
+  $st->execute([':k' => $pollKey]);
+  $raw = $st->fetchColumn();
+  $meta = $raw ? json_decode((string)$raw, true) : null;
+
+  if (!is_array($meta) || empty($meta['verified']) || strtolower((string)($meta['email'] ?? '')) !== $cleanEmail || (int)($meta['expiresAt'] ?? 0) < time()) {
+    pc_json(['ok' => true, 'dbConnected' => true, 'verified' => false]);
+  }
+
+  $uStmt = $pdo->prepare('SELECT id, name, email, role, status, email_verified, subscription_plan FROM users WHERE email = :email LIMIT 1');
+  $uStmt->execute([':email' => $cleanEmail]);
+  $user = $uStmt->fetch();
+  if (!$user || empty($user['email_verified'])) {
+    pc_json(['ok' => true, 'dbConnected' => true, 'verified' => false]);
+  }
+
+  $pdo->prepare('DELETE FROM app_settings WHERE setting_key = :k')->execute([':k' => $pollKey]);
+  pc_expire_overdue_subscriptions($pdo, $cleanEmail);
+  $role = pc_is_admin_email($cleanEmail, $cfg) ? 'admin' : ($user['role'] ?: 'user');
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'verified'    => true,
+    'user'        => [
+      'name'          => $user['name'],
+      'email'         => $user['email'],
+      'role'          => $role,
+      'emailVerified' => true,
+      'subscription'  => $user['subscription_plan'] ?: 'Gratis'
+    ]
+  ]);
+}
+
 pc_json(['ok' => false, 'error' => 'Acción no soportada'], 400);
