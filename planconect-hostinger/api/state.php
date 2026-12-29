@@ -284,12 +284,13 @@ function pc_fetch_admin_bundle(PDO $pdo, array $settings): array {
   }
 
   $payments = [];
-  $payStmt = $pdo->query('
+  $payStmt = $pdo->query("
     SELECT payment_code AS id, payment_date AS date, business_name AS businessName,
            plan_name AS plan, amount, method, status
     FROM payments
+    WHERE NOT (method = 'PayPhone En Línea' AND status <> 'Pagado')
     ORDER BY id DESC
-  ');
+  ");
   foreach ($payStmt->fetchAll() as $row) {
     if (in_array((string)$row['id'], pc_demo_payment_ids(), true)) continue;
     $row['amount'] = (float)$row['amount'];
@@ -981,6 +982,7 @@ if ($method === 'POST') {
       foreach ($adm['payments'] as $p) {
         $pCode = (string)($p['id'] ?? '');
         if ($pCode === '' || in_array($pCode, pc_demo_payment_ids(), true)) continue;
+        if (($p['method'] ?? '') === 'PayPhone En Línea' && ($p['status'] ?? '') !== 'Pagado') continue;
         $payStmt->execute([
           ':code'    => mb_substr($pCode, 0, 40),
           ':user_id' => $userId,

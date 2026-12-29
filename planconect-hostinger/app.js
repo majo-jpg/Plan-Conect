@@ -6341,6 +6341,7 @@
     });
 
     const filteredPayments = (adm.payments || []).filter((p) => {
+      if (p.method === "PayPhone En Línea" && p.status !== "Pagado") return false;
       const okQ = !query || (p.businessName || "").toLowerCase().includes(query) || (p.id || "").toLowerCase().includes(query);
       return okQ;
     });
@@ -6659,7 +6660,7 @@
                 </div>
               `).join("") : `<p class="hint">Sin cambios de plan registrados todavía.</p>`}
             </div>
-            <h4 style="margin:0 0 8px;font-size:14px">Comprobantes manuales recientes (${filteredPayments.length})</h4>
+            <h4 style="margin:0 0 8px;font-size:14px">Comprobantes y pagos recientes (${filteredPayments.length})</h4>
             <div style="overflow-x:auto">
               <table class="tbl">
                 <thead><tr><th>Negocio</th><th>Plan / Monto</th><th>Estado</th><th>Acción</th></tr></thead>

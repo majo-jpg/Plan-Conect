@@ -247,12 +247,6 @@ if ($method === 'GET' && $action === 'callback') {
     exit;
   }
 
-  if ($pdo) {
-    try {
-      $upd = $pdo->prepare("UPDATE payments SET status = 'Rechazado' WHERE payment_code = :code");
-      $upd->execute([':code' => $clientTxId]);
-    } catch (Throwable $e) {}
-  }
   $reason = (string)($body['message'] ?? $txStatus ?? 'Transacción no aprobada');
   header('Location: ' . $baseUrl . '/?payphone=rejected&reason=' . urlencode($reason) . '#planes');
   exit;
@@ -344,7 +338,7 @@ if ($method === 'POST') {
   $clientTxId = substr($clientTxId, 0, 15);
   $todayEs = date('d') . ' ' . ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][(int)date('n') - 1] . ' ' . date('Y');
 
-  // Guardar orden pendiente en BD
+  // Guardar metadata temporal en app_settings (solo se registra en payments si PayPhone aprueba el cobro)
   if ($pdo) {
     try {
       $metaStmt = $pdo->prepare('
@@ -362,19 +356,6 @@ if ($method === 'POST') {
           'amountUsd'    => $amountUsd,
           'createdAt'    => date('c')
         ], JSON_UNESCAPED_UNICODE)
-      ]);
-      $payStmt = $pdo->prepare('
-        INSERT INTO payments (payment_code, user_id, business_name, plan_name, amount, method, status, payment_date)
-        VALUES (:code, NULL, :biz, :plan, :amt, :method, :status, :pdate)
-      ');
-      $payStmt->execute([
-        ':code'   => $clientTxId,
-        ':biz'    => mb_substr($bizName, 0, 180),
-        ':plan'   => mb_substr($planId, 0, 40),
-        ':amt'    => $amountUsd,
-        ':method' => 'PayPhone En Línea',
-        ':status' => 'Pendiente',
-        ':pdate'  => $todayEs
       ]);
     } catch (Throwable $e) {}
   }
