@@ -4642,10 +4642,17 @@
               <input type="text" id="mn-channel" placeholder="WhatsApp" value="${escapeHtml(b.bookingChannel || "WhatsApp")}">
             </label>
             <div class="kv"><span>Plan actual</span><span><b>${escapeHtml(displayPlanName(state.subscription))}</b></span></div>
-            <div class="acts">
+            <div class="acts" style="flex-wrap:wrap">
+              <button class="cta ghost sm" type="button" id="btn-mn-change-pass">🔒 Cambiar contraseña</button>
               <button class="cta ghost sm" type="button" data-nav="planes">Ir a Mi Plan</button>
               <button class="cta ghost sm" type="button" id="btn-mn-logout">Cerrar sesión</button>
             </div>
+            ${state.session?.role !== "admin" ? `
+              <div style="border-top:1px solid rgba(111,76,224,0.12);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="hint" style="margin:0;font-size:12px">¿Deseas dar de baja tu cuenta?</span>
+                <button type="button" class="small-link" id="btn-mn-delete-account" style="color:#B42318;font-size:12.5px;font-weight:700">Eliminar o solicitar baja de cuenta</button>
+              </div>
+            ` : ""}
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
             <h3>Número de WhatsApp</h3>
@@ -8450,11 +8457,99 @@
         document.getElementById("mn-wa")?.focus();
         return;
       }
+      const nextUserName = document.getElementById("mn-user").value.trim() || state.session.userName;
+      const rawNextEmail = document.getElementById("mn-email").value.trim().toLowerCase();
+      const prevEmail = String(state.session.email || "").trim().toLowerCase();
+      const prevName = String(state.session.userName || "").trim();
+      let finalEmail = prevEmail;
+
+      if (rawNextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(rawNextEmail)) {
+        showToast("Ingresa un correo electrónico válido");
+        document.getElementById("mn-email")?.focus();
+        return;
+      }
+
+      if (rawNextEmail && (rawNextEmail !== prevEmail || nextUserName !== prevName)) {
+        if (isPhpBackendHost() && prevEmail) {
+          let okAccountSync = false;
+          try {
+            const accRes = await fetch("api/auth.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "update_account",
+                currentEmail: prevEmail,
+                newEmail: rawNextEmail,
+                newName: nextUserName,
+                currentPassword: state.session.password || ""
+              })
+            });
+            const accData = await accRes.json();
+            if (accData && accData.ok) {
+              okAccountSync = true;
+              finalEmail = (accData.user?.email || rawNextEmail).toLowerCase();
+            } else if (accData && accData.needsPassword) {
+              showToast(accData.error || "Confirma tu contraseña actual para cambiar tu correo");
+              openModal("Confirmar cambio de correo", `
+                <p class="lead">Por seguridad, ingresa tu contraseña actual para cambiar tu correo a <b>${escapeHtml(rawNextEmail)}</b>.</p>
+                <label class="f" style="margin-top:10px">Contraseña actual
+                  <input type="password" id="acc-pass-confirm" placeholder="Tu contraseña actual">
+                </label>
+                <div class="foot" style="margin-top:14px">
+                  <button type="button" class="cta ghost sm" id="acc-pass-cancel">Cancelar</button>
+                  <button type="button" class="cta sm" id="acc-pass-ok">Confirmar correo</button>
+                </div>
+              `, () => {
+                document.getElementById("acc-pass-cancel").onclick = closeModal;
+                document.getElementById("acc-pass-ok").onclick = async () => {
+                  const cp = document.getElementById("acc-pass-confirm").value;
+                  if (!cp) return showToast("Escribe tu contraseña actual");
+                  try {
+                    const r2 = await fetch("api/auth.php", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "update_account",
+                        currentEmail: prevEmail,
+                        newEmail: rawNextEmail,
+                        newName: nextUserName,
+                        currentPassword: cp
+                      })
+                    });
+                    const d2 = await r2.json();
+                    if (d2 && d2.ok) {
+                      state.session.password = cp;
+                      state.session.email = rawNextEmail;
+                      state.session.userName = nextUserName;
+                      saveState();
+                      closeModal();
+                      showToast("Correo y datos de cuenta actualizados");
+                      render();
+                    } else {
+                      showToast(d2?.error || "No se pudo actualizar el correo");
+                    }
+                  } catch {
+                    showToast("Error de conexión al actualizar correo");
+                  }
+                };
+              });
+              return;
+            } else {
+              showToast(accData?.error || "No se pudo actualizar el correo");
+              return;
+            }
+          } catch {}
+          if (!okAccountSync && rawNextEmail !== prevEmail) return;
+        } else {
+          finalEmail = rawNextEmail;
+        }
+      }
+
       if (nets.length) state.business.networks = nets;
       const tones = Array.from(document.querySelectorAll(".mn-tone.on")).map((b) => b.getAttribute("data-tone"));
       if (tones.length) state.business.tones = tones;
-      state.session.userName = document.getElementById("mn-user").value.trim() || state.session.userName;
-      state.session.email = document.getElementById("mn-email").value.trim() || state.session.email;
+      state.session.userName = nextUserName;
+      state.session.email = finalEmail || rawNextEmail || state.session.email;
       state.business.audience = document.getElementById("mn-audience").value.trim();
       state.business.bookingChannel = document.getElementById("mn-channel").value.trim() || "WhatsApp";
       state.business.socialLinks = {
@@ -8507,6 +8602,171 @@
       state.session.loggedIn = false;
       saveState();
       navigate("login");
+    });
+
+    document.getElementById("btn-mn-change-pass")?.addEventListener("click", () => {
+      openModal("Cambiar contraseña", `
+        <p class="lead">Actualiza la clave de acceso de <b>${escapeHtml(state.session.email || "")}</b>.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+          <label class="f">Contraseña actual
+            <input type="password" id="mn-cp-cur" placeholder="Tu contraseña actual">
+          </label>
+          <label class="f">Nueva contraseña (mínimo 6 caracteres)
+            <input type="password" id="mn-cp-new" placeholder="Escribe tu nueva contraseña">
+          </label>
+          <label class="f">Confirmar nueva contraseña
+            <input type="password" id="mn-cp-rep" placeholder="Repite la nueva contraseña">
+          </label>
+        </div>
+        <div class="foot" style="margin-top:16px">
+          <button type="button" class="cta ghost sm" id="mn-cp-cancel">Cancelar</button>
+          <button type="button" class="cta sm" id="mn-cp-save">Actualizar contraseña</button>
+        </div>
+      `, () => {
+        document.getElementById("mn-cp-cancel").onclick = closeModal;
+        document.getElementById("mn-cp-save").onclick = async () => {
+          const cur = document.getElementById("mn-cp-cur").value;
+          const nw = document.getElementById("mn-cp-new").value;
+          const rep = document.getElementById("mn-cp-rep").value;
+          if (nw.length < 6) return showToast("La nueva contraseña debe tener al menos 6 caracteres");
+          if (nw !== rep) return showToast("Las contraseñas nuevas no coinciden");
+          if (isPhpBackendHost() && state.session?.email) {
+            try {
+              const res = await fetch("api/auth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "change_password",
+                  email: state.session.email,
+                  currentPassword: cur,
+                  newPassword: nw
+                })
+              });
+              const data = await res.json();
+              if (data && data.needsEmailCode) {
+                closeModal();
+                state.session.recoveryEmail = state.session.email;
+                state.session.recoveryStep = 1;
+                saveState();
+                showToast(data.error || "Usa el código al correo para definir tu primera contraseña local");
+                navigate("recuperar");
+                return;
+              }
+              if (!data || !data.ok) {
+                return showToast(data?.error || "No se pudo cambiar la contraseña");
+              }
+            } catch {
+              return showToast("No se pudo conectar con el servidor");
+            }
+          } else {
+            if (state.session.password && cur !== state.session.password) {
+              return showToast("La contraseña actual no coincide");
+            }
+          }
+          state.session.password = nw;
+          saveState();
+          closeModal();
+          showToast("Contraseña actualizada correctamente 🔒");
+        };
+      });
+    });
+
+    document.getElementById("btn-mn-delete-account")?.addEventListener("click", () => {
+      if (state.session?.role === "admin") {
+        showToast("La cuenta administradora principal no puede eliminarse");
+        return;
+      }
+      openModal("Eliminar cuenta · PlanConect", `
+        <p class="lead">Puedes enviar una solicitud de eliminación al equipo o eliminar tu cuenta directamente si tienes contraseña local.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+          <label class="f">Motivo (opcional)
+            <input type="text" id="mn-del-reason" placeholder="Ej. Ya no usaré la plataforma o cambiaré de cuenta">
+          </label>
+          <label class="f">Contraseña actual (solo necesaria si eliminas de inmediato)
+            <input type="password" id="mn-del-pass" placeholder="Tu contraseña actual">
+          </label>
+        </div>
+        <div class="notice-box" style="margin-top:12px;font-size:12.5px">
+          <b>Importante:</b> Eliminar la cuenta borra tu perfil, calendarios editoriales y programación guardada de forma permanente.
+        </div>
+        <div class="foot" style="margin-top:16px;flex-wrap:wrap;gap:8px">
+          <button type="button" class="cta ghost sm" id="mn-del-cancel">Cancelar</button>
+          <button type="button" class="cta ghost sm" id="mn-del-request">Solicitar eliminación</button>
+          <button type="button" class="cta sm" id="mn-del-now" style="background:#B42318">Eliminar ahora</button>
+        </div>
+      `, () => {
+        document.getElementById("mn-del-cancel").onclick = closeModal;
+        document.getElementById("mn-del-request").onclick = async () => {
+          const reason = (document.getElementById("mn-del-reason").value || "").trim();
+          if (isPhpBackendHost() && state.session?.email) {
+            try {
+              const res = await fetch("api/auth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "delete_self",
+                  mode: "request",
+                  email: state.session.email,
+                  owner: state.session.userName || "Usuaria",
+                  businessName: state.business?.name || "Emprendimiento",
+                  reason
+                })
+              });
+              const data = await res.json();
+              if (!data || !data.ok) return showToast(data?.error || "No se pudo enviar la solicitud");
+            } catch {
+              return showToast("Error de conexión al enviar la solicitud");
+            }
+          }
+          state.adminData.supportTickets = state.adminData.supportTickets || [];
+          state.adminData.supportTickets.unshift({
+            id: "DEL-" + Math.floor(210 + Math.random() * 789),
+            businessName: state.business?.name || "Emprendimiento",
+            owner: state.session?.userName || "Usuaria",
+            category: "Eliminación de cuenta",
+            subject: "Solicitud de eliminación: " + (state.session?.email || ""),
+            message: reason || "Solicitud de eliminación enviada desde Mi perfil",
+            date: formatDateEs(),
+            status: "Abierto",
+            reply: ""
+          });
+          saveState();
+          closeModal();
+          showToast("Solicitud de eliminación enviada a Administración");
+        };
+
+        document.getElementById("mn-del-now").onclick = async () => {
+          const pass = document.getElementById("mn-del-pass").value;
+          const reason = (document.getElementById("mn-del-reason").value || "").trim();
+          if (isPhpBackendHost() && state.session?.email) {
+            try {
+              const res = await fetch("api/auth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "delete_self",
+                  mode: "immediate",
+                  email: state.session.email,
+                  password: pass,
+                  reason
+                })
+              });
+              const data = await res.json();
+              if (!data || !data.ok) {
+                return showToast(data?.error || "No se pudo eliminar la cuenta");
+              }
+            } catch {
+              return showToast("Error de conexión al eliminar la cuenta");
+            }
+          }
+          try { localStorage.removeItem(STORAGE_KEY); } catch {}
+          state = defaultState();
+          saveState();
+          closeModal();
+          showToast("Tu cuenta fue eliminada correctamente");
+          navigate("bienvenida");
+        };
+      });
     });
   }
 

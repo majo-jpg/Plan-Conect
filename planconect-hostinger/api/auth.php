@@ -365,4 +365,190 @@ if ($action === 'poll_verified_login') {
   ]);
 }
 
+if ($action === 'update_account') {
+  $curEmail = filter_var(trim((string)($data['currentEmail'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $newEmail = filter_var(trim((string)($data['newEmail'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $newName  = mb_substr(trim((string)($data['newName'] ?? '')), 0, 150);
+  $curPass  = (string)($data['currentPassword'] ?? '');
+
+  if (!$curEmail || !$newEmail || $newName === '') {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Ingresa un nombre y correo electrónico válidos'], 400);
+  }
+
+  $cleanOld = strtolower($curEmail);
+  $cleanNew = strtolower($newEmail);
+  $uStmt = $pdo->prepare('SELECT id, name, email, password_hash, role FROM users WHERE email = :email LIMIT 1');
+  $uStmt->execute([':email' => $cleanOld]);
+  $user = $uStmt->fetch();
+
+  if (!$user) {
+    pc_json(['ok' => true, 'dbConnected' => true, 'user' => ['name' => $newName, 'email' => $cleanNew]]);
+  }
+
+  if ($cleanNew !== $cleanOld) {
+    if (pc_is_admin_email($cleanOld, $cfg) || ($user['role'] ?? 'user') === 'admin') {
+      pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'El correo de la cuenta administradora principal no se puede cambiar desde aquí'], 403);
+    }
+    if (!empty($user['password_hash']) && ($curPass === '' || !password_verify($curPass, $user['password_hash']))) {
+      pc_json(['ok' => false, 'dbConnected' => true, 'needsPassword' => true, 'error' => 'Confirma tu contraseña actual para cambiar tu correo electrónico'], 401);
+    }
+    $dup = $pdo->prepare('SELECT id FROM users WHERE email = :email AND id <> :id LIMIT 1');
+    $dup->execute([':email' => $cleanNew, ':id' => (int)$user['id']]);
+    if ($dup->fetch()) {
+      pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Ya existe otra cuenta registrada con ese correo electrónico'], 409);
+    }
+  }
+
+  try {
+    $pdo->beginTransaction();
+    $pdo->prepare('UPDATE users SET name = :name, email = :newEmail WHERE id = :id')->execute([
+      ':name'     => $newName,
+      ':newEmail' => $cleanNew,
+      ':id'       => (int)$user['id']
+    ]);
+    if ($cleanNew !== $cleanOld) {
+      $pdo->prepare('UPDATE user_snapshots SET email = :newEmail WHERE email = :oldEmail')->execute([
+        ':newEmail' => $cleanNew,
+        ':oldEmail' => $cleanOld
+      ]);
+      foreach ([
+        'UPDATE social_accounts SET user_email = :newEmail WHERE user_email = :oldEmail',
+        'UPDATE scheduled_social_posts SET user_email = :newEmail WHERE user_email = :oldEmail',
+        'UPDATE whatsapp_reminders SET user_email = :newEmail WHERE user_email = :oldEmail'
+      ] as $sql) {
+        try {
+          $pdo->prepare($sql)->execute([':newEmail' => $cleanNew, ':oldEmail' => $cleanOld]);
+        } catch (Throwable $e) {}
+      }
+    }
+    $pdo->commit();
+  } catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No se pudieron actualizar los datos de la cuenta'], 500);
+  }
+
+  pc_json([
+    'ok'          => true,
+    'dbConnected' => true,
+    'user'        => ['name' => $newName, 'email' => $cleanNew]
+  ]);
+}
+
+if ($action === 'change_password') {
+  $email   = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $curPass = (string)($data['currentPassword'] ?? '');
+  $newPass = (string)($data['newPassword'] ?? '');
+
+  if (!$email || strlen($newPass) < 6) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'La nueva contraseña debe tener al menos 6 caracteres'], 400);
+  }
+
+  $cleanEmail = strtolower($email);
+  $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = :email LIMIT 1');
+  $stmt->execute([':email' => $cleanEmail]);
+  $user = $stmt->fetch();
+
+  if (!$user) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No encontramos tu cuenta en la base de datos'], 404);
+  }
+
+  if (empty($user['password_hash'])) {
+    pc_json([
+      'ok'             => false,
+      'dbConnected'    => true,
+      'needsEmailCode' => true,
+      'error'          => 'Tu cuenta ingresó con Google y aún no tiene contraseña local. Créala recibiendo un código en tu correo.'
+    ], 409);
+  }
+
+  if ($curPass === '' || !password_verify($curPass, $user['password_hash'])) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'La contraseña actual no es correcta'], 401);
+  }
+
+  $newHash = password_hash($newPass, PASSWORD_BCRYPT);
+  $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id')->execute([
+    ':hash' => $newHash,
+    ':id'   => (int)$user['id']
+  ]);
+
+  pc_json(['ok' => true, 'dbConnected' => true]);
+}
+
+if ($action === 'delete_self') {
+  $email   = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+  $curPass = (string)($data['password'] ?? '');
+  $mode    = (string)($data['mode'] ?? 'request');
+  $reason  = mb_substr(trim((string)($data['reason'] ?? '')), 0, 500);
+  $bizName = mb_substr(trim((string)($data['businessName'] ?? 'Emprendimiento')), 0, 140);
+  $owner   = mb_substr(trim((string)($data['owner'] ?? 'Usuaria')), 0, 120);
+
+  if (!$email) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Correo inválido'], 400);
+  }
+
+  $cleanEmail = strtolower($email);
+  if (pc_is_admin_email($cleanEmail, $cfg)) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'La cuenta administradora principal no se puede eliminar desde aquí'], 403);
+  }
+
+  $stmt = $pdo->prepare('SELECT id, password_hash, role FROM users WHERE email = :email LIMIT 1');
+  $stmt->execute([':email' => $cleanEmail]);
+  $user = $stmt->fetch();
+
+  if ($user && ($user['role'] ?? 'user') === 'admin') {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'La cuenta administradora principal no se puede eliminar desde aquí'], 403);
+  }
+
+  if ($mode === 'immediate') {
+    if ($user && empty($user['password_hash'])) {
+      pc_json([
+        'ok'             => false,
+        'dbConnected'    => true,
+        'requiresRequest'=> true,
+        'error'          => 'Las cuentas vinculadas con Google deben enviar la solicitud de eliminación directa al equipo de soporte.'
+      ], 409);
+    }
+    if ($user && ($curPass === '' || !password_verify($curPass, $user['password_hash']))) {
+      pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'Contraseña incorrecta. No se eliminó la cuenta.'], 401);
+    }
+    try {
+      $pdo->beginTransaction();
+      pc_delete_user_by_email($pdo, $cleanEmail);
+      $pdo->commit();
+      pc_json(['ok' => true, 'dbConnected' => true, 'deleted' => true]);
+    } catch (Throwable $e) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No se pudo eliminar la cuenta'], 500);
+    }
+  }
+
+  // Solicitud oficial de eliminación a Soporte (para cuentas Google o quienes prefieren baja asistida)
+  try {
+    $monthsEs = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    $todayEs = date('d') . ' ' . $monthsEs[(int)date('n') - 1] . ' ' . date('Y');
+    $raw = $pdo->query("SELECT setting_value_json FROM app_settings WHERE setting_key = 'admin_config' LIMIT 1")->fetchColumn();
+    $admCfg = ($raw && is_array($dec = json_decode((string)$raw, true))) ? $dec : [];
+    $admCfg['supportTickets'] = is_array($admCfg['supportTickets'] ?? null) ? $admCfg['supportTickets'] : [];
+    array_unshift($admCfg['supportTickets'], [
+      'id'           => 'DEL-' . random_int(210, 999),
+      'businessName' => $bizName,
+      'owner'        => $owner,
+      'category'     => 'Eliminación de cuenta',
+      'subject'      => 'Solicitud de eliminación: ' . $cleanEmail,
+      'message'      => $reason !== '' ? "Correo: {$cleanEmail} | Motivo: {$reason}" : "La usuaria {$cleanEmail} solicitó la eliminación permanente de su cuenta.",
+      'date'         => $todayEs,
+      'status'       => 'Abierto',
+      'reply'        => ''
+    ]);
+    $pdo->prepare('
+      INSERT INTO app_settings (setting_key, setting_value_json)
+      VALUES (:k, :v)
+      ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)
+    ')->execute([':k' => 'admin_config', ':v' => json_encode($admCfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+    pc_json(['ok' => true, 'dbConnected' => true, 'requested' => true]);
+  } catch (Throwable $e) {
+    pc_json(['ok' => false, 'dbConnected' => true, 'error' => 'No se pudo registrar la solicitud'], 500);
+  }
+}
+
 pc_json(['ok' => false, 'error' => 'Acción no soportada'], 400);

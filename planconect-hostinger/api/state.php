@@ -61,32 +61,6 @@ function pc_strip_demo_from_admin_config(array $cfgData): array {
   return $cfgData;
 }
 
-function pc_delete_user_by_email(PDO $pdo, string $targetEmail): bool {
-  $clean = strtolower(trim($targetEmail));
-  if ($clean === '' || !filter_var($clean, FILTER_VALIDATE_EMAIL)) return false;
-
-  $uStmt = $pdo->prepare('SELECT id, role FROM users WHERE email = :email LIMIT 1');
-  $uStmt->execute([':email' => $clean]);
-  $row = $uStmt->fetch();
-
-  if ($row && ($row['role'] ?? 'user') === 'admin') {
-    return false;
-  }
-
-  $uid = $row ? (int)$row['id'] : null;
-  if ($uid) {
-    $pdo->prepare('DELETE FROM payments WHERE user_id = :uid')->execute([':uid' => $uid]);
-    $pdo->prepare('DELETE FROM plan_changes WHERE user_id = :uid')->execute([':uid' => $uid]);
-    $pdo->prepare('DELETE FROM businesses WHERE user_id = :uid')->execute([':uid' => $uid]);
-    $pdo->prepare('DELETE FROM users WHERE id = :uid')->execute([':uid' => $uid]);
-  }
-  $pdo->prepare('DELETE FROM user_snapshots WHERE email = :email')->execute([':email' => $clean]);
-  try {
-    $pdo->prepare('DELETE FROM email_verifications WHERE email = :email')->execute([':email' => $clean]);
-  } catch (Throwable $e) {}
-  return true;
-}
-
 function pc_purge_legacy_demo_rows(PDO $pdo): void {
   try {
     foreach (pc_demo_emails() as $dMail) {

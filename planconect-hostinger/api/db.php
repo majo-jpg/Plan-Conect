@@ -225,3 +225,36 @@ function pc_expire_overdue_subscriptions(PDO $pdo, ?string $onlyEmail = null): a
 
   return $expired;
 }
+
+function pc_delete_user_by_email(PDO $pdo, string $targetEmail): bool {
+  $clean = strtolower(trim($targetEmail));
+  if ($clean === '' || !filter_var($clean, FILTER_VALIDATE_EMAIL)) return false;
+
+  $uStmt = $pdo->prepare('SELECT id, role FROM users WHERE email = :email LIMIT 1');
+  $uStmt->execute([':email' => $clean]);
+  $row = $uStmt->fetch();
+
+  if ($row && ($row['role'] ?? 'user') === 'admin') {
+    return false;
+  }
+
+  $uid = $row ? (int)$row['id'] : null;
+  if ($uid) {
+    $pdo->prepare('DELETE FROM payments WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM plan_changes WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM businesses WHERE user_id = :uid')->execute([':uid' => $uid]);
+    $pdo->prepare('DELETE FROM users WHERE id = :uid')->execute([':uid' => $uid]);
+  }
+  $pdo->prepare('DELETE FROM user_snapshots WHERE email = :email')->execute([':email' => $clean]);
+  foreach ([
+    'DELETE FROM email_verifications WHERE email = :email',
+    'DELETE FROM social_accounts WHERE user_email = :email',
+    'DELETE FROM scheduled_social_posts WHERE user_email = :email',
+    'DELETE FROM whatsapp_reminders WHERE user_email = :email'
+  ] as $sql) {
+    try {
+      $pdo->prepare($sql)->execute([':email' => $clean]);
+    } catch (Throwable $e) {}
+  }
+  return true;
+}
