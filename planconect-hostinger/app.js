@@ -6382,11 +6382,6 @@
       const totalDbPosts = adm.platformStats?.totalPosts ?? 0;
 
       tabHtml = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <span class="adm-privacy-pill">🔒 Privacidad activa: sin acceso a contraseñas ni cuentas privadas</span>
-          <span class="hint">Alcance: ${escapeHtml(adm.platformInfo?.cityScope || "Ecuador")}</span>
-        </div>
-
         <section class="kpi-grid">
           <div class="kpi-card">
             <span class="lbl">Usuarios registrados</span>
@@ -6502,16 +6497,11 @@
       `;
     } else if (tab === "usuarios") {
       tabHtml = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <span class="adm-privacy-pill">🔒 El administrador gestiona cuentas y planes sin ver contraseñas ni modificar publicaciones privadas</span>
-          <span class="hint">Mostrando ${filteredAccounts.length} de ${accounts.length} cuentas</span>
-        </div>
-
         <section class="card">
           <div class="admin-toolbar">
             <div>
               <h3 style="margin:0">Emprendedoras y cuentas registradas (${filteredAccounts.length})</h3>
-              <p class="hint" style="margin:4px 0 0">Busca por nombre o correo, consulta su emprendimiento y administra el estado de su cuenta</p>
+              <p class="hint" style="margin:4px 0 0">Mostrando ${filteredAccounts.length} de ${accounts.length} cuentas · Busca por nombre o correo y administra el estado de cada cuenta</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <div class="filters">
