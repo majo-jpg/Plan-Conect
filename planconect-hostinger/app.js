@@ -4642,17 +4642,38 @@
               <input type="text" id="mn-channel" placeholder="WhatsApp" value="${escapeHtml(b.bookingChannel || "WhatsApp")}">
             </label>
             <div class="kv"><span>Plan actual</span><span><b>${escapeHtml(displayPlanName(state.subscription))}</b></span></div>
-            <div class="acts" style="flex-wrap:wrap">
-              <button class="cta ghost sm" type="button" id="btn-mn-change-pass">🔒 Cambiar contraseña</button>
-              <button class="cta ghost sm" type="button" data-nav="planes">Ir a Mi Plan</button>
-              <button class="cta ghost sm" type="button" id="btn-mn-logout">Cerrar sesión</button>
+            <div class="mn-act-list">
+              <button type="button" class="mn-act-row" id="btn-mn-change-pass">
+                <span class="mn-act-left">
+                  <span class="mn-act-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <span><b>Cambiar contraseña</b><small>Actualiza tu clave de acceso</small></span>
+                </span>
+                <span class="mn-act-arrow">›</span>
+              </button>
+              <button type="button" class="mn-act-row" data-nav="planes">
+                <span class="mn-act-left">
+                  <span class="mn-act-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+                  <span><b>Mi Plan</b><small>Ver beneficios o renovar (${escapeHtml(displayPlanName(state.subscription))})</small></span>
+                </span>
+                <span class="mn-act-arrow">›</span>
+              </button>
+              <button type="button" class="mn-act-row" id="btn-mn-logout">
+                <span class="mn-act-left">
+                  <span class="mn-act-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+                  <span><b>Cerrar sesión</b><small>Salir de la plataforma de forma segura</small></span>
+                </span>
+                <span class="mn-act-arrow">›</span>
+              </button>
+              ${state.session?.role !== "admin" ? `
+                <button type="button" class="mn-act-row danger" id="btn-mn-delete-account">
+                  <span class="mn-act-left">
+                    <span class="mn-act-ico danger" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
+                    <span><b>Eliminar cuenta</b><small>Solicitar baja o eliminar permanentemente</small></span>
+                  </span>
+                  <span class="mn-act-arrow">›</span>
+                </button>
+              ` : ""}
             </div>
-            ${state.session?.role !== "admin" ? `
-              <div style="border-top:1px solid rgba(111,76,224,0.12);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <span class="hint" style="margin:0;font-size:12px">¿Deseas dar de baja tu cuenta?</span>
-                <button type="button" class="small-link" id="btn-mn-delete-account" style="color:#B42318;font-size:12.5px;font-weight:700">Eliminar o solicitar baja de cuenta</button>
-              </div>
-            ` : ""}
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:14px">
             <h3>Número de WhatsApp</h3>

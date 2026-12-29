@@ -4824,6 +4824,118 @@ body.dark .val-star-btn.on svg {
 body.dark .val-support-link {
   color: #C7B2FF;
 }
+.mn-act-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.mn-act-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid #EAE2F6;
+  background: #FAF8FE;
+  color: #2A203A;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.mn-act-row:hover {
+  background: #F3ECFD;
+  border-color: #CFC0EE;
+  transform: translateY(-1px);
+}
+.mn-act-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mn-act-left span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.mn-act-left b {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: inherit;
+}
+.mn-act-left small {
+  font-size: 11.5px;
+  color: #6B5E7B;
+  margin-top: 2px;
+}
+.mn-act-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #EFE9FE;
+  color: #6F4CE0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mn-act-arrow {
+  font-size: 18px;
+  color: #8E7EA3;
+  font-weight: 600;
+  line-height: 1;
+}
+.mn-act-row.danger {
+  background: #FFF9FA;
+  border-color: #F4DCE1;
+  color: #9F2638;
+}
+.mn-act-row.danger:hover {
+  background: #FCEEEF;
+  border-color: #E7BAC2;
+}
+.mn-act-ico.danger {
+  background: #FCE7EA;
+  color: #B42336;
+}
+.mn-act-row.danger .mn-act-left small,
+.mn-act-row.danger .mn-act-arrow {
+  color: #B25B68;
+}
+body.dark .mn-act-row {
+  background: #271F33;
+  border-color: #3E334E;
+  color: #F2ECF9;
+}
+body.dark .mn-act-row:hover {
+  background: #312742;
+  border-color: #564572;
+}
+body.dark .mn-act-left small,
+body.dark .mn-act-arrow {
+  color: #B9ABC9;
+}
+body.dark .mn-act-ico {
+  background: #362A4C;
+  color: #C7B2FF;
+}
+body.dark .mn-act-row.danger {
+  background: #2D1E26;
+  border-color: #4D303C;
+  color: #F7B4BE;
+}
+body.dark .mn-act-row.danger:hover {
+  background: #38232E;
+  border-color: #6B3F50;
+}
+body.dark .mn-act-ico.danger {
+  background: #472834;
+  color: #F798A6;
+}
 @media (max-width: 900px) {
   .bt-vchart-wrap, .bio-tool-grid, .plan-usage-grid, .val-boxes {
     grid-template-columns: 1fr;
