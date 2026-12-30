@@ -5837,7 +5837,7 @@
                 <div id="gen-ig-status-line" class="hint" style="font-size:12.5px">Verificando conexión con Instagram...</div>
                 ${state.ui?.igNotice?.status === "error" ? `
                   <div style="font-size:12px;color:#b42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:10px;padding:8px 10px">
-                    <b>No se pudo vincular Instagram:</b> ${escapeHtml(state.ui.igNotice.reason || "Meta rechazó el acceso en modo revisión. Asegúrate de tener cuenta Profesional vinculada a Facebook o estar autorizado como evaluador.")}
+                    <b>No se pudo vincular Instagram:</b> ${escapeHtml(state.ui.igNotice.reason || "Instagram rechazó el acceso. Asegúrate de tener cuenta de Instagram Profesional (Empresa o Creador).")}
                   </div>
                 ` : ""}
                 <div class="acts" style="flex-wrap:wrap">
@@ -7323,20 +7323,17 @@
           <section class="card" style="display:flex;flex-direction:column;gap:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div>
-                <h3 style="margin:0">Publicación automática en Instagram (Meta OAuth)</h3>
-                <p class="hint" style="margin:4px 0 0">Permite a las cuentas <b>Plan Premium</b> vincular Instagram Profesional y programar publicaciones.</p>
+                <h3 style="margin:0">Publicación automática en Instagram (Login directo sin Facebook)</h3>
+                <p class="hint" style="margin:4px 0 0">Permite a las cuentas <b>Plan Premium</b> vincular su Instagram Profesional directamente con su usuario de Instagram.</p>
               </div>
               <span class="chip ${igReady ? "ok" : "car"}">${igReady ? "OAuth listo" : "Faltan credenciales Instagram"}</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-              <label style="font-size:13px">Meta App ID (Configuración básica)
-                <input type="text" id="adm-ig-app-id" placeholder="Ej. 1217025587896258" value="${escapeHtml(ig.appId || "")}" style="height:38px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+              <label style="font-size:13px">Instagram App ID
+                <input type="text" id="adm-ig-app-id" placeholder="Identificador de app de Instagram (Meta → Instagram Login)" value="${escapeHtml(ig.appId || "")}" style="height:38px">
               </label>
-              <label style="font-size:13px">ID de configuración (config_id)
-                <input type="text" id="adm-ig-config-id" placeholder="Ej. 1957861738924786" value="${escapeHtml(ig.configId || "")}" style="height:38px">
-              </label>
-              <label style="font-size:13px">Meta App Secret
-                <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega tu App Secret aquí"}" value="" style="height:38px">
+              <label style="font-size:13px">Instagram App Secret
+                <input type="password" id="adm-ig-app-secret" placeholder="${ig.hasSecret ? "•••••••••••••••• (guardado en servidor)" : "Pega la clave secreta de Instagram aquí"}" value="" style="height:38px">
               </label>
             </div>
             <label class="opt ${ig.enabled !== false ? "on" : ""}" style="margin:0">
@@ -12167,12 +12164,11 @@ Exportar PDF y Excel</textarea></label>
     document.getElementById("btn-adm-save-ig")?.addEventListener("click", async () => {
       const btn = document.getElementById("btn-adm-save-ig");
       const appId = (document.getElementById("adm-ig-app-id")?.value || "").trim();
-      const configId = (document.getElementById("adm-ig-config-id")?.value || "").trim();
       const secretInput = (document.getElementById("adm-ig-app-secret")?.value || "").trim();
       const enabled = document.getElementById("adm-ig-enabled")?.checked !== false;
       const cleanIg = {
         appId,
-        configId,
+        configId: "",
         enabled,
         hasSecret: Boolean(secretInput || adm.instagramConfig?.hasSecret)
       };

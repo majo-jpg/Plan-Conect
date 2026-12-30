@@ -251,7 +251,7 @@ function pc_ig_month_num(string $monthLabel, int $fallback = 0): int {
 }
 
 function pc_ig_run_due_batch(PDO $pdo, array $creds = []): array {
-  $useFb = !empty($creds['configId']);
+  $useFb = false;
   $dueStmt = $pdo->query("
     SELECT sp.*, sa.ig_user_id, sa.access_token
     FROM scheduled_social_posts sp
@@ -349,6 +349,7 @@ if ($method === 'GET' && $action === 'status') {
     'configured'       => $creds['configured'],
     'enabled'          => $creds['enabled'],
     'mode'             => $creds['configured'] ? 'live' : 'sandbox',
+    'loginMode'        => 'instagram_direct',
     'appIdPreview'     => $preview,
     'redirectUri'      => $creds['redirectUri'],
     'connectedAccount' => $account,
@@ -378,23 +379,16 @@ if ($method === 'GET' && $action === 'oauth_start') {
   $sig = hash_hmac('sha256', $payload, pc_ig_state_secret($creds, $cfg));
   $stateTok = $payload . '.' . $sig;
 
-  if ($creds['configId'] !== '') {
-    $authUrl = 'https://www.facebook.com/dialog/oauth?' . http_build_query([
-      'client_id'     => $creds['appId'],
-      'config_id'     => $creds['configId'],
-      'redirect_uri'  => $creds['redirectUri'],
-      'response_type' => 'code',
-      'state'         => $stateTok
-    ]);
-  } else {
-    $authUrl = 'https://www.instagram.com/oauth/authorize?' . http_build_query([
-      'client_id'     => $creds['appId'],
-      'redirect_uri'  => $creds['redirectUri'],
-      'response_type' => 'code',
-      'scope'         => 'instagram_business_basic,instagram_business_content_publish',
-      'state'         => $stateTok
-    ]);
-  }
+  // Flujo directo: Instagram API with Instagram Login (sin pasar por Facebook)
+  $authUrl = 'https://www.instagram.com/oauth/authorize?' . http_build_query([
+    'enable_fb_login' => '0',
+    'force_authentication' => '1',
+    'client_id'       => $creds['appId'],
+    'redirect_uri'    => $creds['redirectUri'],
+    'response_type'   => 'code',
+    'scope'           => 'instagram_business_basic,instagram_business_content_publish',
+    'state'           => $stateTok
+  ]);
   header('Location: ' . $authUrl);
   exit;
 }
@@ -423,77 +417,42 @@ if ($method === 'GET' && $action === 'callback') {
 
   $email = strtolower(trim((string)$decoded['email']));
 
-  if ($creds['configId'] !== '') {
-    // Flujo Meta Unified Login (Facebook Login for Business -> SUAT + assigned_instagram_accounts)
-    $tokUrl = 'https://graph.facebook.com/v21.0/oauth/access_token?' . http_build_query([
-      'client_id'     => $creds['appId'],
-      'client_secret' => $creds['appSecret'],
-      'redirect_uri'  => $creds['redirectUri'],
-      'code'          => $code
-    ]);
-    $tokRes = pc_ig_http_request($tokUrl, 'GET');
-    $tokBody = is_array($tokRes['body']) ? $tokRes['body'] : [];
-    $finalToken = (string)($tokBody['access_token'] ?? '');
-    if (!$tokRes['ok'] || $finalToken === '') {
-      $eMsg = is_array($tokBody) && !empty($tokBody['error']['message'])
-        ? (string)$tokBody['error']['message']
-        : 'No se pudo obtener el token Unified Login de Meta';
-      header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode($eMsg) . '#generador');
-      exit;
-    }
-    $expiresAt = date('Y-m-d H:i:s', strtotime('+10 years'));
+  // Flujo directo: Instagram API with Instagram Login (sin pasar por Facebook)
+  $tokRes = pc_ig_http_request('https://api.instagram.com/oauth/access_token', 'POST', [
+    'client_id'     => $creds['appId'],
+    'client_secret' => $creds['appSecret'],
+    'grant_type'    => 'authorization_code',
+    'redirect_uri'  => $creds['redirectUri'],
+    'code'          => $code
+  ]);
+  $tokBody = is_array($tokRes['body']) ? $tokRes['body'] : [];
+  $shortTok = (string)($tokBody['access_token'] ?? '');
+  $igUserId = (string)($tokBody['user_id'] ?? '');
 
-    $igRes = pc_ig_http_request('https://graph.facebook.com/v21.0/me/assigned_instagram_accounts?' . http_build_query([
-      'fields'       => 'id,username',
-      'access_token' => $finalToken
-    ]), 'GET');
-    $igBody = is_array($igRes['body']) ? $igRes['body'] : [];
-    $igFirst = is_array($igBody['data'] ?? null) && count($igBody['data']) ? $igBody['data'][0] : null;
-    $igUserId = (string)($igFirst['id'] ?? '');
-    $igUsername = (string)($igFirst['username'] ?? '');
-
-    if ($igUserId === '') {
-      header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode('No se encontró ninguna cuenta de Instagram Profesional asignada en el inicio de sesión') . '#generador');
-      exit;
-    }
-  } else {
-    // Flujo Instagram API with Instagram Login
-    $tokRes = pc_ig_http_request('https://api.instagram.com/oauth/access_token', 'POST', [
-      'client_id'     => $creds['appId'],
-      'client_secret' => $creds['appSecret'],
-      'grant_type'    => 'authorization_code',
-      'redirect_uri'  => $creds['redirectUri'],
-      'code'          => $code
-    ]);
-    $tokBody = is_array($tokRes['body']) ? $tokRes['body'] : [];
-    $shortTok = (string)($tokBody['access_token'] ?? '');
-    $igUserId = (string)($tokBody['user_id'] ?? '');
-
-    if (!$tokRes['ok'] || $shortTok === '') {
-      $eMsg = is_array($tokBody) ? (string)($tokBody['error_message'] ?? json_encode($tokBody)) : 'No se pudo obtener el token de Instagram';
-      header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode($eMsg) . '#generador');
-      exit;
-    }
-
-    $longUrl = 'https://graph.instagram.com/access_token?' . http_build_query([
-      'grant_type'    => 'ig_exchange_token',
-      'client_secret' => $creds['appSecret'],
-      'access_token'  => $shortTok
-    ]);
-    $longRes = pc_ig_http_request($longUrl, 'GET');
-    $longBody = is_array($longRes['body']) ? $longRes['body'] : [];
-    $finalToken = (string)($longBody['access_token'] ?? $shortTok);
-    $expiresIn = (int)($longBody['expires_in'] ?? 5184000);
-    $expiresAt = date('Y-m-d H:i:s', time() + max(3600, $expiresIn));
-
-    $meRes = pc_ig_http_request('https://graph.instagram.com/v21.0/me?' . http_build_query([
-      'fields'       => 'id,username,account_type',
-      'access_token' => $finalToken
-    ]), 'GET');
-    $meBody = is_array($meRes['body']) ? $meRes['body'] : [];
-    $igUsername = (string)($meBody['username'] ?? ('ig_' . $igUserId));
-    if ($igUserId === '' && !empty($meBody['id'])) $igUserId = (string)$meBody['id'];
+  if (!$tokRes['ok'] || $shortTok === '') {
+    $eMsg = is_array($tokBody) ? (string)($tokBody['error_message'] ?? json_encode($tokBody)) : 'No se pudo obtener el token de Instagram';
+    header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode($eMsg) . '#generador');
+    exit;
   }
+
+  $longUrl = 'https://graph.instagram.com/access_token?' . http_build_query([
+    'grant_type'    => 'ig_exchange_token',
+    'client_secret' => $creds['appSecret'],
+    'access_token'  => $shortTok
+  ]);
+  $longRes = pc_ig_http_request($longUrl, 'GET');
+  $longBody = is_array($longRes['body']) ? $longRes['body'] : [];
+  $finalToken = (string)($longBody['access_token'] ?? $shortTok);
+  $expiresIn = (int)($longBody['expires_in'] ?? 5184000);
+  $expiresAt = date('Y-m-d H:i:s', time() + max(3600, $expiresIn));
+
+  $meRes = pc_ig_http_request('https://graph.instagram.com/v21.0/me?' . http_build_query([
+    'fields'       => 'id,username,account_type',
+    'access_token' => $finalToken
+  ]), 'GET');
+  $meBody = is_array($meRes['body']) ? $meRes['body'] : [];
+  $igUsername = (string)($meBody['username'] ?? ('ig_' . $igUserId));
+  if ($igUserId === '' && !empty($meBody['id'])) $igUserId = (string)$meBody['id'];
 
   if ($pdo) {
     $up = $pdo->prepare("
@@ -597,7 +556,7 @@ if ($method === 'POST') {
         if (!$acc) {
           pc_json(['ok' => false, 'needsOAuth' => true, 'error' => 'Conecta primero tu cuenta de Instagram Profesional para publicar al instante'], 400);
         }
-        $pubRes = pc_ig_publish_single((string)$acc['ig_user_id'], (string)$acc['access_token'], $imageUrl, $caption, $creds['configId'] !== '');
+        $pubRes = pc_ig_publish_single((string)$acc['ig_user_id'], (string)$acc['access_token'], $imageUrl, $caption, false);
         $statusSave = $pubRes['ok'] ? 'published' : 'failed';
         $up = $pdo->prepare("
           INSERT INTO scheduled_social_posts
