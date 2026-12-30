@@ -5827,26 +5827,30 @@
             <div id="gen-ig-box" class="gen-ig-box">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <b style="font-size:13px">📸 Publicación directa en Instagram</b>
-                <span class="chip ${post.publicImageUrl || (post.customImage && !String(post.customImage).startsWith("data:")) ? "ok" : "car"}" style="font-size:11px">${post.publicImageUrl ? "Imagen en servidor ✓" : "Imagen lista para subir"}</span>
+                ${(state.subscription === "Premium" || state.session?.role === "admin") ? `
+                  <span class="chip ${post.publicImageUrl || (post.customImage && !String(post.customImage).startsWith("data:")) ? "ok" : "car"}" style="font-size:11px">${post.publicImageUrl ? "Imagen en servidor ✓" : "Imagen lista para subir"}</span>
+                ` : `
+                  <span class="chip car" style="font-size:11px">Exclusivo Premium</span>
+                `}
               </div>
-              <div id="gen-ig-status-line" class="hint" style="font-size:12.5px">Verificando conexión con Instagram...</div>
-              ${state.ui?.igNotice?.status === "error" ? `
-                <div style="font-size:12px;color:#b42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:10px;padding:8px 10px">
-                  <b>No se pudo vincular Instagram:</b> ${escapeHtml(state.ui.igNotice.reason || "Meta rechazó el acceso en modo revisión. Asegúrate de tener cuenta Profesional vinculada a Facebook o estar autorizado como evaluador.")}
-                </div>
-              ` : ""}
               ${(state.subscription === "Premium" || state.session?.role === "admin") ? `
+                <div id="gen-ig-status-line" class="hint" style="font-size:12.5px">Verificando conexión con Instagram...</div>
+                ${state.ui?.igNotice?.status === "error" ? `
+                  <div style="font-size:12px;color:#b42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:10px;padding:8px 10px">
+                    <b>No se pudo vincular Instagram:</b> ${escapeHtml(state.ui.igNotice.reason || "Meta rechazó el acceso en modo revisión. Asegúrate de tener cuenta Profesional vinculada a Facebook o estar autorizado como evaluador.")}
+                  </div>
+                ` : ""}
                 <div class="acts" style="flex-wrap:wrap">
                   <button type="button" class="cta sm" id="btn-gen-ig-schedule">🚀 Programar en Instagram (${post.day} ${escapeHtml(plan.shortMonth)})</button>
                   <button type="button" class="cta ghost sm" id="btn-gen-ig-publish-now">⚡ Publicar ahora</button>
                 </div>
+                <div id="gen-ig-queue"></div>
               ` : `
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span class="hint" style="font-size:12.5px">La auto-publicación en Instagram es exclusiva del <b>Plan Premium</b>.</span>
+                  <span class="hint" style="font-size:12.5px">La vinculación y auto-publicación en Instagram es exclusiva del <b>Plan Premium</b>.</span>
                   <button type="button" class="cta sm" data-nav="planes">✨ Pasar a Premium</button>
                 </div>
               `}
-              <div id="gen-ig-queue"></div>
             </div>
           </div>
         </div>
@@ -10015,10 +10019,11 @@
     };
 
     let hasConnectedIg = false;
+    const isPremiumOrAdmin = state.subscription === "Premium" || state.session?.role === "admin";
     const refreshIgPanel = async () => {
       const statusEl = document.getElementById("gen-ig-status-line");
       const queueEl = document.getElementById("gen-ig-queue");
-      if (!statusEl) return;
+      if (!statusEl || !isPremiumOrAdmin) return;
       if (!isPhpBackendHost() || !state.session?.email) {
         statusEl.textContent = "La conexión con Instagram funciona en planconect.com (con sesión iniciada).";
         return;

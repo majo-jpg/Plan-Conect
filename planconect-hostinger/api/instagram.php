@@ -119,6 +119,26 @@ function pc_ig_state_secret(array $creds, array $cfg): string {
   return hash('sha256', 'pc_ig_oauth_' . $seed);
 }
 
+function pc_ig_user_has_premium(?PDO $pdo, string $email, array $cfg): bool {
+  $clean = strtolower(trim($email));
+  if ($clean === '' || !filter_var($clean, FILTER_VALIDATE_EMAIL)) return false;
+  if (pc_is_admin_email($clean, $cfg)) return true;
+  if (!$pdo) return false;
+  try {
+    if (function_exists('pc_expire_overdue_subscriptions')) {
+      pc_expire_overdue_subscriptions($pdo, $clean);
+    }
+    $st = $pdo->prepare('SELECT role, subscription_plan FROM users WHERE LOWER(email) = :em LIMIT 1');
+    $st->execute([':em' => $clean]);
+    $u = $st->fetch();
+    if (!$u) return false;
+    if (strtolower(trim((string)($u['role'] ?? ''))) === 'admin') return true;
+    return strcasecmp(trim((string)($u['subscription_plan'] ?? '')), 'Premium') === 0;
+  } catch (Throwable $e) {
+    return false;
+  }
+}
+
 function pc_ig_http_request(string $url, string $method = 'GET', array $postFields = [], bool $asJson = false): array {
   if (!function_exists('curl_init')) {
     return ['ok' => false, 'httpCode' => 0, 'body' => null, 'error' => 'cURL no disponible'];
@@ -344,6 +364,10 @@ if ($method === 'GET' && $action === 'oauth_start') {
     header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode('Inicia sesión primero antes de conectar Instagram') . '#generador');
     exit;
   }
+  if (!pc_ig_user_has_premium($pdo, $email, $cfg)) {
+    header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode('La vinculación y auto-publicación en Instagram es exclusiva del Plan Premium') . '#generador');
+    exit;
+  }
   $creds = pc_ig_load_creds($pdo, $cfg);
   if (!$creds['configured']) {
     header('Location: ' . $baseUrl . '/?ig=error&reason=' . urlencode('Faltan Instagram App ID y App Secret en Administración') . '#generador');
@@ -539,6 +563,9 @@ if ($method === 'POST') {
     if (!$pdo) pc_json(['ok' => false, 'error' => 'Base de datos no disponible'], 500);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
       pc_json(['ok' => false, 'error' => 'Inicia sesión para programar publicaciones'], 400);
+    }
+    if (!pc_ig_user_has_premium($pdo, $email, $cfg)) {
+      pc_json(['ok' => false, 'error' => 'La vinculación y auto-publicación en Instagram es exclusiva del Plan Premium.'], 403);
     }
 
     $imageUrl = trim((string)($data['imageUrl'] ?? ''));
