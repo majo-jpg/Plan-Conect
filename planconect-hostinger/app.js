@@ -3538,13 +3538,51 @@
         <div class="biz-account-wrap">
           ${popOpen ? `
             <div class="account-popover" role="menu" aria-label="Menú de cuenta">
-              ${inAdminMode ? `<button type="button" class="account-pop-item" data-nav="panel">🌸 Ver app como salón</button>` : ""}
-              <button type="button" class="account-pop-item" data-nav="mi-negocio">✏️ Mi perfil</button>
-              <button type="button" class="account-pop-item" data-nav="planes">✨ Mi Plan (${escapeHtml(displayPlanName(state.subscription))})</button>
-              <button type="button" class="account-pop-item" data-toggle-theme>${isDark ? "☀️ Modo claro" : "🌙 Modo oscuro"}</button>
-              ${isAdmin && !inAdminMode ? `<button type="button" class="account-pop-item" data-nav="admin">${adminSvg}<span>Panel Administradora</span></button>` : ""}
+              ${inAdminMode ? `
+                <button type="button" class="account-pop-item" data-nav="panel">
+                  <span class="account-pop-ico">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                  </span>
+                  <span class="account-pop-label">Ver app como salón</span>
+                </button>
+              ` : ""}
+              <button type="button" class="account-pop-item" data-nav="mi-negocio">
+                <span class="account-pop-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                </span>
+                <span class="account-pop-label">Mi perfil</span>
+              </button>
+              <button type="button" class="account-pop-item" data-nav="planes">
+                <span class="account-pop-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </span>
+                <span class="account-pop-label">Mi Plan</span>
+                <span class="account-pop-pill">${escapeHtml(displayPlanName(state.subscription))}</span>
+              </button>
+              <button type="button" class="account-pop-item" data-toggle-theme>
+                <span class="account-pop-ico">
+                  ${isDark
+                    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+                    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`
+                  }
+                </span>
+                <span class="account-pop-label">${isDark ? "Modo claro" : "Modo oscuro"}</span>
+              </button>
+              ${isAdmin && !inAdminMode ? `
+                <button type="button" class="account-pop-item" data-nav="admin">
+                  <span class="account-pop-ico">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </span>
+                  <span class="account-pop-label">Administración</span>
+                </button>
+              ` : ""}
               <div class="account-pop-sep"></div>
-              <button type="button" class="account-pop-item danger" id="btn-logout">🚪 Cerrar sesión</button>
+              <button type="button" class="account-pop-item danger" id="btn-logout">
+                <span class="account-pop-ico danger">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </span>
+                <span class="account-pop-label">Cerrar sesión</span>
+              </button>
             </div>
           ` : ""}
           <button type="button" class="biz-profile-trigger" id="btn-account-menu" aria-expanded="${popOpen ? "true" : "false"}" title="Opciones de cuenta y negocio">

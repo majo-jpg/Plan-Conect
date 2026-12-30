@@ -867,14 +867,14 @@ nav a.on:hover {
   left: 0;
   right: 0;
   background: #FFFFFF;
-  border: 1.5px solid #EAE4FA;
-  border-radius: 18px;
-  padding: 8px;
-  box-shadow: 0 18px 42px rgba(38, 30, 51, 0.2);
+  border: 1px solid #EAE4FA;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 14px 32px rgba(43, 26, 66, 0.14);
   z-index: 950;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .account-pop-item {
   width: 100%;
@@ -884,7 +884,7 @@ nav a.on:hover {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  padding: 10px 12px;
+  padding: 7px 9px;
   border-radius: 11px;
   cursor: pointer;
   display: flex;
@@ -893,20 +893,58 @@ nav a.on:hover {
   text-align: left;
   transition: background 0.14s ease, color 0.14s ease;
 }
-.account-pop-item:hover {
+.account-pop-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: #F4F0FC;
   color: #6F4CE0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.account-pop-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.account-pop-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6F4CE0;
+  background: #EFE9FE;
+  border-radius: 999px;
+  padding: 2px 8px;
+  line-height: 1.4;
+  flex: none;
+}
+.account-pop-item:hover {
+  background: #F7F4FE;
+  color: #5B38C9;
+}
+.account-pop-item:hover .account-pop-ico {
+  background: #EAE2FD;
+  color: #5B38C9;
 }
 .account-pop-item.danger {
-  color: #B43250;
+  color: #B42336;
+}
+.account-pop-ico.danger {
+  background: #FDF0F2;
+  color: #B42336;
 }
 .account-pop-item.danger:hover {
-  background: #FCEBF0;
-  color: #93223D;
+  background: #FDF0F2;
+  color: #961A2B;
+}
+.account-pop-item.danger:hover .account-pop-ico.danger {
+  background: #FAE1E5;
+  color: #961A2B;
 }
 .account-pop-sep {
   height: 1px;
-  background: #EAE4FA;
+  background: #EEE9FA;
   margin: 4px 6px;
 }
 
@@ -3146,8 +3184,32 @@ body.dark .biz-gear {
 body.dark .account-pop-item {
   color: #F3EEF6;
 }
+body.dark .account-pop-ico {
+  background: #2D2439;
+  color: #C7B3FA;
+}
+body.dark .account-pop-pill {
+  background: #2D2439;
+  color: #D7C6FB;
+}
 body.dark .account-pop-item:hover {
   background: #2E243B;
+  color: #FFFFFF;
+}
+body.dark .account-pop-item:hover .account-pop-ico {
+  background: #3B2F4B;
+  color: #DCD0FC;
+}
+body.dark .account-pop-item.danger {
+  color: #F89AA7;
+}
+body.dark .account-pop-ico.danger {
+  background: rgba(180, 35, 54, 0.2);
+  color: #F89AA7;
+}
+body.dark .account-pop-item.danger:hover {
+  background: rgba(180, 35, 54, 0.24);
+  color: #FFB4BE;
 }
 body.dark .account-pop-sep {
   background: #3B3145;
